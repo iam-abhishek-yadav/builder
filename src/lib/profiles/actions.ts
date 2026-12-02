@@ -5,6 +5,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { user, type WorkLocation, type WorkType } from "@/db/schema";
+import { fetchLeetCodeStats, leetcodeTags, parseLeetCodeUsername } from "@/lib/leetcode/stats";
 import { requireUser } from "@/lib/session";
 import { handleSchema } from "./handle";
 import { profileTags } from "./tags";
@@ -27,6 +28,10 @@ const profileSchema = z.object({
   workCity: z.string().trim().max(60, "At most 60 characters"),
   showRoadmapProgress: z.boolean(),
   showPracticeProgress: z.boolean(),
+  leetcodeUsername: z
+    .string()
+    .transform(parseLeetCodeUsername)
+    .pipe(z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9._-]{1,40}$/, "Enter your LeetCode username or profile URL")])),
 });
 
 export type ProfileFormState = {
@@ -53,6 +58,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
     workCity: String(formData.get("workCity") ?? ""),
     showRoadmapProgress: formData.get("showRoadmapProgress") === "on",
     showPracticeProgress: formData.get("showPracticeProgress") === "on",
+    leetcodeUsername: String(formData.get("leetcodeUsername") ?? ""),
   });
   if (!parsed.success) {
     return { error: "Fix the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -72,6 +78,22 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
     if (taken) return { error: "Fix the highlighted fields.", fieldErrors: { handle: ["That username is taken"] } };
   }
 
+  // Check a new LeetCode username exists, and store it as LeetCode spells it.
+  let leetcodeUsername = data.leetcodeUsername || null;
+  if (leetcodeUsername && leetcodeUsername.toLowerCase() !== me.leetcodeUsername?.toLowerCase()) {
+    try {
+      const stats = await fetchLeetCodeStats(leetcodeUsername);
+      if (!stats) {
+        return { error: "Fix the highlighted fields.", fieldErrors: { leetcodeUsername: ["No LeetCode user with that username"] } };
+      }
+      leetcodeUsername = stats.username;
+    } catch {
+      return { error: "Couldn't reach LeetCode to check your username. Try again in a moment." };
+    }
+  } else if (leetcodeUsername) {
+    leetcodeUsername = me.leetcodeUsername;
+  }
+
   try {
     await db
       .update(user)
@@ -87,6 +109,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
         workCity: data.workCity || null,
         showRoadmapProgress: data.showRoadmapProgress,
         showPracticeProgress: data.showPracticeProgress,
+        leetcodeUsername,
       })
       .where(eq(user.id, me.id));
   } catch (e) {
@@ -99,6 +122,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
 
   updateTag(profileTags.profiles);
   updateTag(profileTags.profile(me.id));
+  if (leetcodeUsername) updateTag(leetcodeTags.user(leetcodeUsername));
   return {
     ok: true,
     message: data.handle && data.handle !== me.handle ? `Saved. Your profile is now at /u/${data.handle}` : "Saved.",

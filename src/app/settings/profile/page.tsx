@@ -45,6 +45,7 @@ async function Form() {
         workCity: profile.workCity ?? "",
         showRoadmapProgress: profile.showRoadmapProgress,
         showPracticeProgress: profile.showPracticeProgress,
+        leetcodeUsername: profile.leetcodeUsername ?? "",
       }}
     />
   );

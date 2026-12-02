@@ -24,6 +24,7 @@ const publicProfileFields = {
   workCity: user.workCity,
   showRoadmapProgress: user.showRoadmapProgress,
   showPracticeProgress: user.showPracticeProgress,
+  leetcodeUsername: user.leetcodeUsername,
   createdAt: user.createdAt,
 };
 

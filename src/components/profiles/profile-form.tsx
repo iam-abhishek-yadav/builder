@@ -24,6 +24,7 @@ type Initial = {
   workCity: string;
   showRoadmapProgress: boolean;
   showPracticeProgress: boolean;
+  leetcodeUsername: string;
 };
 
 const MAX_LINKS = 5;
@@ -134,6 +135,29 @@ export function ProfileForm({ initial }: { initial: Initial }) {
             </Button>
           ) : null}
         </div>
+      </Section>
+
+      {/* Coding profiles */}
+      <Section
+        id="leetcode"
+        title="LeetCode"
+        description="Shows your solved count, ranking, contest rating and streak on your profile and on DSA sheets."
+      >
+        <Field label="LeetCode username" htmlFor="leetcodeUsername" error={errors.leetcodeUsername?.[0]}>
+          <Input
+            id="leetcodeUsername"
+            name="leetcodeUsername"
+            defaultValue={initial.leetcodeUsername}
+            maxLength={100}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="your-username or leetcode.com/u/your-username"
+            className="font-mono"
+          />
+        </Field>
+        <p className="-mt-3 text-xs text-muted-foreground">
+          Only public LeetCode stats are read. Leave empty to remove the card.
+        </p>
       </Section>
 
       {/* Open to work */}

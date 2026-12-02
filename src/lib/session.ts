@@ -13,6 +13,7 @@ export type CurrentUser = {
   username: string | null;
   handle: string | null;
   publicId: string;
+  leetcodeUsername: string | null;
 };
 
 /**
@@ -41,6 +42,7 @@ const currentUserFields = {
   username: user.username,
   handle: user.handle,
   publicId: user.publicId,
+  leetcodeUsername: user.leetcodeUsername,
 };
 
 /** Display fields derived from a Clerk user (shared with the Clerk webhook). */

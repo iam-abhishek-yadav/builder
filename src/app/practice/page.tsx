@@ -4,6 +4,9 @@ import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
+import { LeetCodeCard, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
+import { buttonVariants } from "@/components/ui/button";
+import { getLeetCodeStats } from "@/lib/leetcode/stats";
 import { getProblemStates, getPublishedSheets } from "@/lib/practice/queries";
 import { getCurrentUser } from "@/lib/session";
 
@@ -26,10 +29,38 @@ export default function PracticePage() {
           </p>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <MyLeetCode />
+      </Suspense>
       <Suspense fallback={<div className="mt-8 h-48 animate-pulse rounded-2xl border bg-muted/50" />}>
         <SheetList />
       </Suspense>
     </Container>
+  );
+}
+
+/** The signed-in builder's own LeetCode stats, or a prompt to link them. Nothing for visitors. */
+async function MyLeetCode() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  if (!user.leetcodeUsername) {
+    return (
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed p-5 text-sm">
+        <p className="text-muted-foreground">
+          <span className="font-medium text-foreground">See your LeetCode stats here.</span> Link your LeetCode username to
+          show problems solved, ranking and contest rating.
+        </p>
+        <Link href="/settings/profile#leetcode" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          Link LeetCode
+        </Link>
+      </div>
+    );
+  }
+  const stats = await getLeetCodeStats(user.leetcodeUsername).catch(() => undefined);
+  return (
+    <section aria-label="Your LeetCode stats" className="mt-8">
+      {stats ? <LeetCodeCard stats={stats} wide /> : <LeetCodeUnavailable username={user.leetcodeUsername} />}
+    </section>
   );
 }
 

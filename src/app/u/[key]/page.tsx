@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { Award, Briefcase, ChevronUp, Code2, Link2, MapPin, MessageSquare, Pencil, Rocket } from "lucide-react";
+import { Award, Briefcase, ChevronUp, Code2, Link2, MapPin, MessageSquare, Pencil, Rocket, Trophy } from "lucide-react";
 import { Container } from "@/components/container";
+import { LeetCodeCard, LeetCodeCardSkeleton, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
 import { buttonVariants } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
 import { getProfileByKey, getProfileRoadmaps, getProfileWork, type PublicProfile } from "@/lib/profiles/queries";
+import { getLeetCodeStats } from "@/lib/leetcode/stats";
 import { getSheetProgress } from "@/lib/practice/queries";
 import { getCurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -169,6 +171,25 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
             </section>
           ) : null}
 
+          {profile.leetcodeUsername ? (
+            <section aria-labelledby="leetcode">
+              <SectionTitle id="leetcode" icon={Trophy} title="LeetCode" />
+              <div className="mt-4">
+                <Suspense fallback={<LeetCodeCardSkeleton />}>
+                  <LeetCodeStats username={profile.leetcodeUsername} />
+                </Suspense>
+              </div>
+            </section>
+          ) : isOwner ? (
+            <section className="rounded-xl border border-dashed p-5 text-sm">
+              <p className="font-medium">Add your LeetCode stats?</p>
+              <p className="mt-1 text-muted-foreground">Link your LeetCode username to show problems solved, ranking and contest rating.</p>
+              <Link href="/settings/profile#leetcode" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}>
+                Link LeetCode
+              </Link>
+            </section>
+          ) : null}
+
           {profile.showPracticeProgress ? (
             <section aria-labelledby="practice">
               <SectionTitle id="practice" icon={Code2} title="DSA practice" />
@@ -227,6 +248,13 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
       </div>
     </Container>
   );
+}
+
+async function LeetCodeStats({ username }: { username: string }) {
+  const stats = await getLeetCodeStats(username).catch(() => undefined);
+  // null: the account was renamed or deleted on LeetCode since it was linked.
+  if (stats === undefined || stats === null) return <LeetCodeUnavailable username={username} />;
+  return <LeetCodeCard stats={stats} />;
 }
 
 function ProfileHeader({ profile, isOwner }: { profile: PublicProfile; isOwner: boolean }) {
