@@ -122,8 +122,129 @@ async function ashby(token: string): Promise<RawJob[]> {
     });
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Like getJson, but retries when a site briefly rate-limits (it answers with a non-JSON page). */
+async function getJsonRetry(url: string, tries = 5): Promise<unknown> {
+  for (let i = 1; ; i++) {
+    try {
+      return await getJson(url);
+    } catch (e) {
+      if (i >= tries) throw e;
+      await sleep(3000 * i);
+    }
+  }
+}
+
+// ---- Amazon: the JSON behind amazon.jobs search (not an official API). Token: country code, e.g. "IND". ----
+type AmazonJob = {
+  id_icims: string;
+  title: string;
+  job_path: string;
+  job_category?: string;
+  normalized_location?: string;
+  location?: string;
+  country_code?: string;
+  posted_date?: string;
+  is_intern?: boolean | null;
+  job_schedule_type?: string;
+};
+type AmazonPage = { hits?: number; jobs?: AmazonJob[] };
+
+/** amazon.jobs categories that can hold tech roles; the title classifier does the rest. */
+const AMAZON_TECH = new Set([
+  "Software Development",
+  "Data Science",
+  "Applied Science",
+  "Research Science",
+  "Business Intelligence",
+  "Operations, IT, & Support Engineering",
+  "Systems, Quality, & Security Engineering",
+  "Project/Program/Product Management--Technical",
+  "Database Administration",
+  "Hardware Development",
+  "Design",
+]);
+
+async function amazon(token: string): Promise<RawJob[]> {
+  const country = token.toUpperCase();
+  const out: RawJob[] = [];
+  for (let offset = 0; offset < 10_000; offset += 100) {
+    const page = (await getJsonRetry(
+      `https://www.amazon.jobs/en/search.json?country=${encodeURIComponent(country)}&result_limit=100&offset=${offset}&sort=recent`,
+    )) as AmazonPage;
+    if (!Array.isArray(page.jobs)) throw new Error("Unexpected response from Amazon");
+    for (const j of page.jobs) {
+      if (!AMAZON_TECH.has(str(j.job_category))) continue;
+      out.push({
+        externalId: String(j.id_icims),
+        title: str(j.title),
+        location: str(j.normalized_location) || str(j.location),
+        countries: j.country_code ? [j.country_code] : [],
+        remote: false,
+        employmentType: j.is_intern ? "Intern" : str(j.job_schedule_type),
+        applyUrl: `https://www.amazon.jobs${j.job_path}`,
+        postedAt: date(j.posted_date),
+        salary: null,
+      });
+    }
+    if (page.jobs.length < 100 || offset + 100 >= (page.hits ?? 0)) break;
+  }
+  return out;
+}
+
+// ---- Eightfold career sites (e.g. Netflix). Token: "<career host>@<company domain>". ----
+type EightfoldJob = {
+  id: number;
+  name: string;
+  locations?: string[];
+  location?: string;
+  work_location_option?: string;
+  t_create?: number;
+  canonicalPositionUrl?: string;
+};
+type EightfoldPage = { count?: number; positions?: EightfoldJob[] };
+
+function eightfoldParts(token: string) {
+  const [host, domain] = token.split("@");
+  if (!host || !domain) throw new Error("Use <career host>@<domain>, e.g. explore.jobs.netflix.net@netflix.com");
+  return { host, domain };
+}
+
+async function eightfold(token: string): Promise<RawJob[]> {
+  const { host, domain } = eightfoldParts(token);
+  const out: RawJob[] = [];
+  // The site pages 10 at a time and rate-limits quickly, so go gently.
+  for (let start = 0; start < 3_000; start += 10) {
+    const page = (await getJsonRetry(
+      `https://${host}/api/apply/v2/jobs?domain=${encodeURIComponent(domain)}&num=10&start=${start}`,
+    )) as EightfoldPage;
+    if (!Array.isArray(page.positions)) throw new Error("Unexpected response from the careers site");
+    for (const j of page.positions) {
+      const locations = (j.locations?.length ? j.locations : [j.location ?? ""]).map(str).filter(Boolean);
+      out.push({
+        externalId: String(j.id),
+        title: str(j.name),
+        location: locations.join("; "),
+        // Locations read "City,Country".
+        countries: locations.map((l) => str(l.split(",").at(-1))).filter(Boolean),
+        remote: j.work_location_option === "remote",
+        employmentType: "",
+        applyUrl: str(j.canonicalPositionUrl) || `https://${host}/careers/job/${j.id}`,
+        postedAt: date(j.t_create ? j.t_create * 1000 : undefined),
+        salary: null,
+      });
+    }
+    if (page.positions.length < 10 || start + 10 >= (page.count ?? 0)) break;
+    await sleep(600);
+  }
+  return out;
+}
+
 export const providers: Record<JobSourceKind, { label: string; boardUrl: (token: string) => string; fetch: (token: string) => Promise<RawJob[]> }> = {
   greenhouse: { label: "Greenhouse", boardUrl: (t) => `https://boards.greenhouse.io/${t}`, fetch: greenhouse },
   lever: { label: "Lever", boardUrl: (t) => `https://jobs.lever.co/${t}`, fetch: lever },
   ashby: { label: "Ashby", boardUrl: (t) => `https://jobs.ashbyhq.com/${t}`, fetch: ashby },
+  amazon: { label: "Amazon Jobs", boardUrl: (t) => `https://www.amazon.jobs/en/search?country=${t}`, fetch: amazon },
+  eightfold: { label: "Eightfold", boardUrl: (t) => `https://${t.split("@")[0]}/careers`, fetch: eightfold },
 };

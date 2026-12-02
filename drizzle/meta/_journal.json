@@ -78,6 +78,13 @@
       "when": 1796205755889,
       "tag": "0010_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796210373103,
+      "tag": "0011_job_providers",
+      "breakpoints": true
     }
   ]
 }

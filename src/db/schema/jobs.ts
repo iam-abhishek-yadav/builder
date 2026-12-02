@@ -1,7 +1,7 @@
 import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /** Public job-board APIs we import from. */
-export const jobSourceKind = pgEnum("job_source_kind", ["greenhouse", "lever", "ashby"]);
+export const jobSourceKind = pgEnum("job_source_kind", ["greenhouse", "lever", "ashby", "amazon", "eightfold"]);
 export const jobStatus = pgEnum("job_status", ["open", "closed"]);
 
 export type JobSourceKind = (typeof jobSourceKind.enumValues)[number];
