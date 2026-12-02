@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Container, Eyebrow } from "@/components/container";
 import { ProjectListSkeleton, ProjectRow } from "@/components/launchpad/project-row";
 import { buttonVariants } from "@/components/ui/button";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { getLeaderboard, getViewerState } from "@/lib/launchpad/queries";
 import { getCurrentUser } from "@/lib/session";
 
@@ -27,7 +28,14 @@ export default function LaunchpadPage() {
           Launch yours
         </Link>
       </header>
-      <Suspense fallback={<ProjectListSkeleton />}>
+      <Suspense
+        fallback={
+          <div className="space-y-2" aria-busy>
+            <SkeletonText className="px-3 font-mono text-xs" width="9rem" />
+            <ProjectListSkeleton ranked />
+          </div>
+        }
+      >
         <Leaderboard />
       </Suspense>
     </Container>

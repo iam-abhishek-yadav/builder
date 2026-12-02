@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { leetcodeProfileUrl, type Difficulty, type LeetCodeStats } from "@/lib/leetcode/stats";
 import { cn } from "@/lib/utils";
 
@@ -96,8 +97,40 @@ export function LeetCodeCard({ stats, wide = false }: { stats: LeetCodeStats; wi
   );
 }
 
-export function LeetCodeCardSkeleton() {
-  return <div className="h-64 animate-pulse rounded-xl border bg-muted/40" />;
+/** Mirrors LeetCodeCard (header, total, three difficulty bars, stats grid). */
+export function LeetCodeCardSkeleton({ wide = false }: { wide?: boolean }) {
+  return (
+    <div className="rounded-xl border bg-card p-5" aria-hidden>
+      <div className="flex items-center justify-between gap-3">
+        <SkeletonText className="font-mono text-sm" width="7rem" />
+        <SkeletonText className="text-sm" width="7.5rem" />
+      </div>
+      <div className={cn("mt-4 grid gap-6", wide && "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10")}>
+        <div>
+          <SkeletonText className="text-3xl font-semibold" width="9rem" />
+          <div className="mt-4 space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i}>
+                <div className="flex items-center justify-between text-sm">
+                  <SkeletonText as="span" className="block" width="3.5rem" />
+                  <SkeletonText as="span" className="block text-xs" width="4rem" />
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-muted" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 content-start gap-px overflow-hidden rounded-lg border bg-border">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="bg-card px-3 py-2.5">
+              <SkeletonText className="font-mono text-[10px]" width="4rem" />
+              <SkeletonText className="mt-0.5 font-semibold" width="3rem" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function LeetCodeUnavailable({ username }: { username: string }) {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
-import { RoadmapRow } from "@/components/roadmaps/roadmap-card";
+import { RoadmapRow, RoadmapRowSkeleton } from "@/components/roadmaps/roadmap-card";
 import { getAllRoadmapProgress, getPublishedRoadmaps } from "@/lib/roadmaps/queries";
 import { getCurrentUser } from "@/lib/session";
 
@@ -26,8 +26,9 @@ export default function RoadmapsPage() {
       </header>
       <Suspense
         fallback={
-          <div className="pt-8">
-            <div className="h-64 animate-pulse rounded-2xl border bg-muted/50" />
+          <div className="space-y-4 pt-8" aria-busy>
+            <RoadmapRowSkeleton />
+            <RoadmapRowSkeleton stages={7} />
           </div>
         }
       >

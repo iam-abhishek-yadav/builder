@@ -6,6 +6,8 @@ import { Award, Briefcase, ChevronUp, Code2, Link2, MapPin, MessageSquare, Penci
 import { Container } from "@/components/container";
 import { LeetCodeCard, LeetCodeCardSkeleton, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
 import { getProfileByKey, getProfileRoadmaps, getProfileWork, type PublicProfile } from "@/lib/profiles/queries";
@@ -362,18 +364,42 @@ function Empty({ text, action }: { text: string; action?: { href: string; label:
   );
 }
 
+/** Mirrors Profile: same avatar size, header lines, stats grid and section layout. */
 function ProfileSkeleton() {
   return (
-    <Container className="py-12">
-      <div className="flex gap-6">
-        <div className="size-24 animate-pulse rounded-full bg-muted" />
-        <div className="flex-1 space-y-3">
-          <div className="h-8 w-1/3 animate-pulse rounded bg-muted" />
-          <div className="h-5 w-1/2 animate-pulse rounded bg-muted/70" />
+    <Container className="py-12" aria-busy>
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+        <Skeleton className="size-20 rounded-full sm:size-24" />
+        <div className="min-w-0 flex-1 space-y-3">
+          <div>
+            <SkeletonText as="h1" className="text-3xl font-semibold tracking-tight" width="14rem" />
+            <SkeletonText className="font-mono text-sm" width="9rem" />
+          </div>
+          <SkeletonText className="text-lg" width="12rem" />
+          <SkeletonText className="max-w-2xl" width="60%" />
         </div>
       </div>
-      <div className="mt-10 h-20 animate-pulse rounded-xl bg-muted/50" />
-      <div className="mt-12 h-64 animate-pulse rounded-xl bg-muted/40" />
+      <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="bg-background px-4 py-4">
+            <SkeletonText className="font-mono text-[11px]" width="5rem" />
+            <SkeletonText className="mt-1 text-2xl font-semibold" width="2rem" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div>
+          <SkeletonText as="h2" className="text-lg font-semibold" width="7rem" />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <SkeletonText as="h2" className="text-lg font-semibold" width="10rem" />
+          <SkeletonText className="mt-4 text-sm" lines={2} />
+        </div>
+      </div>
     </Container>
   );
 }

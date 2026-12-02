@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { SheetEditor } from "@/components/practice/sheet-editor";
 import { requireAdmin } from "@/lib/admin";
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = { title: "New sheet", robots: { index: false }
 
 export default function NewSheetPage() {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <NewSheet />
     </Suspense>
   );

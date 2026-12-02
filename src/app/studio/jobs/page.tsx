@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/page-skeletons";
 import { ExternalLink, Plus } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { AddSourceForm, SourceActions, SyncAllButton } from "@/components/jobs/source-controls";
@@ -33,7 +34,7 @@ export default function StudioJobsPage() {
           </Link>
         </div>
       </header>
-      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-xl bg-muted/50" />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Sections />
       </Suspense>
     </Container>

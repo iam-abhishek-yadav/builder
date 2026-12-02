@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/page-skeletons";
 import { Plus } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { StudioNav } from "@/components/studio-nav";
@@ -29,7 +30,7 @@ export default function StudioSheetsPage() {
           </Link>
         </div>
       </header>
-      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-xl bg-muted/50" />}>
+      <Suspense fallback={<TableSkeleton />}>
         <SheetTable />
       </Suspense>
     </Container>

@@ -32,9 +32,12 @@ export function SiteHeader() {
             Launch
           </Link>
           {/* Reading auth needs request data, so it sits behind Suspense (Cache Components). */}
-          <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
-            <HeaderAuthServer />
-          </Suspense>
+          {/* Fixed slot: the "Sign in" button and the avatar both fit, so nothing beside it moves. */}
+          <div className="flex h-8 w-[4.25rem] items-center justify-end">
+            <Suspense fallback={<Skeleton className="h-7 w-full rounded-[min(var(--radius-md),12px)]" />}>
+              <HeaderAuthServer />
+            </Suspense>
+          </div>
         </div>
       </Container>
       <Container className="-mt-1 flex h-10 items-center sm:hidden">

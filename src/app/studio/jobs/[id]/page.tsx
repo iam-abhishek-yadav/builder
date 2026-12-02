@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { z } from "zod";
 import { JobEditor } from "@/components/jobs/job-editor";
 import { requireAdmin } from "@/lib/admin";
@@ -12,7 +13,7 @@ const istDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }); 
 
 export default function EditJobPage({ params, searchParams }: PageProps<"/studio/jobs/[id]">) {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <EditJob params={params} searchParams={searchParams} />
     </Suspense>
   );

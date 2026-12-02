@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
+import { SheetBodySkeleton, DetailSkeleton } from "@/components/detail-skeleton";
 import { SheetView } from "@/components/practice/sheet-view";
 import { getProblemStates, getPublishedSheet } from "@/lib/practice/queries";
 import { getCurrentUser } from "@/lib/session";
@@ -19,10 +20,7 @@ export default function SheetPage({ params }: PageProps<"/practice/[slug]">) {
   return (
     <Suspense
       fallback={
-        <Container className="space-y-6 py-12">
-          <div className="h-12 w-1/2 animate-pulse rounded bg-muted" />
-          <div className="h-96 animate-pulse rounded-2xl bg-muted/50" />
-        </Container>
+        <DetailSkeleton backLabel="All sheets" summaryLines={3}><SheetBodySkeleton /></DetailSkeleton>
       }
     >
       <Sheet params={params} />

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PenLine, X } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
-import { ArticleRow } from "@/components/learn/article-card";
+import { ArticleRow, ArticleRowSkeleton } from "@/components/learn/article-card";
 import { buttonVariants } from "@/components/ui/button";
 import { isAdmin } from "@/lib/admin";
 import { getPublicTopics, getPublishedArticles } from "@/lib/learn/queries";
@@ -119,18 +119,15 @@ function TopicTab({ href, active, label, count }: { href: string; active: boolea
   );
 }
 
+/** Mirrors ArticleList's rows (topic chips only show once there are several topics). */
 function ListSkeleton() {
   return (
-    <div className="mt-8 divide-y border-y">
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="grid gap-3 py-7 sm:grid-cols-[180px_1fr] sm:gap-8">
-          <div className="h-4 w-24 animate-pulse rounded bg-muted" />
-          <div className="space-y-2">
-            <div className="h-6 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-full animate-pulse rounded bg-muted/70" />
-          </div>
-        </div>
-      ))}
+    <div className="space-y-8 pt-6" aria-busy>
+      <div className="divide-y border-b">
+        {Array.from({ length: 4 }, (_, i) => (
+          <ArticleRowSkeleton key={i} />
+        ))}
+      </div>
     </div>
   );
 }

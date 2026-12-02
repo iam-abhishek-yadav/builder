@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
+import { RoadmapBodySkeleton, DetailSkeleton } from "@/components/detail-skeleton";
 import { RoadmapView } from "@/components/roadmaps/roadmap-view";
 import { getPublishedRoadmap, getRoadmapProgress } from "@/lib/roadmaps/queries";
 import { getCurrentUser } from "@/lib/session";
@@ -19,10 +20,9 @@ export default function RoadmapPage({ params }: PageProps<"/roadmaps/[slug]">) {
   return (
     <Suspense
       fallback={
-        <Container className="space-y-6 py-12">
-          <div className="h-12 w-2/3 animate-pulse rounded bg-muted" />
-          <div className="h-96 animate-pulse rounded-xl bg-muted/60" />
-        </Container>
+        <DetailSkeleton backLabel="All roadmaps">
+          <RoadmapBodySkeleton />
+        </DetailSkeleton>
       }
     >
       <RoadmapDetail params={params} />

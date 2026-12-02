@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
-import { LeetCodeCard, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
+import { LeetCodeCard, LeetCodeCardSkeleton, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { buttonVariants } from "@/components/ui/button";
 import { getLeetCodeStats } from "@/lib/leetcode/stats";
 import { getProblemStates, getPublishedSheets } from "@/lib/practice/queries";
@@ -32,7 +33,7 @@ export default function PracticePage() {
       <Suspense fallback={null}>
         <MyLeetCode />
       </Suspense>
-      <Suspense fallback={<div className="mt-8 h-48 animate-pulse rounded-2xl border bg-muted/50" />}>
+      <Suspense fallback={<SheetListSkeleton />}>
         <SheetList />
       </Suspense>
     </Container>
@@ -56,11 +57,58 @@ async function MyLeetCode() {
       </div>
     );
   }
-  const stats = await getLeetCodeStats(user.leetcodeUsername).catch(() => undefined);
+  // The LeetCode API is slow: hold the card's exact space while it answers.
   return (
     <section aria-label="Your LeetCode stats" className="mt-8">
-      {stats ? <LeetCodeCard stats={stats} wide /> : <LeetCodeUnavailable username={user.leetcodeUsername} />}
+      <Suspense fallback={<LeetCodeCardSkeleton wide />}>
+        <MyLeetCodeCard username={user.leetcodeUsername} />
+      </Suspense>
     </section>
+  );
+}
+
+async function MyLeetCodeCard({ username }: { username: string }) {
+  const stats = await getLeetCodeStats(username).catch(() => undefined);
+  return stats ? <LeetCodeCard stats={stats} wide /> : <LeetCodeUnavailable username={username} />;
+}
+
+/** Mirrors SheetList's cards. */
+function SheetListSkeleton() {
+  return (
+    <div className="space-y-4 pt-8" aria-busy>
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          aria-hidden
+          className="grid gap-6 rounded-2xl border bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:gap-12"
+        >
+          <div className="flex flex-col">
+            <SkeletonText className="font-mono text-[11px]" width="12rem" />
+            <SkeletonText className="mt-3 text-2xl font-semibold" width="40%" />
+            <SkeletonText className="mt-3" lines={3} lastWidth="55%" />
+            <SkeletonText className="mt-auto pt-6 text-sm" width="6rem" />
+          </div>
+          <div className="space-y-4">
+            <div className="flex gap-2 text-center text-xs font-medium">
+              {[0, 1, 2].map((j) => (
+                <span key={j} className="flex-1 animate-pulse rounded-lg bg-muted py-2">
+                  <span className="invisible">Easy 0</span>
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["3rem", "3.5rem", "7rem", "3rem", "4rem", "4.5rem", "3rem"].map((w, j) => (
+                <span key={j} className="rounded-full border px-2.5 py-0.5 text-xs">
+                  <span className="invisible inline-block" style={{ width: w }}>
+                    x
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

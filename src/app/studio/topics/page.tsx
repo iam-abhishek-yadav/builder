@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/page-skeletons";
 import { Container, Eyebrow } from "@/components/container";
 import { StudioNav } from "@/components/studio-nav";
 import { TopicForm } from "@/components/learn/topic-form";
@@ -20,7 +21,7 @@ export default function TopicsPage() {
           Lower order numbers come first.
         </p>
       </header>
-      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-xl bg-muted/50" />}>
+      <Suspense fallback={<TableSkeleton />}>
         <TopicList />
       </Suspense>
     </Container>

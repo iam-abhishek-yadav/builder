@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { UpvoteButton } from "@/components/launchpad/upvote-button";
 import type { ProjectSummary } from "@/lib/launchpad/queries";
 
@@ -49,16 +51,22 @@ export function ProjectRow({
   );
 }
 
-export function ProjectListSkeleton({ rows = 5 }: { rows?: number }) {
+/** Mirrors ProjectRow line for line (name, tagline, meta row, upvote box). */
+export function ProjectListSkeleton({ rows = 5, ranked = false }: { rows?: number; ranked?: boolean }) {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-1" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="flex items-center gap-4 p-3">
-          <div className="flex-1 space-y-2">
-            <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+        <li key={i} className="flex items-center gap-4 rounded-xl p-3">
+          {ranked ? <span className="w-5" /> : null}
+          <div className="min-w-0 flex-1">
+            <SkeletonText className="font-medium" width={`${30 + (i % 3) * 8}%`} />
+            <SkeletonText className="text-sm" width={`${60 - (i % 2) * 15}%`} />
+            <div className="mt-1.5 flex gap-1.5">
+              <span className="h-5 w-8 rounded-4xl bg-muted" />
+              <span className="h-5 w-14 rounded-4xl bg-muted" />
+            </div>
           </div>
-          <div className="h-14 w-12 animate-pulse rounded-lg bg-muted" />
+          <Skeleton className="h-14 w-12 rounded-lg" />
         </li>
       ))}
     </ul>

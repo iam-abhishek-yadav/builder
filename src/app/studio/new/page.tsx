@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { ArticleEditor } from "@/components/learn/article-editor";
 import { requireAdmin } from "@/lib/admin";
 import { listAllTopics } from "@/lib/learn/queries";
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: "New article", robots: { index: false
 
 export default function NewArticlePage() {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <NewArticle />
     </Suspense>
   );

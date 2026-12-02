@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, ChevronUp, Code2, Rocket, Route } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
-import { RoadmapRow } from "@/components/roadmaps/roadmap-card";
+import { RoadmapRow, RoadmapRowSkeleton } from "@/components/roadmaps/roadmap-card";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { buttonVariants } from "@/components/ui/button";
 import { getLeaderboard } from "@/lib/launchpad/queries";
 import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
@@ -35,7 +36,7 @@ export default function LandingPage() {
         </Container>
       </section>
 
-      <Suspense>
+      <Suspense fallback={<RoadmapHighlightsSkeleton />}>
         <RoadmapHighlights />
       </Suspense>
 
@@ -75,7 +76,7 @@ export default function LandingPage() {
 
       <Container className="pt-20">
         <SectionHeading eyebrow="Launchpad" title="Trending this week" href="/launchpad" linkLabel="All launches" />
-        <Suspense fallback={<div className="mt-8 h-40 animate-pulse rounded-xl border bg-muted/50" />}>
+        <Suspense fallback={<TrendingSkeleton />}>
           <TrendingLaunches />
         </Suspense>
       </Container>
@@ -269,12 +270,67 @@ function CompactArticle({ article, expanded = false }: { article: ArticleSummary
   );
 }
 
+/** Mirrors LearnHighlights: spotlight card plus the side list. */
 function LearnSkeleton() {
   return (
-    <div className="mt-10 grid gap-6 lg:grid-cols-[3fr_2fr]">
-      <div className="h-80 animate-pulse rounded-2xl border bg-muted/50" />
-      <div className="h-80 animate-pulse rounded-2xl border bg-muted/50" />
+    <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" aria-busy>
+      <div className="flex flex-col rounded-2xl border bg-background p-6 sm:p-10" aria-hidden>
+        <SkeletonText className="font-mono text-[11px]" width="14rem" />
+        <SkeletonText className="mt-4 text-2xl leading-tight font-semibold tracking-tight sm:text-4xl" lines={2} lastWidth="50%" />
+        <SkeletonText className="mt-4 max-w-2xl" lines={2} lastWidth="70%" />
+        <SkeletonText className="mt-auto pt-8 text-sm" width="8rem" />
+      </div>
+      <div className="flex flex-col rounded-2xl border bg-background" aria-hidden>
+        <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">More to read</p>
+        <div className="divide-y">
+          {[0, 1].map((i) => (
+            <div key={i} className="px-5 py-4">
+              <SkeletonText className="font-mono text-[11px]" width="10rem" />
+              <SkeletonText className="mt-1.5 leading-snug font-medium" width="80%" />
+              <SkeletonText className="mt-1 text-sm" lines={2} lastWidth="60%" />
+            </div>
+          ))}
+        </div>
+        <SkeletonText className="mt-auto border-t px-5 py-3 text-sm" width="6rem" />
+      </div>
     </div>
+  );
+}
+
+function RoadmapHighlightsSkeleton() {
+  return (
+    <Container className="pt-20" aria-busy>
+      <SectionHeading
+        eyebrow="Roadmaps"
+        title="Know what to learn next"
+        description="Step-by-step paths from fundamentals to production."
+        href="/roadmaps"
+        linkLabel="All roadmaps"
+      />
+      <div className="mt-10 space-y-4">
+        <RoadmapRowSkeleton />
+      </div>
+    </Container>
+  );
+}
+
+/** Mirrors TrendingLaunches' cards. */
+function TrendingSkeleton() {
+  return (
+    <ol className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2" aria-busy>
+      {[0, 1].map((i) => (
+        <li key={i} aria-hidden className="flex items-center gap-4 rounded-xl border bg-background p-4">
+          <span className="w-4" />
+          <div className="min-w-0 flex-1">
+            <SkeletonText className="font-medium" width="35%" />
+            <SkeletonText className="text-sm" width="70%" />
+          </div>
+          <span className="rounded-md border px-2 py-1 font-mono text-xs">
+            <span className="invisible">^ 00</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

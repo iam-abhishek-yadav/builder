@@ -1,5 +1,6 @@
 "use client";
 
+import { SignInButton } from "@clerk/nextjs";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,5 +28,23 @@ export function CommentForm({ projectId }: { projectId: string }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Same shape and height as CommentForm, for signed-out visitors and while the viewer
+ * loads, so the comments below never move when the real form appears.
+ */
+export function CommentFormPlaceholder({ signIn = false }: { signIn?: boolean }) {
+  const button = (
+    <Button type="button" variant={signIn ? "default" : "outline"} disabled={!signIn}>
+      {signIn ? "Sign in to comment" : "Comment"}
+    </Button>
+  );
+  return (
+    <div className="space-y-2">
+      <Textarea disabled rows={3} placeholder={signIn ? "Sign in to join the discussion…" : ""} aria-label="Comment" />
+      <div className="flex items-center justify-end gap-2">{signIn ? <SignInButton mode="modal">{button}</SignInButton> : button}</div>
+    </div>
   );
 }

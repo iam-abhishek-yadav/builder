@@ -33,7 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ClerkProvider appearance={{ theme: shadcn }}>
           <SiteHeader />
-          <main className="flex-1">{children}</main>
+          {/* At least a screen tall, so the footer never sits in the first view and jumps as content streams in. */}
+          <main className="min-h-dvh flex-1">{children}</main>
           <SiteFooter />
         </ClerkProvider>
         <Analytics />

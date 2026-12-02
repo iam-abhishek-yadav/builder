@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import type { ArticleSummary } from "@/lib/learn/queries";
 import { cn } from "@/lib/utils";
 
@@ -116,5 +117,26 @@ export function ArticleRow({ article }: { article: ArticleSummary }) {
       </div>
       <Icon className="hidden size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground sm:block" />
     </article>
+  );
+}
+
+/** Mirrors ArticleRow: meta column, title, two-line summary, tags. */
+export function ArticleRowSkeleton() {
+  return (
+    <div aria-hidden className="grid gap-2 py-7 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:gap-8">
+      <div className="flex gap-2 font-mono text-[11px] sm:flex-col sm:gap-1 sm:pt-1.5">
+        <SkeletonText as="span" className="block" width="5rem" />
+        <SkeletonText as="span" className="block" width="6rem" />
+      </div>
+      <div className="min-w-0">
+        <SkeletonText className="text-xl leading-snug font-semibold sm:text-2xl" width="65%" />
+        <SkeletonText className="mt-2 max-w-3xl" lines={2} lastWidth="50%" />
+        <div className="mt-3 flex gap-1.5">
+          <span className="h-5 w-14 rounded-full bg-muted" />
+          <span className="h-5 w-16 rounded-full bg-muted" />
+        </div>
+      </div>
+      <span className="hidden size-5 sm:block" />
+    </div>
   );
 }

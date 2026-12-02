@@ -7,6 +7,8 @@ import { Container, Eyebrow } from "@/components/container";
 import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { isAdmin } from "@/lib/admin";
 import { jobCities, jobLevels, jobRoles } from "@/lib/jobs/classify";
 import { jobsHref, parseJobFilters } from "@/lib/jobs/params";
@@ -29,7 +31,7 @@ export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
             Engineering, data, design and product roles from top companies and startups, from internships to senior.
             Apply directly on each company&apos;s site.
           </p>
-          <Suspense fallback={<div className="h-7" />}>
+          <Suspense fallback={<StatsSkeleton />}>
             <Stats />
           </Suspense>
         </div>
@@ -38,7 +40,7 @@ export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
         </Suspense>
       </header>
 
-      <Suspense fallback={<div className="mt-8 h-[4.5rem]" />}>
+      <Suspense fallback={<HiringNowSkeleton />}>
         <HiringNow />
       </Suspense>
 
@@ -347,17 +349,68 @@ function SearchForm({ filters }: { filters: JobFilters }) {
   );
 }
 
+// ---- Loading states: same boxes, paddings and line heights as the real content. ----
+
+function StatsSkeleton() {
+  return (
+    <ul className="flex flex-wrap items-center gap-2 text-sm" aria-hidden>
+      {["7rem", "6.5rem", "7rem"].map((w, i) => (
+        <li key={i} className="rounded-full border px-3 py-1">
+          <SkeletonText as="span" className="block" width={w} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function HiringNowSkeleton() {
+  return (
+    <div className="mt-8 rounded-2xl border bg-muted/30 p-4" aria-hidden>
+      <p className="mb-3 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">Hiring now</p>
+      <ul className="flex gap-2 overflow-hidden pb-1">
+        {Array.from({ length: 8 }, (_, i) => (
+          <li key={i} className="flex shrink-0 items-center gap-2.5 rounded-xl border bg-background py-1.5 pr-3.5 pl-1.5 text-sm">
+            <Skeleton className="size-7 rounded-lg" />
+            <SkeletonText as="span" className="block" width={`${4 + (i % 3)}rem`} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function FilterPanelSkeleton() {
+  const groups = [5, 6, 6];
+  return (
+    <div className="space-y-7" aria-hidden>
+      {groups.map((n, g) => (
+        <div key={g}>
+          <SkeletonText className="mb-2 px-2.5 font-mono text-[11px]" width="5rem" />
+          <div className="space-y-0.5">
+            {Array.from({ length: n }, (_, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-sm">
+                <SkeletonText as="span" className="block flex-1" width={`${60 - (i % 3) * 12}%`} />
+                <SkeletonText as="span" className="block text-xs" width="1.5rem" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function BoardSkeleton() {
   return (
-    <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
-      <div className="hidden space-y-3 lg:block" aria-hidden>
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-7 animate-pulse rounded-lg bg-muted/60" />
-        ))}
+    <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10" aria-busy>
+      <div className="hidden lg:block">
+        <FilterPanelSkeleton />
       </div>
-      <div className="space-y-4">
-        <div className="h-10 animate-pulse rounded-xl bg-muted/60" />
-        <JobListSkeleton />
+      <div className="min-w-0 space-y-4">
+        <Skeleton className="h-[2.875rem] rounded-xl lg:hidden" />
+        <Skeleton className="h-10 rounded-xl" />
+        <SkeletonText className="text-sm" width="11rem" />
+        <JobListSkeleton rows={8} />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { z } from "zod";
 import { SheetEditor } from "@/components/practice/sheet-editor";
 import { requireAdmin } from "@/lib/admin";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Edit sheet", robots: { index: false 
 
 export default function EditSheetPage({ params, searchParams }: PageProps<"/studio/sheets/[id]">) {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <EditSheet params={params} searchParams={searchParams} />
     </Suspense>
   );

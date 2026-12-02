@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { z } from "zod";
 import { RoadmapEditor } from "@/components/roadmaps/roadmap-editor";
 import { requireAdmin } from "@/lib/admin";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Edit roadmap", robots: { index: fals
 
 export default function EditRoadmapPage({ params, searchParams }: PageProps<"/studio/roadmaps/[id]">) {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <EditRoadmap params={params} searchParams={searchParams} />
     </Suspense>
   );

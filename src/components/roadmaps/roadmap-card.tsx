@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import type { RoadmapSummary } from "@/lib/roadmaps/queries";
 
 export function RoadmapCard({ roadmap, progress }: { roadmap: RoadmapSummary; progress?: number | null }) {
@@ -93,5 +94,33 @@ export function RoadmapRow({
         ))}
       </ol>
     </article>
+  );
+}
+
+/** Mirrors RoadmapRow: summary column plus the two-column stage list. */
+export function RoadmapRowSkeleton({ stages = 9 }: { stages?: number }) {
+  return (
+    <div
+      aria-hidden
+      className="grid gap-6 rounded-2xl border bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12"
+    >
+      <div className="flex flex-col">
+        <SkeletonText className="font-mono text-[11px]" width="11rem" />
+        <SkeletonText className="mt-3 text-2xl leading-tight font-semibold" width="70%" />
+        <SkeletonText className="mt-3" lines={3} lastWidth="45%" />
+        <SkeletonText className="mt-auto pt-6 text-sm" width="7rem" />
+      </div>
+      <div
+        className="grid content-start gap-x-6 gap-y-2.5 sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]"
+        style={{ "--rows": Math.ceil(stages / 2) } as React.CSSProperties}
+      >
+        {Array.from({ length: stages }, (_, i) => (
+          <div key={i} className="flex gap-3 text-sm">
+            <span className="size-5 shrink-0 rounded-full border" />
+            <SkeletonText as="span" className="block flex-1 pt-px" width={`${75 - (i % 3) * 15}%`} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

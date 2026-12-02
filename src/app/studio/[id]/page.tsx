@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { z } from "zod";
 import { ArticleEditor } from "@/components/learn/article-editor";
 import { requireAdmin } from "@/lib/admin";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Edit article", robots: { index: fals
 
 export default function EditArticlePage({ params, searchParams }: PageProps<"/studio/[id]">) {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <EditArticle params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EditorSkeleton } from "@/components/page-skeletons";
 import { RoadmapEditor } from "@/components/roadmaps/roadmap-editor";
 import { requireAdmin } from "@/lib/admin";
 import { getPublishedArticles } from "@/lib/learn/queries";
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: "New roadmap", robots: { index: false
 
 export default function NewRoadmapPage() {
   return (
-    <Suspense fallback={<div className="h-[70vh] animate-pulse bg-muted/40" />}>
+    <Suspense fallback={<EditorSkeleton />}>
       <NewRoadmap />
     </Suspense>
   );

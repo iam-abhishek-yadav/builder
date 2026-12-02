@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/page-skeletons";
 import { Container, Eyebrow } from "@/components/container";
 import { ProfileForm } from "@/components/profiles/profile-form";
 import { suggestHandle } from "@/lib/profiles/handle";
@@ -18,7 +19,7 @@ export default function ProfileSettingsPage() {
           Your public builder page. Launches and skills fill in automatically from what you ship.
         </p>
       </header>
-      <Suspense fallback={<div className="mt-8 h-[70vh] animate-pulse rounded-xl bg-muted/40" />}>
+      <Suspense fallback={<FormSkeleton className="mt-8" fields={7} textareas={[2]} />}>
         <Form />
       </Suspense>
     </Container>

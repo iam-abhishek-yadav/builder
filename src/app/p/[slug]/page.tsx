@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SignInButton } from "@clerk/nextjs";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalLink, GitBranch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { SignedInGate } from "@/components/auth/signed-in-gate";
 import { BookmarkButton } from "@/components/launchpad/bookmark-button";
-import { CommentForm } from "@/components/launchpad/comment-form";
+import { CommentForm, CommentFormPlaceholder } from "@/components/launchpad/comment-form";
 import { UpvoteButton } from "@/components/launchpad/upvote-button";
 import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
 
 export default function ProjectPage({ params }: PageProps<"/p/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6"><div className="h-80 animate-pulse rounded-xl bg-muted" /></div>}>
+    <Suspense fallback={<ProjectSkeleton />}>
       <ProjectDetail params={params} />
     </Suspense>
   );
@@ -103,7 +104,7 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
 
       <section className="space-y-6">
         <h2 className="text-lg font-semibold">Comments ({project.commentCount})</h2>
-        <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-muted/50" />}>
+        <Suspense fallback={<CommentFormPlaceholder />}>
           <ViewerCommentForm projectId={project.id} />
         </Suspense>
         <Comments projectId={project.id} />
@@ -133,16 +134,7 @@ async function ViewerCommentForm({ projectId }: { projectId: string }) {
   return (
     <SignedInGate
       serverSignedIn={Boolean(user)}
-      fallback={
-        <p className="text-sm text-muted-foreground">
-          <SignInButton mode="modal">
-            <button type="button" className="underline">
-              Sign in
-            </button>
-          </SignInButton>{" "}
-          to join the discussion.
-        </p>
-      }
+      fallback={<CommentFormPlaceholder signIn />}
     >
       <CommentForm projectId={projectId} />
     </SignedInGate>
@@ -173,5 +165,38 @@ async function Comments({ projectId }: { projectId: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Mirrors ProjectDetail's layout line for line, so nothing moves when it loads. */
+function ProjectSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-12 sm:px-6" aria-busy>
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <SkeletonText as="h1" className="text-3xl font-semibold tracking-tight" width="40%" />
+          <SkeletonText className="text-lg" width="70%" />
+          <div className="flex gap-1.5">
+            <Skeleton className="h-5 w-14 rounded-4xl" />
+            <Skeleton className="h-5 w-16 rounded-4xl" />
+          </div>
+        </div>
+        <Skeleton className="size-16 rounded-lg" />
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="h-8 w-20 rounded-lg" />
+        <Skeleton className="h-8 w-20 rounded-lg" />
+      </div>
+      <SkeletonText className="leading-7" lines={3} />
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-6 rounded-full" />
+        <SkeletonText as="span" className="flex-1 text-sm" width="45%" />
+      </div>
+      <Separator />
+      <div className="space-y-6">
+        <SkeletonText as="h2" className="text-lg font-semibold" width="8rem" />
+        <CommentFormPlaceholder />
+      </div>
+    </div>
   );
 }

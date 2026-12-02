@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
+import { DetailSkeleton } from "@/components/detail-skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { Markdown } from "@/components/learn/markdown";
 import { TableOfContents } from "@/components/learn/table-of-contents";
 import { Badge } from "@/components/ui/badge";
@@ -99,11 +101,11 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
 
 function ArticleSkeleton() {
   return (
-    <Container className="space-y-6 py-12">
-      <div className="h-4 w-24 animate-pulse rounded bg-muted" />
-      <div className="h-12 w-3/4 animate-pulse rounded bg-muted" />
-      <div className="h-5 w-1/2 animate-pulse rounded bg-muted" />
-      <div className="h-96 animate-pulse rounded-xl bg-muted/60" />
-    </Container>
+    <DetailSkeleton backLabel="All articles" headerGap="space-y-5">
+      <div className="max-w-3xl space-y-4">
+        <SkeletonText className="leading-7" lines={4} lastWidth="70%" />
+        <SkeletonText className="leading-7" lines={3} lastWidth="40%" />
+      </div>
+    </DetailSkeleton>
   );
 }

@@ -14,14 +14,17 @@ export default function LaunchPage() {
           Share something you built. It goes live on today&apos;s leaderboard right away.
         </p>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}>
-        <AuthedLaunchForm />
+      {/* The form needs no data, so it renders at once; the sign-in check runs beside it
+          (the proxy already sends signed-out visitors to sign in). */}
+      <LaunchForm />
+      <Suspense>
+        <RequireSignIn />
       </Suspense>
     </div>
   );
 }
 
-async function AuthedLaunchForm() {
+async function RequireSignIn() {
   await requireUser("/launch");
-  return <LaunchForm />;
+  return null;
 }

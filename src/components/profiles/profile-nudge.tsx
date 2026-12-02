@@ -22,7 +22,8 @@ export function ProfileNudge() {
   if (dismissed || pathname.startsWith("/settings")) return null;
 
   return (
-    <div className="border-b bg-muted/50">
+    // Floats under the sticky header instead of pushing the page down when it appears.
+    <div className="absolute inset-x-0 top-full border-b bg-background/95 shadow-sm backdrop-blur">
       <Container className="flex items-center gap-3 py-2 text-sm">
         <p className="min-w-0 flex-1">
           <span className="font-medium">Claim your profile URL.</span>{" "}

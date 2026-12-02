@@ -1,6 +1,8 @@
 import { ArrowUpRight, MapPin, Star } from "lucide-react";
 import { jobLevels, jobRoles } from "@/lib/jobs/classify";
 import type { JobListItem } from "@/lib/jobs/queries";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText } from "@/components/ui/skeleton-text";
 import { cn } from "@/lib/utils";
 
 const roleLabel = Object.fromEntries(jobRoles.map((r) => [r.key, r.label]));
@@ -113,18 +115,29 @@ export function JobRow({ job }: { job: JobListItem }) {
   );
 }
 
+/** Same structure and line heights as JobRow, so rows don't resize when they load. */
 export function JobListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <ul className="divide-y rounded-2xl border" aria-hidden>
+    <ul className="divide-y overflow-hidden rounded-2xl border" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="flex gap-4 px-5 py-4">
-          <div className="size-11 animate-pulse rounded-xl bg-muted" />
-          <div className="flex-1 space-y-2.5">
-            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/3 animate-pulse rounded bg-muted/70" />
-            <div className="flex gap-1.5">
-              <div className="h-5 w-16 animate-pulse rounded-md bg-muted/70" />
-              <div className="h-5 w-20 animate-pulse rounded-md bg-muted/70" />
+        <li key={i} className="flex gap-4 px-4 py-4 sm:px-5">
+          <Skeleton className="size-11 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <SkeletonText as="span" className="block flex-1 leading-snug font-medium" width={`${70 - (i % 3) * 12}%`} />
+              <SkeletonText as="span" className="block pt-0.5 text-xs" width="3rem" />
+            </div>
+            <SkeletonText className="mt-1 text-sm" width={`${45 - (i % 2) * 10}%`} />
+            <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+              <span className="rounded-md bg-muted px-2 py-0.5">
+                <span className="invisible">Senior &amp; lead</span>
+              </span>
+              <span className="rounded-md border px-2 py-0.5">
+                <span className="invisible">Software</span>
+              </span>
+              <span className="ml-auto hidden rounded-md border px-2.5 py-1 sm:inline-flex">
+                <span className="invisible">Apply ↗</span>
+              </span>
             </div>
           </div>
         </li>
