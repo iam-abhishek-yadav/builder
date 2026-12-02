@@ -26,7 +26,7 @@ export function ArticleLink({
     );
   }
   return (
-    <Link href={`/learn/${article.slug}`} className={className}>
+    <Link href={`/learn/${article.slug}`} prefetch className={className}>
       {children}
     </Link>
   );

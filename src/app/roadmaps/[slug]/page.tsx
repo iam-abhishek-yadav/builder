@@ -30,11 +30,14 @@ export default function RoadmapPage({ params }: PageProps<"/roadmaps/[slug]">) {
   );
 }
 
+type PublishedRoadmap = NonNullable<Awaited<ReturnType<typeof getPublishedRoadmap>>>;
+
+// Content comes only from cached data, so <Link prefetch> can load it before the click;
+// the viewer's progress streams in separately (RoadmapProgress).
 async function RoadmapDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [roadmap, user] = await Promise.all([getPublishedRoadmap(slug), getCurrentUser()]);
+  const roadmap = await getPublishedRoadmap(slug);
   if (!roadmap) notFound();
-  const doneKeys = user ? await getRoadmapProgress(user.id, roadmap.id) : [];
   const { stages, stepCount } = roadmap.parsed;
 
   return (
@@ -52,13 +55,9 @@ async function RoadmapDetail({ params }: { params: Promise<{ slug: string }> }) 
       </header>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_200px]">
-        <RoadmapView
-          stages={stages}
-          articles={roadmap.articles}
-          roadmapId={roadmap.id}
-          doneKeys={doneKeys}
-          serverSignedIn={Boolean(user)}
-        />
+        <Suspense fallback={<RoadmapView stages={stages} articles={roadmap.articles} roadmapId={roadmap.id} pending />}>
+          <RoadmapProgress roadmap={roadmap} />
+        </Suspense>
         <aside className="hidden lg:block">
           <nav aria-label="Stages" className="sticky top-24 space-y-3 text-sm">
             <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">Stages</p>
@@ -75,5 +74,19 @@ async function RoadmapDetail({ params }: { params: Promise<{ slug: string }> }) 
         </aside>
       </div>
     </Container>
+  );
+}
+
+async function RoadmapProgress({ roadmap }: { roadmap: PublishedRoadmap }) {
+  const user = await getCurrentUser();
+  const doneKeys = user ? await getRoadmapProgress(user.id, roadmap.id) : [];
+  return (
+    <RoadmapView
+      stages={roadmap.parsed.stages}
+      articles={roadmap.articles}
+      roadmapId={roadmap.id}
+      doneKeys={doneKeys}
+      serverSignedIn={Boolean(user)}
+    />
   );
 }

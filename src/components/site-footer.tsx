@@ -32,11 +32,11 @@ export function SiteFooter() {
         </div>
         {columns.map((col) => (
           <div key={col.title} className="space-y-3 text-sm">
-            <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">{col.title}</p>
-            <ul className="space-y-2">
+            <h2 className="font-mono text-xs tracking-widest text-muted-foreground uppercase">{col.title}</h2>
+            <ul className="-my-1 space-y-0.5">
               {col.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="hover:text-brand">
+                  <Link href={l.href} className="inline-block py-1 hover:text-brand">
                     {l.label}
                   </Link>
                 </li>

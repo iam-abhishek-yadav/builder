@@ -9,7 +9,7 @@ export function RoadmapCard({ roadmap, progress }: { roadmap: RoadmapSummary; pr
         <span className="text-brand">Roadmap</span> · {roadmap.stageCount} stages · {roadmap.stepCount} steps
       </p>
       <h3 className="mt-3 text-lg leading-snug font-semibold tracking-tight">
-        <Link href={`/roadmaps/${roadmap.slug}`} className="after:absolute after:inset-0">
+        <Link href={`/roadmaps/${roadmap.slug}`} prefetch className="after:absolute after:inset-0">
           {roadmap.title}
         </Link>
       </h3>
@@ -42,18 +42,27 @@ export function RoadmapCard({ roadmap, progress }: { roadmap: RoadmapSummary; pr
 }
 
 /** Full-width roadmap card: summary on the left, the full stage list on the right. */
-export function RoadmapRow({ roadmap, progress }: { roadmap: RoadmapSummary; progress?: number | null }) {
+/** `headingLevel`: h2 when the row sits directly under the page h1 (e.g. /roadmaps), h3 under a section heading. */
+export function RoadmapRow({
+  roadmap,
+  progress,
+  headingLevel: Heading = "h3",
+}: {
+  roadmap: RoadmapSummary;
+  progress?: number | null;
+  headingLevel?: "h2" | "h3";
+}) {
   return (
     <article className="group relative grid gap-6 rounded-2xl border bg-card p-6 transition-colors hover:border-foreground/25 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12">
       <div className="flex flex-col">
         <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
           <span className="text-brand">Roadmap</span> · {roadmap.stageCount} stages · {roadmap.stepCount} steps
         </p>
-        <h3 className="mt-3 text-2xl leading-tight font-semibold tracking-tight text-balance">
-          <Link href={`/roadmaps/${roadmap.slug}`} className="after:absolute after:inset-0">
+        <Heading className="mt-3 text-2xl leading-tight font-semibold tracking-tight text-balance">
+          <Link href={`/roadmaps/${roadmap.slug}`} prefetch className="after:absolute after:inset-0">
             {roadmap.title}
           </Link>
-        </h3>
+        </Heading>
         <p className="mt-3 text-pretty text-muted-foreground">{roadmap.summary}</p>
         <div className="mt-auto flex items-center gap-4 pt-6 text-sm">
           <span className="inline-flex items-center gap-1 font-medium group-hover:text-brand">

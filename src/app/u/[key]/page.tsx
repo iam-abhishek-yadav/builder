@@ -79,7 +79,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
               {work.launches.map((p) => (
                 <li key={p.id} className="group relative flex flex-col rounded-xl border bg-card p-4 transition-colors hover:border-foreground/25">
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/p/${p.slug}`} className="font-medium after:absolute after:inset-0 group-hover:text-brand">
+                    <Link href={`/p/${p.slug}`} prefetch className="font-medium after:absolute after:inset-0 group-hover:text-brand">
                       {p.name}
                     </Link>
                     <span className="flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 font-mono text-xs tabular-nums">
@@ -134,7 +134,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
                 <ul className="mt-4 space-y-3">
                   {roadmaps.map((r) => (
                     <li key={r.slug}>
-                      <Link href={`/roadmaps/${r.slug}`} className="group block rounded-xl border p-4 transition-colors hover:border-foreground/25">
+                      <Link href={`/roadmaps/${r.slug}`} prefetch className="group block rounded-xl border p-4 transition-colors hover:border-foreground/25">
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-medium group-hover:text-brand">{r.title}</span>
                           {r.finished ? (
@@ -197,7 +197,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
                 <ul className="mt-4 space-y-3">
                   {practice.map((s) => (
                     <li key={s.slug}>
-                      <Link href={`/practice/${s.slug}`} className="group block rounded-xl border p-4 transition-colors hover:border-foreground/25">
+                      <Link href={`/practice/${s.slug}`} prefetch className="group block rounded-xl border p-4 transition-colors hover:border-foreground/25">
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-medium group-hover:text-brand">{s.title}</span>
                           {s.solved === s.total ? (
@@ -260,7 +260,7 @@ async function LeetCodeStats({ username }: { username: string }) {
 function ProfileHeader({ profile, isOwner }: { profile: PublicProfile; isOwner: boolean }) {
   return (
     <header className="flex flex-col gap-6 sm:flex-row sm:items-start">
-      <UserAvatar name={profile.name} image={profile.image} className="size-20 text-xl sm:size-24" />
+      <UserAvatar name={profile.name} image={profile.image} className="size-20 text-xl sm:size-24" px={96} />
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

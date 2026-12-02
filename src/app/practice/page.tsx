@@ -85,7 +85,7 @@ async function SheetList() {
                 <span className="text-brand">Sheet</span> · {s.total} problems · {s.topicNames.length} topics
               </p>
               <h2 className="mt-3 text-2xl font-semibold tracking-tight">
-                <Link href={`/practice/${s.slug}`} className="after:absolute after:inset-0">
+                <Link href={`/practice/${s.slug}`} prefetch className="after:absolute after:inset-0">
                   {s.title}
                 </Link>
               </h2>
@@ -111,7 +111,7 @@ async function SheetList() {
                 <span className="flex-1 rounded-lg bg-emerald-600/10 py-2 text-emerald-700 dark:text-emerald-400">
                   Easy <span className="ml-1 font-mono">{s.byDifficulty.easy}</span>
                 </span>
-                <span className="flex-1 rounded-lg bg-amber-500/15 py-2 text-amber-700 dark:text-amber-400">
+                <span className="flex-1 rounded-lg bg-amber-500/15 py-2 text-amber-800 dark:text-amber-400">
                   Medium <span className="ml-1 font-mono">{s.byDifficulty.medium}</span>
                 </span>
                 <span className="flex-1 rounded-lg bg-rose-600/10 py-2 text-rose-700 dark:text-rose-400">

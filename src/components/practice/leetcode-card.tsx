@@ -6,7 +6,7 @@ const number = new Intl.NumberFormat("en-US");
 
 const difficulties: { key: Difficulty; label: string; text: string; bar: string }[] = [
   { key: "easy", label: "Easy", text: "text-emerald-700 dark:text-emerald-400", bar: "bg-emerald-600" },
-  { key: "medium", label: "Medium", text: "text-amber-700 dark:text-amber-400", bar: "bg-amber-500" },
+  { key: "medium", label: "Medium", text: "text-amber-800 dark:text-amber-400", bar: "bg-amber-500" },
   { key: "hard", label: "Hard", text: "text-rose-700 dark:text-rose-400", bar: "bg-rose-600" },
 ];
 

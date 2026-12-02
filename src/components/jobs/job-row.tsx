@@ -1,0 +1,134 @@
+import { ArrowUpRight, MapPin, Star } from "lucide-react";
+import { jobLevels, jobRoles } from "@/lib/jobs/classify";
+import type { JobListItem } from "@/lib/jobs/queries";
+import { cn } from "@/lib/utils";
+
+const roleLabel = Object.fromEntries(jobRoles.map((r) => [r.key, r.label]));
+const levelLabel = Object.fromEntries(jobLevels.map((l) => [l.key, l.label]));
+const deadlineFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+function daysSince(iso: string) {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+}
+
+function ago(days: number) {
+  if (days <= 0) return "Today";
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  return months < 12 ? `${months}mo ago` : "1y+ ago";
+}
+
+/** A stable hue per company, so each logo tile gets its own color. */
+function hue(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return h;
+}
+
+export function CompanyTile({ name, className }: { name: string; className?: string }) {
+  const h = hue(name);
+  return (
+    <span
+      aria-hidden
+      className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-base font-semibold uppercase", className)}
+      style={{ backgroundColor: `oklch(0.75 0.12 ${h} / 0.16)`, color: `oklch(0.55 0.15 ${h})` }}
+    >
+      {name.trim().slice(0, 1)}
+    </span>
+  );
+}
+
+const levelTone: Record<string, string> = {
+  intern: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  entry: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+  mid: "bg-muted text-foreground/80",
+  senior: "bg-muted text-foreground/80",
+};
+
+/** One listing. The whole row opens the company's own posting in a new tab. */
+export function JobRow({ job }: { job: JobListItem }) {
+  const days = daysSince(job.postedAt);
+  return (
+    <li
+      className={cn(
+        "group relative flex gap-4 px-4 py-4 transition-colors hover:bg-muted/50 sm:px-5",
+        job.featured && "bg-brand/[0.04]",
+      )}
+    >
+      <CompanyTile name={job.company} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="font-medium leading-snug text-pretty">
+            <a
+              href={job.applyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="outline-none after:absolute after:inset-0 group-hover:text-brand focus-visible:underline"
+            >
+              {job.title}
+              <span className="sr-only"> at {job.company} (opens the company&apos;s site)</span>
+            </a>
+          </h2>
+          <span className="flex shrink-0 items-center gap-2 pt-0.5 text-xs text-muted-foreground">
+            {days <= 3 ? (
+              <span className="rounded-full bg-emerald-600/10 px-1.5 py-px font-medium text-emerald-700 dark:text-emerald-400">New</span>
+            ) : null}
+            <time dateTime={job.postedAt}>{ago(days)}</time>
+          </span>
+        </div>
+        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          <span className="shrink-0 font-medium text-foreground/90">{job.company}</span>
+          {job.location ? (
+            <>
+              <span aria-hidden>·</span>
+              <MapPin className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{job.location}</span>
+            </>
+          ) : null}
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+          {job.featured ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-2 py-0.5 font-medium text-brand">
+              <Star className="size-3 fill-current" aria-hidden /> Featured
+            </span>
+          ) : null}
+          {job.remote ? (
+            <span className="rounded-md bg-emerald-600/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-400">Remote</span>
+          ) : null}
+          <span className={cn("rounded-md px-2 py-0.5 font-medium", levelTone[job.level])}>{levelLabel[job.level]}</span>
+          <span className="rounded-md border px-2 py-0.5 text-muted-foreground">{roleLabel[job.role]}</span>
+          {job.salary ? <span className="rounded-md border px-2 py-0.5 text-muted-foreground">{job.salary}</span> : null}
+          {job.deadline ? (
+            <span className="rounded-md bg-amber-500/10 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-400">
+              Apply by {deadlineFormat.format(new Date(job.deadline))}
+            </span>
+          ) : null}
+          <span className="ml-auto hidden items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors group-hover:border-foreground group-hover:bg-foreground group-hover:text-background sm:inline-flex">
+            Apply <ArrowUpRight className="size-3.5" aria-hidden />
+          </span>
+        </div>
+        {job.note ? <p className="mt-2 text-sm text-pretty text-muted-foreground">{job.note}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+export function JobListSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <ul className="divide-y rounded-2xl border" aria-hidden>
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i} className="flex gap-4 px-5 py-4">
+          <div className="size-11 animate-pulse rounded-xl bg-muted" />
+          <div className="flex-1 space-y-2.5">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-muted/70" />
+            <div className="flex gap-1.5">
+              <div className="h-5 w-16 animate-pulse rounded-md bg-muted/70" />
+              <div className="h-5 w-20 animate-pulse rounded-md bg-muted/70" />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

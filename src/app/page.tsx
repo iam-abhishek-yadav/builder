@@ -319,12 +319,12 @@ async function TrendingLaunches() {
     );
   }
   return (
-    <ol className={cn("mt-8 grid gap-3", top.length > 1 && "md:grid-cols-2")}>
+    <ol className={cn("mt-8 grid grid-cols-1 gap-3", top.length > 1 && "md:grid-cols-2")}>
       {top.map((p, i) => (
         <li key={p.id} className="relative flex items-center gap-4 rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
           <span className="w-4 font-mono text-xs text-muted-foreground">{i + 1}</span>
           <div className="min-w-0 flex-1">
-            <Link href={`/p/${p.slug}`} className="font-medium after:absolute after:inset-0">
+            <Link href={`/p/${p.slug}`} prefetch className="font-medium after:absolute after:inset-0">
               {p.name}
             </Link>
             <p className="truncate text-sm text-muted-foreground">{p.tagline}</p>

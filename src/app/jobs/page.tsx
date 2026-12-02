@@ -1,0 +1,364 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { ChevronDown, PenLine, Search, SlidersHorizontal, X } from "lucide-react";
+import { Container, Eyebrow } from "@/components/container";
+import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { isAdmin } from "@/lib/admin";
+import { jobCities, jobLevels, jobRoles } from "@/lib/jobs/classify";
+import { jobsHref, parseJobFilters } from "@/lib/jobs/params";
+import { getJobFacets, getJobs, getJobStats, getTopCompanies, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/jobs/queries";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "Jobs",
+  description: "Tech jobs and internships in India and remote, from top companies and startups. Updated daily.",
+};
+
+export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
+  return (
+    <Container className="py-12">
+      <header className="flex flex-wrap items-end justify-between gap-6">
+        <div className="max-w-2xl space-y-3">
+          <Eyebrow>Jobs</Eyebrow>
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Tech jobs in India &amp; remote</h1>
+          <p className="text-pretty text-muted-foreground">
+            Engineering, data, design and product roles from top companies and startups, from internships to senior.
+            Apply directly on each company&apos;s site.
+          </p>
+          <Suspense fallback={<div className="h-7" />}>
+            <Stats />
+          </Suspense>
+        </div>
+        <Suspense>
+          <StudioButton />
+        </Suspense>
+      </header>
+
+      <Suspense fallback={<div className="mt-8 h-[4.5rem]" />}>
+        <HiringNow />
+      </Suspense>
+
+      <Suspense fallback={<BoardSkeleton />}>
+        <JobBoard searchParams={searchParams} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function Stats() {
+  const { open, companies } = await getJobStats();
+  if (!open) return null;
+  const items = [
+    { value: open.toLocaleString("en-IN"), label: "open roles" },
+    { value: String(companies), label: "companies" },
+  ];
+  return (
+    <ul className="flex flex-wrap items-center gap-2 text-sm">
+      {items.map((i) => (
+        <li key={i.label} className="rounded-full border px-3 py-1">
+          <span className="font-semibold tabular-nums">{i.value}</span> <span className="text-muted-foreground">{i.label}</span>
+        </li>
+      ))}
+      <li className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-muted-foreground">
+        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Updated daily
+      </li>
+    </ul>
+  );
+}
+
+async function StudioButton() {
+  if (!(await isAdmin())) return null;
+  return (
+    <Link href="/studio/jobs" className={buttonVariants({ variant: "outline" })}>
+      <PenLine /> Manage jobs
+    </Link>
+  );
+}
+
+/** The companies with the most open roles; each opens the feed searched for that company. */
+async function HiringNow() {
+  const companies = await getTopCompanies(10);
+  if (companies.length === 0) return null;
+  return (
+    <section aria-labelledby="hiring-now" className="mt-8 rounded-2xl border bg-muted/30 p-4">
+      <h2 id="hiring-now" className="mb-3 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">
+        Hiring now
+      </h2>
+      <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        {companies.map((c) => (
+          <li key={c.company} className="shrink-0">
+            <Link
+              href={jobsHref({ q: c.company })}
+              className="flex items-center gap-2.5 rounded-xl border bg-background py-1.5 pr-3.5 pl-1.5 text-sm transition-colors hover:border-foreground/30"
+            >
+              <CompanyTile name={c.company} className="size-7 rounded-lg text-xs" />
+              <span className="font-medium">{c.company}</span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">{c.n}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["searchParams"] }) {
+  const filters = parseJobFilters(await searchParams);
+  // Rows show relative times ("3d ago"), so render per request.
+  await connection();
+  const [{ jobs, total }, facets] = await Promise.all([getJobs(filters), getJobFacets(filters)]);
+  const pages = Math.max(1, Math.ceil(total / JOBS_PAGE_SIZE));
+  const page = Math.min(filters.page, pages);
+  const activeCount = [filters.level, filters.where, filters.role].filter(Boolean).length;
+  const from = total ? (page - 1) * JOBS_PAGE_SIZE + 1 : 0;
+  const to = Math.min(page * JOBS_PAGE_SIZE, total);
+
+  return (
+    <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+      {/* Desktop: always-visible sidebar. Mobile: the same panel in a disclosure. */}
+      <aside className="hidden lg:block" aria-label="Filters">
+        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1 pb-6">
+          <FilterPanel filters={filters} facets={facets} />
+        </div>
+      </aside>
+
+      <div className="min-w-0 space-y-4">
+        <details className="group rounded-xl border lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2">
+              <SlidersHorizontal className="size-4" aria-hidden /> Filters
+              {activeCount ? (
+                <span className="rounded-full bg-foreground px-1.5 font-mono text-[11px] text-background">{activeCount}</span>
+              ) : null}
+            </span>
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="border-t px-4 py-4">
+            <FilterPanel filters={filters} facets={facets} />
+          </div>
+        </details>
+
+        <SearchForm filters={filters} />
+
+        <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+          <span className="mr-1 text-muted-foreground">
+            {total ? (
+              <>
+                Showing <span className="text-foreground tabular-nums">{from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")}</span> of{" "}
+                <span className="font-medium text-foreground tabular-nums">{total.toLocaleString("en-IN")}</span> jobs
+              </>
+            ) : (
+              "No jobs"
+            )}
+          </span>
+          <ActiveChips filters={filters} />
+        </div>
+
+        {jobs.length === 0 ? (
+          <div className="rounded-2xl border border-dashed p-12 text-center">
+            <p className="font-medium">No jobs match these filters</p>
+            <p className="mt-1 text-sm text-muted-foreground">Try removing a filter or searching for something broader.</p>
+            <Link href="/jobs" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4" })}>
+              Clear all filters
+            </Link>
+          </div>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-2xl border">
+            {jobs.map((j) => (
+              <JobRow key={j.id} job={j} />
+            ))}
+          </ul>
+        )}
+
+        {pages > 1 ? (
+          <nav className="flex items-center justify-between pt-2 text-sm" aria-label="Pages">
+            {page > 1 ? (
+              <Link href={jobsHref({ ...filters, page: page - 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                ← Newer
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="font-mono text-xs text-muted-foreground">
+              Page {page} of {pages}
+            </span>
+            {page < pages ? (
+              <Link href={jobsHref({ ...filters, page: page + 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Older →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+type Facets = Awaited<ReturnType<typeof getJobFacets>>;
+
+function FilterPanel({ filters, facets }: { filters: JobFilters; facets: Facets }) {
+  const roles = jobRoles
+    .filter((r) => facets.role[r.key] || filters.role === r.key)
+    .sort((a, b) => (facets.role[b.key] ?? 0) - (facets.role[a.key] ?? 0));
+  const cities = jobCities.filter((c) => facets.where[c.key] || filters.where === c.key);
+  const allLevels = Object.values(facets.level).reduce((n, v) => n + v, 0);
+  const allRoles = Object.values(facets.role).reduce((n, v) => n + v, 0);
+  return (
+    <div className="space-y-7">
+      <FilterGroup title="Experience">
+        <Option href={jobsHref({ ...filters, level: undefined, page: 1 })} active={!filters.level} label="All levels" count={allLevels} />
+        {jobLevels.map((l) => (
+          <Option
+            key={l.key}
+            href={jobsHref({ ...filters, level: l.key, page: 1 })}
+            active={filters.level === l.key}
+            label={l.label}
+            count={facets.level[l.key] ?? 0}
+          />
+        ))}
+      </FilterGroup>
+      <FilterGroup title="Location">
+        <Option href={jobsHref({ ...filters, where: undefined, page: 1 })} active={!filters.where} label="India + remote" count={facets.anywhere} />
+        <Option href={jobsHref({ ...filters, where: "remote", page: 1 })} active={filters.where === "remote"} label="Remote" count={facets.where.remote ?? 0} />
+        {cities.map((c) => (
+          <Option
+            key={c.key}
+            href={jobsHref({ ...filters, where: c.key, page: 1 })}
+            active={filters.where === c.key}
+            label={c.label}
+            count={facets.where[c.key] ?? 0}
+          />
+        ))}
+      </FilterGroup>
+      <FilterGroup title="Role">
+        <Option href={jobsHref({ ...filters, role: undefined, page: 1 })} active={!filters.role} label="All roles" count={allRoles} />
+        {roles.map((r) => (
+          <Option
+            key={r.key}
+            href={jobsHref({ ...filters, role: r.key, page: 1 })}
+            active={filters.role === r.key}
+            label={r.label}
+            count={facets.role[r.key] ?? 0}
+          />
+        ))}
+      </FilterGroup>
+    </div>
+  );
+}
+
+function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-2 px-2.5 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">{title}</h3>
+      <ul className="space-y-0.5">{children}</ul>
+    </section>
+  );
+}
+
+function Option({ href, active, label, count }: { href: string; active: boolean; label: string; count: number }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        scroll={false}
+        aria-current={active ? "true" : undefined}
+        className={cn(
+          "flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-sm transition-colors",
+          active ? "bg-foreground font-medium text-background" : count === 0 ? "text-muted-foreground/60 hover:bg-muted" : "hover:bg-muted",
+        )}
+      >
+        <span className="truncate">{label}</span>
+        <span className={cn("font-mono text-xs tabular-nums", active ? "text-background/70" : "text-muted-foreground")}>
+          {count.toLocaleString("en-IN")}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Removable chips for the active filters. */
+function ActiveChips({ filters }: { filters: JobFilters }) {
+  const chips = [
+    filters.q ? { label: `“${filters.q}”`, href: jobsHref({ ...filters, q: undefined, page: 1 }) } : null,
+    filters.level
+      ? { label: jobLevels.find((l) => l.key === filters.level)?.label ?? filters.level, href: jobsHref({ ...filters, level: undefined, page: 1 }) }
+      : null,
+    filters.where
+      ? {
+          label: filters.where === "remote" ? "Remote" : (jobCities.find((c) => c.key === filters.where)?.label ?? filters.where),
+          href: jobsHref({ ...filters, where: undefined, page: 1 }),
+        }
+      : null,
+    filters.role
+      ? { label: jobRoles.find((r) => r.key === filters.role)?.label ?? filters.role, href: jobsHref({ ...filters, role: undefined, page: 1 }) }
+      : null,
+  ].filter((c) => c !== null);
+  if (chips.length === 0) return null;
+  return (
+    <>
+      {chips.map((c) => (
+        <Link
+          key={c.label}
+          href={c.href}
+          scroll={false}
+          className="inline-flex items-center gap-1 rounded-full border bg-muted/50 py-0.5 pr-1.5 pl-2.5 text-xs transition-colors hover:border-foreground/40"
+          aria-label={`Remove filter ${c.label}`}
+        >
+          {c.label} <X className="size-3" aria-hidden />
+        </Link>
+      ))}
+      {chips.length > 1 ? (
+        <Link href="/jobs" scroll={false} className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          Clear all
+        </Link>
+      ) : null}
+    </>
+  );
+}
+
+/** Plain GET form: works without JavaScript and keeps the other filters. */
+function SearchForm({ filters }: { filters: JobFilters }) {
+  return (
+    <form action="/jobs" className="flex gap-2" role="search">
+      {filters.level ? <input type="hidden" name="level" value={filters.level} /> : null}
+      {filters.where ? <input type="hidden" name="where" value={filters.where} /> : null}
+      {filters.role ? <input type="hidden" name="role" value={filters.role} /> : null}
+      <div className="relative flex-1">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          name="q"
+          type="search"
+          defaultValue={filters.q}
+          placeholder="Search by title or company, e.g. backend, Razorpay"
+          aria-label="Search jobs"
+          className="h-10 rounded-xl pl-9"
+        />
+      </div>
+      <Button type="submit" className="h-10 rounded-xl px-4">
+        Search
+      </Button>
+    </form>
+  );
+}
+
+function BoardSkeleton() {
+  return (
+    <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+      <div className="hidden space-y-3 lg:block" aria-hidden>
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-7 animate-pulse rounded-lg bg-muted/60" />
+        ))}
+      </div>
+      <div className="space-y-4">
+        <div className="h-10 animate-pulse rounded-xl bg-muted/60" />
+        <JobListSkeleton />
+      </div>
+    </div>
+  );
+}

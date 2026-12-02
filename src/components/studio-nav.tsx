@@ -6,6 +6,7 @@ const items = [
   { href: "/studio/roadmaps", label: "Roadmaps", key: "roadmaps" },
   { href: "/studio/sheets", label: "Sheets", key: "sheets" },
   { href: "/studio/topics", label: "Topics", key: "topics" },
+  { href: "/studio/jobs", label: "Jobs", key: "jobs" },
 ] as const;
 
 export function StudioNav({ active }: { active: (typeof items)[number]["key"] }) {

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Bookmark } from "lucide-react";
 import { ProjectListSkeleton, ProjectRow } from "@/components/launchpad/project-row";
+import { buttonVariants } from "@/components/ui/button";
 import { getBookmarkedProjects, getViewerState } from "@/lib/launchpad/queries";
 import { requireUser } from "@/lib/session";
 
@@ -21,7 +24,16 @@ async function BookmarkList() {
   const user = await requireUser("/bookmarks");
   const projects = await getBookmarkedProjects(user.id);
   if (projects.length === 0) {
-    return <p className="text-muted-foreground">Nothing saved yet. Bookmark projects to find them here.</p>;
+    return (
+      <div className="rounded-xl border border-dashed p-10 text-center text-sm">
+        <Bookmark className="mx-auto size-5 text-muted-foreground" aria-hidden />
+        <p className="mt-3 font-medium">Nothing saved yet</p>
+        <p className="mt-1 text-muted-foreground">Bookmark projects on the Launchpad to find them here later.</p>
+        <Link href="/launchpad" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4" })}>
+          Browse the Launchpad
+        </Link>
+      </div>
+    );
   }
   const { voted } = await getViewerState(user.id, projects.map((p) => p.id));
   return (

@@ -54,7 +54,8 @@
 
 :root {
   /* Single accent for the technical-editorial look. */
-  --brand: oklch(0.62 0.19 41);
+  /* L=0.56 keeps small brand text and white-on-brand at WCAG AA (>= 4.5:1) on white and muted. */
+  --brand: oklch(0.56 0.19 41);
   --brand-foreground: oklch(0.99 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);

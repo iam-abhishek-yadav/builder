@@ -21,7 +21,7 @@ export function ProjectRow({
         <span className="w-5 text-right text-sm text-muted-foreground tabular-nums">{rank}</span>
       ) : null}
       <div className="min-w-0 flex-1">
-        <Link href={`/p/${project.slug}`} className="font-medium after:absolute after:inset-0">
+        <Link href={`/p/${project.slug}`} prefetch className="font-medium after:absolute after:inset-0">
           {project.name}
         </Link>
         <p className="truncate text-sm text-muted-foreground">{project.tagline}</p>

@@ -30,11 +30,14 @@ export default function SheetPage({ params }: PageProps<"/practice/[slug]">) {
   );
 }
 
+type PublishedSheet = NonNullable<Awaited<ReturnType<typeof getPublishedSheet>>>;
+
+// Content comes only from cached data, so <Link prefetch> can load it before the click;
+// the viewer's progress streams in separately (SheetProgress).
 async function Sheet({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [s, user] = await Promise.all([getPublishedSheet(slug), getCurrentUser()]);
+  const s = await getPublishedSheet(slug);
   if (!s) notFound();
-  const states = user ? await getProblemStates(user.id) : {};
 
   return (
     <Container className="py-12">
@@ -58,8 +61,16 @@ async function Sheet({ params }: { params: Promise<{ slug: string }> }) {
         </p>
       </header>
       <div className="mt-10">
-        <SheetView topics={s.topics} states={states} serverSignedIn={Boolean(user)} />
+        <Suspense fallback={<SheetView topics={s.topics} states={{}} serverSignedIn={false} pending />}>
+          <SheetProgress sheet={s} />
+        </Suspense>
       </div>
     </Container>
   );
+}
+
+async function SheetProgress({ sheet }: { sheet: PublishedSheet }) {
+  const user = await getCurrentUser();
+  const states = user ? await getProblemStates(user.id) : {};
+  return <SheetView topics={sheet.topics} states={states} serverSignedIn={Boolean(user)} />;
 }

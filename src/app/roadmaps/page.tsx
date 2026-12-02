@@ -51,7 +51,7 @@ async function RoadmapList() {
   return (
     <div className="space-y-4 pt-8">
       {roadmaps.map((r) => (
-        <RoadmapRow key={r.id} roadmap={r} progress={user ? percent(r, progress[r.id] ?? []) : null} />
+        <RoadmapRow key={r.id} headingLevel="h2" roadmap={r} progress={user ? percent(r, progress[r.id] ?? []) : null} />
       ))}
     </div>
   );

@@ -18,11 +18,13 @@ type Props = {
   roadmapId: string | null;
   doneKeys?: string[];
   serverSignedIn?: boolean;
+  /** The viewer's progress is still loading: show a placeholder instead of 0 and a sign-in prompt. */
+  pending?: boolean;
 };
 
 const kindLabel: Record<StepKind, string> = { core: "Core", optional: "Optional", alt: "Alternative" };
 
-export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], serverSignedIn = false }: Props) {
+export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], serverSignedIn = false, pending = false }: Props) {
   const signedIn = useSignedIn(serverSignedIn);
   const [done, applyDone] = useOptimistic(new Set(doneKeys), (set, change: { key: string; done: boolean }) => {
     const next = new Set(set);
@@ -39,7 +41,7 @@ export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], server
   const tracking = roadmapId !== null;
 
   function toggle(step: RoadmapStep) {
-    if (!roadmapId) return;
+    if (!roadmapId || pending) return;
     const next = !done.has(step.key);
     startTransition(async () => {
       applyDone({ key: step.key, done: next });
@@ -52,7 +54,9 @@ export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], server
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4">
         <Legend />
         {tracking ? (
-          signedIn ? (
+          pending ? (
+            <div className="h-9 w-full max-w-sm animate-pulse rounded-md bg-muted sm:w-72" aria-hidden />
+          ) : signedIn ? (
             <ProgressBar
               done={doneCore}
               total={coreSteps.length}

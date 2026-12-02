@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { learnSections } from "@/lib/learn/sections";
 import { cn } from "@/lib/utils";
 
@@ -20,43 +20,131 @@ export function NavLinks() {
   const pathname = usePathname();
   const launchpadActive = isUnder(pathname, "/launchpad") || pathname.startsWith("/p/");
   const learnActive = learnSections.some((s) => isUnder(pathname, s.href));
+  const jobsActive = isUnder(pathname, "/jobs");
   return (
     <>
       <Link href="/launchpad" className={linkClass(launchpadActive)} aria-current={launchpadActive ? "page" : undefined}>
         Launchpad
       </Link>
       <LearnMenu active={learnActive} pathname={pathname} />
+      <Link href="/jobs" className={linkClass(jobsActive)} aria-current={jobsActive ? "page" : undefined}>
+        Jobs
+      </Link>
     </>
   );
 }
 
+/**
+ * Disclosure-style nav menu (button + list of links): opens on hover, click or keyboard,
+ * closes on Escape, outside click, focus leaving, or navigation. Deliberately dependency-free
+ * because it ships on every page.
+ */
 function LearnMenu({ active, pathname }: { active: boolean; pathname: string }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const panelId = useId();
+
+  // Close after navigating (pathname changes).
+  const [shownFor, setShownFor] = useState(pathname);
+  if (shownFor !== pathname) {
+    setShownFor(pathname);
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  // Hover only for mouse; touch opens/closes with the tap itself.
+  function onHover(e: React.PointerEvent, next: boolean) {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setOpen(next), next ? 80 : 150);
+  }
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger openOnHover delay={80} closeDelay={150} className={cn(linkClass(active), "data-[popup-open]:text-foreground")}>
-        Learn <ChevronDown className="size-3.5 opacity-60" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={8} className="w-72 p-1.5">
-        {learnSections.map((s) => {
-          const current = isUnder(pathname, s.href);
-          return (
-            <DropdownMenuItem
-              key={s.href}
-              render={<Link href={s.href} aria-current={current ? "page" : undefined} />}
-              className="items-start gap-3 rounded-lg p-2.5"
-            >
-              <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border", current && "border-brand text-brand")}>
-                <s.icon className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{s.label}</span>
-                <span className="block text-xs text-muted-foreground">{s.description}</span>
-              </span>
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div
+      ref={rootRef}
+      className="relative"
+      onPointerEnter={(e) => onHover(e, true)}
+      onPointerLeave={(e) => onHover(e, false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setOpen(true);
+            requestAnimationFrame(() => rootRef.current?.querySelector<HTMLAnchorElement>("a")?.focus());
+          }
+        }}
+        className={cn(linkClass(active), open && "text-foreground")}
+      >
+        Learn <ChevronDown className={cn("size-3.5 opacity-60 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="absolute top-full left-0 z-50 pt-2"
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          e.preventDefault();
+          const links = [...e.currentTarget.querySelectorAll<HTMLAnchorElement>("a")];
+          const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+          links[(i + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length]?.focus();
+        }}
+      >
+        <ul className="w-72 animate-in rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md fade-in-0 zoom-in-95 duration-100">
+          {learnSections.map((s) => {
+            const current = isUnder(pathname, s.href);
+            return (
+              <li key={s.href}>
+                <Link
+                  href={s.href}
+                  aria-current={current ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className="flex items-start gap-3 rounded-lg p-2.5 outline-none hover:bg-accent focus-visible:bg-accent"
+                >
+                  <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border", current && "border-brand text-brand")}>
+                    <s.icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{s.label}</span>
+                    <span className="block text-xs text-muted-foreground">{s.description}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -68,7 +156,10 @@ export function NavLinksStatic() {
         Launchpad
       </Link>
       <Link href="/learn" className={linkClass(false)}>
-        Learn <ChevronDown className="size-3.5 opacity-60" />
+        Learn <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+      </Link>
+      <Link href="/jobs" className={linkClass(false)}>
+        Jobs
       </Link>
     </>
   );

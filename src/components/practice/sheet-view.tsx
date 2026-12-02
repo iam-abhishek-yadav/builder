@@ -14,6 +14,8 @@ type Props = {
   topics: SheetTopic[];
   states: Record<string, ProblemState>;
   serverSignedIn: boolean;
+  /** The viewer's progress is still loading: show placeholders instead of 0 and a sign-in prompt. */
+  pending?: boolean;
 };
 
 type Status = "all" | "unsolved" | "solved" | "starred";
@@ -21,7 +23,7 @@ type Change = { key: string; solved?: boolean; starred?: boolean };
 
 const difficultyClass: Record<Difficulty, string> = {
   easy: "text-emerald-700 bg-emerald-600/10 dark:text-emerald-400",
-  medium: "text-amber-700 bg-amber-500/15 dark:text-amber-400",
+  medium: "text-amber-800 bg-amber-500/15 dark:text-amber-400",
   hard: "text-rose-700 bg-rose-600/10 dark:text-rose-400",
 };
 
@@ -34,8 +36,10 @@ function ago(iso: string) {
   return Math.abs(months) < 12 ? rtf.format(months, "month") : rtf.format(Math.round(days / 365), "year");
 }
 
-export function SheetView({ topics, states, serverSignedIn }: Props) {
+export function SheetView({ topics, states, serverSignedIn, pending = false }: Props) {
   const signedIn = useSignedIn(serverSignedIn);
+  // Show the viewer's own progress only once it has loaded.
+  const tracked = signedIn && !pending;
   const clerk = useClerk();
   const [, startTransition] = useTransition();
   const [optimistic, apply] = useOptimistic(states, (s, c: Change) => {
@@ -58,6 +62,7 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
   const solvedCount = (list: typeof all) => list.filter((p) => optimistic[p.key]?.solvedAt).length;
 
   function change(c: Change) {
+    if (pending) return;
     if (!signedIn) {
       clerk.openSignIn();
       return;
@@ -88,20 +93,24 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
       <div className="grid gap-4 rounded-2xl border p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6">
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-semibold tabular-nums">{signedIn ? solvedCount(all) : 0}</span>
+            {pending ? (
+              <span className="inline-block h-9 w-10 animate-pulse rounded bg-muted align-bottom" aria-hidden />
+            ) : (
+              <span className="text-3xl font-semibold tabular-nums">{tracked ? solvedCount(all) : 0}</span>
+            )}
             <span className="text-muted-foreground">/ {all.length} solved</span>
           </div>
           <div
             className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
             role="progressbar"
-            aria-valuenow={signedIn ? solvedCount(all) : 0}
+            aria-valuenow={tracked ? solvedCount(all) : 0}
             aria-valuemin={0}
             aria-valuemax={all.length}
             aria-label="Problems solved"
           >
-            <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${signedIn ? (solvedCount(all) / all.length) * 100 : 0}%` }} />
+            <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${tracked ? (solvedCount(all) / all.length) * 100 : 0}%` }} />
           </div>
-          {!signedIn ? (
+          {!signedIn && !pending ? (
             <p className="mt-3 text-sm text-muted-foreground">
               <button type="button" onClick={() => clerk.openSignIn()} className="font-medium text-foreground underline underline-offset-4">
                 Sign in
@@ -117,7 +126,7 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
               <div key={d} className={cn("min-w-20 rounded-xl px-3 py-2 text-center", difficultyClass[d])}>
                 <dt className="text-xs font-medium">{difficultyLabel[d]}</dt>
                 <dd className="font-mono text-sm tabular-nums">
-                  {signedIn ? solvedCount(list) : 0}/{list.length}
+                  {pending ? "–" : tracked ? solvedCount(list) : 0}/{list.length}
                 </dd>
               </div>
             );
@@ -149,7 +158,7 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
           onChange={setStatus}
           options={[["all", "All"], ["unsolved", "Unsolved"], ["solved", "Solved"], ["starred", "Starred"]]}
         />
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+        <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
           <input type="checkbox" checked={hidePremium} onChange={(e) => setHidePremium(e.target.checked)} className="size-4 accent-brand" />
           Hide Premium
         </label>
@@ -157,7 +166,21 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
 
       {/* Topics */}
       {shownTopics.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">No problems match these filters.</div>
+        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+          No problems match these filters.{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setDifficulty("all");
+              setStatus("all");
+              setHidePremium(false);
+            }}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Clear filters
+          </button>
+        </div>
       ) : (
         shownTopics.map((topic) => (
           <section key={topic.name} aria-labelledby={`topic-${topic.name}`} className="overflow-hidden rounded-2xl border">
@@ -167,14 +190,14 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
               </h2>
               <span className="font-mono text-xs text-muted-foreground tabular-nums">
                 {filtering ? `${topic.shown.length} shown · ` : ""}
-                {signedIn ? solvedCount(topic.problems) : 0}/{topic.problems.length}
+                {pending ? "–" : tracked ? solvedCount(topic.problems) : 0}/{topic.problems.length}
               </span>
             </header>
             <ul className="divide-y">
               {topic.shown.map((p) => {
                 const st = optimistic[p.key];
-                const solved = signedIn && Boolean(st?.solvedAt);
-                const starred = signedIn && Boolean(st?.starred);
+                const solved = tracked && Boolean(st?.solvedAt);
+                const starred = tracked && Boolean(st?.starred);
                 return (
                   <li key={p.key} className={cn("flex items-center gap-3 px-4 py-3 transition-colors", solved && "bg-muted/30")}>
                     <button
@@ -183,12 +206,16 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
                       aria-checked={solved}
                       aria-label={`Mark ${p.title} ${solved ? "unsolved" : "solved"}`}
                       onClick={() => change({ key: p.key, solved: !solved })}
-                      className={cn(
-                        "grid size-5 shrink-0 place-items-center rounded-md border transition-colors",
-                        solved ? "border-brand bg-brand text-brand-foreground" : "hover:border-foreground/50",
-                      )}
+                      className="group/check -m-1.5 grid size-8 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
-                      {solved ? <Check className="size-3.5" /> : null}
+                      <span
+                        className={cn(
+                          "grid size-5 place-items-center rounded-md border transition-colors",
+                          solved ? "border-brand bg-brand text-brand-foreground" : "group-hover/check:border-foreground/50",
+                        )}
+                      >
+                        {solved ? <Check className="size-3.5" /> : null}
+                      </span>
                     </button>
                     <a
                       href={p.url}
@@ -218,7 +245,7 @@ export function SheetView({ topics, states, serverSignedIn }: Props) {
                       aria-pressed={starred}
                       aria-label={`${starred ? "Unstar" : "Star"} ${p.title} to revisit`}
                       onClick={() => change({ key: p.key, starred: !starred })}
-                      className={cn("shrink-0 rounded p-1 transition-colors", starred ? "text-amber-500" : "text-muted-foreground/50 hover:text-foreground")}
+                      className={cn("-m-1 shrink-0 rounded p-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50", starred ? "text-amber-500" : "text-muted-foreground/50 hover:text-foreground")}
                     >
                       <Star className={cn("size-4", starred && "fill-current")} />
                     </button>

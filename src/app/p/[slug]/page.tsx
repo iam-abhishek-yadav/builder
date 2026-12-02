@@ -35,12 +35,10 @@ const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZ
 
 async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [project, user] = await Promise.all([getProjectBySlug(slug), getCurrentUser()]);
+  // Content comes only from cached data, so <Link prefetch> can load it before the click;
+  // the viewer's vote, bookmark and comment form stream in separately.
+  const project = await getProjectBySlug(slug);
   if (!project) notFound();
-
-  const viewer = user
-    ? await getViewerState(user.id, [project.id])
-    : { voted: [], bookmarked: [] };
 
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 space-y-8">
@@ -56,13 +54,9 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
             ))}
           </div>
         </div>
-        <UpvoteButton
-          size="lg"
-          projectId={project.id}
-          count={project.voteCount}
-          voted={viewer.voted.includes(project.id)}
-          signedIn={Boolean(user)}
-        />
+        <Suspense fallback={<UpvoteButton size="lg" projectId={project.id} count={project.voteCount} voted={false} signedIn={false} />}>
+          <ViewerUpvote projectId={project.id} count={project.voteCount} />
+        </Suspense>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -84,11 +78,9 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
             <GitBranch /> Source
           </a>
         ) : null}
-        <BookmarkButton
-          projectId={project.id}
-          bookmarked={viewer.bookmarked.includes(project.id)}
-          signedIn={Boolean(user)}
-        />
+        <Suspense fallback={<BookmarkButton projectId={project.id} bookmarked={false} signedIn={false} />}>
+          <ViewerBookmark projectId={project.id} />
+        </Suspense>
       </div>
 
       <p className="whitespace-pre-line leading-7">{project.description}</p>
@@ -111,24 +103,49 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
 
       <section className="space-y-6">
         <h2 className="text-lg font-semibold">Comments ({project.commentCount})</h2>
-        <SignedInGate
-          serverSignedIn={Boolean(user)}
-          fallback={
-            <p className="text-sm text-muted-foreground">
-              <SignInButton mode="modal">
-                <button type="button" className="underline">
-                  Sign in
-                </button>
-              </SignInButton>{" "}
-              to join the discussion.
-            </p>
-          }
-        >
-          <CommentForm projectId={project.id} />
-        </SignedInGate>
+        <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-muted/50" />}>
+          <ViewerCommentForm projectId={project.id} />
+        </Suspense>
         <Comments projectId={project.id} />
       </section>
     </article>
+  );
+}
+
+async function viewerState(projectId: string) {
+  const user = await getCurrentUser();
+  const state = user ? await getViewerState(user.id, [projectId]) : { voted: [], bookmarked: [] };
+  return { signedIn: Boolean(user), voted: state.voted.includes(projectId), bookmarked: state.bookmarked.includes(projectId) };
+}
+
+async function ViewerUpvote({ projectId, count }: { projectId: string; count: number }) {
+  const v = await viewerState(projectId);
+  return <UpvoteButton size="lg" projectId={projectId} count={count} voted={v.voted} signedIn={v.signedIn} />;
+}
+
+async function ViewerBookmark({ projectId }: { projectId: string }) {
+  const v = await viewerState(projectId);
+  return <BookmarkButton projectId={projectId} bookmarked={v.bookmarked} signedIn={v.signedIn} />;
+}
+
+async function ViewerCommentForm({ projectId }: { projectId: string }) {
+  const user = await getCurrentUser();
+  return (
+    <SignedInGate
+      serverSignedIn={Boolean(user)}
+      fallback={
+        <p className="text-sm text-muted-foreground">
+          <SignInButton mode="modal">
+            <button type="button" className="underline">
+              Sign in
+            </button>
+          </SignInButton>{" "}
+          to join the discussion.
+        </p>
+      }
+    >
+      <CommentForm projectId={projectId} />
+    </SignedInGate>
   );
 }
 
