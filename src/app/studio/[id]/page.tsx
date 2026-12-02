@@ -32,7 +32,7 @@ async function EditArticle({
     <ArticleEditor
       // Remount when switching articles so form defaults reset.
       key={article.id}
-      topics={topics.map((t) => ({ id: t.id, name: t.name }))}
+      topics={topics.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))}
       article={{
         id: article.id,
         title: article.title,

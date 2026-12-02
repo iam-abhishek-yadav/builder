@@ -10,9 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteArticle, saveArticle, type ArticleFormState } from "@/lib/learn/actions";
+import type { ArticleFormat } from "@/lib/learn/validation";
 import { cn } from "@/lib/utils";
 
-export type TopicOption = { id: string; name: string };
+export type TopicOption = { id: string; name: string; slug: string };
+
+/** New entries under this topic start as link-only. */
+const LINK_TOPIC_SLUG = "case-study";
 
 export type EditableArticle = {
   id: string;
@@ -75,6 +79,10 @@ export function ArticleEditor({
   const slug = state.slug ?? article?.slug;
 
   const [body, setBody] = useState(article?.body ?? STARTER);
+  const [format, setFormat] = useState<ArticleFormat>(
+    article && !article.body.trim() && article.sourceUrl ? "link" : "article",
+  );
+  const isLink = format === "link";
   const preview = useDeferredValue(body);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [dirty, setDirty] = useState(false);
@@ -157,6 +165,39 @@ export function ArticleEditor({
         <div className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
           {/* Metadata */}
           <div className="space-y-4">
+            <input type="hidden" name="format" value={format} />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex rounded-lg border p-0.5" role="radiogroup" aria-label="Format">
+                {(
+                  [
+                    ["article", "Full article"],
+                    ["link", "Link to original"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={format === value}
+                    onClick={() => {
+                      setFormat(value);
+                      setDirty(true);
+                    }}
+                    className={cn(
+                      "rounded-md px-3 py-1 text-sm",
+                      format === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {isLink
+                  ? "Only the name, company, tags and link are kept. Readers go straight to the original."
+                  : "Your own write-up, hosted here."}
+              </span>
+            </div>
             <div className="space-y-1">
               <Label htmlFor="title" className="sr-only">
                 Title
@@ -165,14 +206,15 @@ export function ArticleEditor({
                 {...field("title")}
                 required
                 maxLength={120}
-                placeholder="Article title"
+                placeholder={isLink ? "Case study name" : "Article title"}
                 className="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/50"
               />
               {err("title")}
             </div>
-            <div className="space-y-1">
+            {/* Kept mounted in link mode so switching back doesn't lose what was typed. */}
+            <div className={cn("space-y-1", isLink && "hidden")}>
               <Label htmlFor="summary">Summary</Label>
-              <Textarea {...field("summary")} required rows={2} maxLength={300} placeholder="One or two sentences shown on cards and in search results." />
+              <Textarea {...field("summary")} required={!isLink} rows={2} maxLength={300} placeholder="One or two sentences shown on cards and in search results." />
               {err("summary")}
             </div>
             <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
@@ -199,6 +241,10 @@ export function ArticleEditor({
                   {...field("topicId")}
                   defaultValue={(v?.topicId as string | undefined) ?? topics[0]?.id ?? ""}
                   required
+                  onChange={(e) => {
+                    const picked = topics.find((t) => t.id === e.target.value);
+                    if (!article && body === STARTER && picked?.slug === LINK_TOPIC_SLUG) setFormat("link");
+                  }}
                   className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {topics.length === 0 ? <option value="">Create a topic first</option> : null}
@@ -222,53 +268,56 @@ export function ArticleEditor({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label htmlFor="sourceName">Source</Label>
-                  <Input {...field("sourceName")} placeholder="Anthropic Eng." />
+                  <Label htmlFor="sourceName">{isLink ? "Company" : "Source"}</Label>
+                  <Input {...field("sourceName")} required={isLink} placeholder={isLink ? "Discord" : "Anthropic Eng."} />
+                  {err("sourceName")}
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="sourceUrl">Source URL</Label>
-                  <Input {...field("sourceUrl")} type="url" placeholder="https://" />
+                  <Label htmlFor="sourceUrl">{isLink ? "Original URL" : "Source URL"}</Label>
+                  <Input {...field("sourceUrl")} required={isLink} type="url" placeholder="https://" />
                   {err("sourceUrl")}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Write / Preview */}
-          <div className="mt-6 flex gap-1 lg:hidden" role="tablist">
-            {(["write", "preview"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={cn("rounded-md px-3 py-1.5 text-sm capitalize", tab === t ? "bg-muted font-medium" : "text-muted-foreground")}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 grid gap-6 lg:mt-6 lg:grid-cols-2">
-            <div className={cn("flex flex-col gap-1", tab !== "write" && "hidden lg:flex")}>
-              <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-                <span>MARKDOWN</span>
-                <span>```mermaid for diagrams · Ctrl/⌘+S to save</span>
-              </div>
-              <textarea
-                id="body"
-                name="body"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                spellCheck
-                aria-invalid={errors.body ? true : undefined}
-                className="min-h-[60vh] flex-1 resize-y rounded-xl border bg-muted/20 p-4 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              />
-              {err("body")}
+          {/* Write / Preview (full articles only; kept mounted so the body survives a format switch) */}
+          <div className={cn(isLink && "hidden")}>
+            <div className="mt-6 flex gap-1 lg:hidden" role="tablist">
+              {(["write", "preview"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
+                  className={cn("rounded-md px-3 py-1.5 text-sm capitalize", tab === t ? "bg-muted font-medium" : "text-muted-foreground")}
+                >
+                  {t}
+                </button>
+              ))}
             </div>
-            <div className={cn("min-w-0 rounded-xl border p-6", tab !== "preview" && "hidden lg:block")}>
-              <p className="mb-4 font-mono text-xs text-muted-foreground">PREVIEW</p>
-              <Markdown>{preview}</Markdown>
+            <div className="mt-3 grid gap-6 lg:mt-6 lg:grid-cols-2">
+              <div className={cn("flex flex-col gap-1", tab !== "write" && "hidden lg:flex")}>
+                <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
+                  <span>MARKDOWN</span>
+                  <span>```mermaid for diagrams · Ctrl/⌘+S to save</span>
+                </div>
+                <textarea
+                  id="body"
+                  name="body"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  spellCheck
+                  aria-invalid={errors.body ? true : undefined}
+                  className="min-h-[60vh] flex-1 resize-y rounded-xl border bg-muted/20 p-4 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+                {err("body")}
+              </div>
+              <div className={cn("min-w-0 rounded-xl border p-6", tab !== "preview" && "hidden lg:block")}>
+                <p className="mb-4 font-mono text-xs text-muted-foreground">PREVIEW</p>
+                <Markdown>{preview}</Markdown>
+              </div>
             </div>
           </div>
         </div>

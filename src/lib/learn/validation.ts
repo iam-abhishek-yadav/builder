@@ -11,20 +11,40 @@ const slug = z
   .max(80, "At most 80 characters")
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes only");
 
-export const articleSchema = z.object({
-  title: z.string().trim().min(5, "At least 5 characters").max(120, "At most 120 characters"),
-  slug: slug.or(z.literal("")),
-  summary: z.string().trim().min(20, "At least 20 characters").max(300, "At most 300 characters"),
-  topicId: z.uuid({ error: "Pick a topic" }),
-  tags: z
-    .string()
-    .transform((v) => [...new Set(v.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))])
-    .pipe(z.array(z.string().max(24, "Each tag must be 24 characters or fewer")).max(8, "Up to 8 tags")),
-  body: z.string().trim().min(50, "Write at least a few sentences").max(200_000, "Article is too long"),
-  sourceUrl: optionalUrl,
-  sourceName: z.string().trim().max(80).transform((v) => v || null),
-  featured: z.string().optional().transform((v) => v === "on"),
-});
+/**
+ * "article": a full Markdown write-up hosted here.
+ * "link": only a name, company, tags and a link to the original (e.g. someone else's case study).
+ */
+export const articleFormats = ["article", "link"] as const;
+export type ArticleFormat = (typeof articleFormats)[number];
+
+export const articleSchema = z
+  .object({
+    format: z.enum(articleFormats).catch("article"),
+    title: z.string().trim().min(5, "At least 5 characters").max(120, "At most 120 characters"),
+    slug: slug.or(z.literal("")),
+    summary: z.string().trim().max(300, "At most 300 characters"),
+    topicId: z.uuid({ error: "Pick a topic" }),
+    tags: z
+      .string()
+      .transform((v) => [...new Set(v.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))])
+      .pipe(z.array(z.string().max(24, "Each tag must be 24 characters or fewer")).max(8, "Up to 8 tags")),
+    body: z.string().trim().max(200_000, "Article is too long"),
+    sourceUrl: optionalUrl,
+    sourceName: z.string().trim().max(80).transform((v) => v || null),
+    featured: z.string().optional().transform((v) => v === "on"),
+  })
+  .superRefine((a, ctx) => {
+    if (a.format === "link") {
+      if (!a.sourceUrl) ctx.addIssue({ code: "custom", path: ["sourceUrl"], message: "Link to the original article" });
+      if (!a.sourceName) ctx.addIssue({ code: "custom", path: ["sourceName"], message: "Name the company" });
+    } else {
+      if (a.summary.length < 20) ctx.addIssue({ code: "custom", path: ["summary"], message: "At least 20 characters" });
+      if (a.body.length < 50) ctx.addIssue({ code: "custom", path: ["body"], message: "Write at least a few sentences" });
+    }
+  })
+  // Link-only entries keep no content of their own.
+  .transform((a) => (a.format === "link" ? { ...a, summary: "", body: "" } : a));
 
 export type ArticleInput = z.input<typeof articleSchema>;
 

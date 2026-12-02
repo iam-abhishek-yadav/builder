@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PenLine } from "lucide-react";
+import { PenLine, X } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
 import { ArticleRow } from "@/components/learn/article-card";
@@ -49,20 +49,41 @@ async function StudioButton() {
 }
 
 async function ArticleList({ searchParams }: { searchParams: PageProps<"/learn">["searchParams"] }) {
-  const { topic } = await searchParams;
+  const { topic, tag: rawTag } = await searchParams;
+  const tag = typeof rawTag === "string" && rawTag.trim() ? rawTag.trim().toLowerCase().slice(0, 24) : undefined;
   const topics = await getPublicTopics();
   const active = topics.find((t) => t.slug === topic);
-  const articles = await getPublishedArticles({ topicSlug: active?.slug });
+  const articles = await getPublishedArticles({ topicSlug: active?.slug, tag });
+  const withTag = (href: string) => (tag ? `${href}${href.includes("?") ? "&" : "?"}tag=${encodeURIComponent(tag)}` : href);
 
   return (
     <div className="space-y-8 pt-6">
       {topics.length > 1 ? (
         <nav className="flex flex-wrap gap-2" aria-label="Topics">
-          <TopicTab href="/learn" active={!active} label="All" />
+          <TopicTab href={withTag("/learn")} active={!active} label="All" />
           {topics.map((t) => (
-            <TopicTab key={t.slug} href={`/learn?topic=${t.slug}`} active={active?.slug === t.slug} label={t.name} count={t.articles} />
+            <TopicTab
+              key={t.slug}
+              href={withTag(`/learn?topic=${t.slug}`)}
+              active={active?.slug === t.slug}
+              label={t.name}
+              count={tag ? undefined : t.articles}
+            />
           ))}
         </nav>
+      ) : null}
+      {tag ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          Tagged
+          <Link
+            href={active ? `/learn?topic=${active.slug}` : "/learn"}
+            className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-0.5 font-mono text-xs text-background"
+            aria-label={`Clear the ${tag} tag filter`}
+          >
+            {tag} <X className="size-3" />
+          </Link>
+          <span className="font-mono text-xs">{articles.length}</span>
+        </p>
       ) : null}
       {active?.description ? <p className="text-sm text-muted-foreground">{active.description}</p> : null}
       {articles.length === 0 ? (

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
@@ -35,6 +35,8 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const article = await getPublishedArticle(slug);
   if (!article) notFound();
+  // Link-only entries (e.g. case studies from other teams) have no page of their own.
+  if (article.isLink && article.sourceUrl) redirect(article.sourceUrl);
   const toc = extractToc(article.body);
 
   return (

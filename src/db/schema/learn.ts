@@ -30,10 +30,14 @@ export const article = pgTable(
       .notNull()
       .references(() => topic.id, { onDelete: "restrict" }),
     tags: text().array().notNull().default([]),
-    /** Markdown (GitHub-flavored). Rendered without raw HTML. */
-    body: text().notNull(),
-    /** Optional link to an original source, e.g. a company engineering blog post. */
+    /**
+     * Markdown (GitHub-flavored). Rendered without raw HTML.
+     * Empty for link-only entries (e.g. case studies): those open `sourceUrl` directly.
+     */
+    body: text().notNull().default(""),
+    /** Link to an original source, e.g. a company engineering blog post. Required for link-only entries. */
     sourceUrl: text(),
+    /** Source or company name, e.g. "Discord". */
     sourceName: text(),
     readingMinutes: integer().notNull().default(1),
     /** Shown first on the landing page and Learn. */

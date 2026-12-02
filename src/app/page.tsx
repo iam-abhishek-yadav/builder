@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, ChevronUp, Code2, Rocket, Route } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
+import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
 import { RoadmapRow } from "@/components/roadmaps/roadmap-card";
 import { buttonVariants } from "@/components/ui/button";
 import { getLeaderboard } from "@/lib/launchpad/queries";
@@ -232,25 +233,17 @@ function SpotlightCard({ article }: { article: ArticleSummary }) {
         <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
           <span className="text-brand">{article.topic.name}</span>
           <span aria-hidden>·</span>
-          <span>{article.readingMinutes} min read</span>
+          <span>{articleByline(article)}</span>
         </div>
         <h3 className="mt-4 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
-          <Link href={`/learn/${article.slug}`} className="after:absolute after:inset-0">
+          <ArticleLink article={article} className="after:absolute after:inset-0">
             {article.title}
-          </Link>
+          </ArticleLink>
         </h3>
-        <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">{article.summary}</p>
-        {article.tags.length ? (
-          <div className="mt-5 flex flex-wrap gap-1.5">
-            {article.tags.slice(0, 4).map((t) => (
-              <span key={t} className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                {t}
-              </span>
-            ))}
-          </div>
-        ) : null}
+        {article.summary ? <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">{article.summary}</p> : null}
+        <ArticleTags tags={article.tags} className="mt-5" />
         <span className="mt-auto inline-flex items-center gap-1 pt-8 text-sm font-medium group-hover:text-brand">
-          Read the article <ArrowUpRight className="size-4" />
+          {article.isLink ? "Read the original" : "Read the article"} <ArrowUpRight className="size-4" />
         </span>
       </div>
     </article>
@@ -261,23 +254,17 @@ function CompactArticle({ article, expanded = false }: { article: ArticleSummary
   return (
     <li className={cn("group relative px-5 py-4 hover:bg-muted/40", expanded && "py-6")}>
       <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-        <span className="text-brand">{article.topic.name}</span> · {article.readingMinutes} min read
+        <span className="text-brand">{article.topic.name}</span> · {articleByline(article)}
       </p>
       <h4 className={cn("mt-1.5 leading-snug font-medium text-balance group-hover:text-brand", expanded && "text-xl font-semibold tracking-tight")}>
-        <Link href={`/learn/${article.slug}`} className="after:absolute after:inset-0">
+        <ArticleLink article={article} className="after:absolute after:inset-0">
           {article.title}
-        </Link>
+        </ArticleLink>
       </h4>
-      <p className={cn("mt-1 text-sm text-muted-foreground", expanded ? "mt-3 line-clamp-6 text-base" : "line-clamp-2")}>{article.summary}</p>
-      {expanded && article.tags.length ? (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {article.tags.slice(0, 4).map((t) => (
-            <span key={t} className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-              {t}
-            </span>
-          ))}
-        </div>
+      {article.summary ? (
+        <p className={cn("mt-1 text-sm text-muted-foreground", expanded ? "mt-3 line-clamp-6 text-base" : "line-clamp-2")}>{article.summary}</p>
       ) : null}
+      {expanded ? <ArticleTags tags={article.tags} className="mt-4" /> : null}
     </li>
   );
 }

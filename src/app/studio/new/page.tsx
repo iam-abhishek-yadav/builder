@@ -17,5 +17,5 @@ export default function NewArticlePage() {
 async function NewArticle() {
   await requireAdmin();
   const topics = await listAllTopics();
-  return <ArticleEditor article={null} topics={topics.map((t) => ({ id: t.id, name: t.name }))} />;
+  return <ArticleEditor article={null} topics={topics.map((t) => ({ id: t.id, name: t.name, slug: t.slug }))} />;
 }

@@ -22,7 +22,7 @@ export type ArticleFormState = {
   slug?: string;
 };
 
-const FIELDS = ["title", "slug", "summary", "topicId", "tags", "body", "sourceUrl", "sourceName", "featured"] as const;
+const FIELDS = ["format", "title", "slug", "summary", "topicId", "tags", "body", "sourceUrl", "sourceName", "featured"] as const;
 
 export async function saveArticle(
   articleId: string | null,
@@ -65,7 +65,7 @@ export async function saveArticle(
     body: data.body,
     sourceUrl: data.sourceUrl,
     sourceName: data.sourceName,
-    readingMinutes: readingMinutes(data.body),
+    readingMinutes: data.body ? readingMinutes(data.body) : 0,
     status,
     publishedAt,
   } as const;

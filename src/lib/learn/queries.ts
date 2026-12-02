@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, arrayContains, asc, count, desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { article, topic } from "@/db/schema";
@@ -14,13 +14,21 @@ const listFields = {
   readingMinutes: article.readingMinutes,
   featured: article.featured,
   publishedAt: article.publishedAt,
+  sourceUrl: article.sourceUrl,
+  sourceName: article.sourceName,
+  /** Link-only entry (no body): it opens `sourceUrl` instead of an article page. */
+  isLink: sql<boolean>`(${article.body} = '' and ${article.sourceUrl} is not null)`,
   topic: { slug: topic.slug, name: topic.name },
 };
 
 export type ArticleSummary = Awaited<ReturnType<typeof getPublishedArticles>>[number];
 
-/** Published articles, newest first; optionally limited to one topic (by slug). */
-export async function getPublishedArticles({ topicSlug, limit = 100 }: { topicSlug?: string; limit?: number } = {}) {
+/** Published articles, newest first; optionally limited to one topic (by slug) and/or one tag. */
+export async function getPublishedArticles({
+  topicSlug,
+  tag,
+  limit = 100,
+}: { topicSlug?: string; tag?: string; limit?: number } = {}) {
   "use cache";
   cacheTag(learnTags.articles, learnTags.topics);
   cacheLife("hours");
@@ -29,7 +37,13 @@ export async function getPublishedArticles({ topicSlug, limit = 100 }: { topicSl
     .select(listFields)
     .from(article)
     .innerJoin(topic, eq(topic.id, article.topicId))
-    .where(topicSlug ? and(eq(article.status, "published"), eq(topic.slug, topicSlug)) : eq(article.status, "published"))
+    .where(
+      and(
+        eq(article.status, "published"),
+        topicSlug ? eq(topic.slug, topicSlug) : undefined,
+        tag ? arrayContains(article.tags, [tag]) : undefined,
+      ),
+    )
     .orderBy(desc(article.publishedAt))
     .limit(limit);
 }
@@ -72,8 +86,6 @@ export async function getPublishedArticle(slug: string) {
     .select({
       ...listFields,
       body: article.body,
-      sourceUrl: article.sourceUrl,
-      sourceName: article.sourceName,
       updatedAt: article.updatedAt,
     })
     .from(article)

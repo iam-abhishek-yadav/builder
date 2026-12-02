@@ -64,7 +64,9 @@ async function ArticleTable() {
                 <Link href={`/studio/${a.id}`} className="font-medium hover:text-brand">
                   {a.title}
                 </Link>
-                <div className="font-mono text-xs text-muted-foreground">/learn/{a.slug}</div>
+                <div className="font-mono text-xs text-muted-foreground">
+                  {a.isLink && a.sourceUrl ? `Link · ${new URL(a.sourceUrl).hostname}` : `/learn/${a.slug}`}
+                </div>
               </td>
               <td className="px-4 py-3 text-muted-foreground">{a.topic.name}{a.featured ? <span className="ml-2 font-mono text-[10px] tracking-wider text-brand uppercase">Featured</span> : null}</td>
               <td className="px-4 py-3">
