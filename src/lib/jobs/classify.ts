@@ -49,7 +49,7 @@ const ROLE_RULES: [JobRole, RegExp][] = [
   ["product", /\b(product manager|product owner|product management)\b/i],
   [
     "data-ml",
-    /\b(data (scientist|engineer|analyst)|machine learning|ml|ai|deep learning|nlp|computer vision|llm|research (engineer|scientist)|applied scientist|analytics engineer|mlops)\b/i,
+    /\b(data (scientist|engineer|analyst)|machine learning|ml|ai|deep learning|nlp|computer vision|llm|research (engineer|scientists?|sciences?)|applied (scientists?|sciences?)|analytics engineer|mlops)\b/i,
   ],
   ["security", /\b(security (engineer|analyst|researcher)|appsec|application security|penetration|offensive security|detection engineer)\b/i],
   ["qa", /\b(qa|sdet|test (automation )?engineer|quality (assurance|engineer)|automation tester)\b/i],
@@ -71,7 +71,7 @@ export function classifyRole(title: string): JobRole | null {
 
 /** Seniority from the title, with the provider's employment type as a hint for internships. */
 export function classifyLevel(title: string, employmentType = ""): JobLevel {
-  if (/\b(intern(ship)?|trainee|apprentice)\b/i.test(title) || /intern/i.test(employmentType)) return "intern";
+  if (/\b(intern(ship)?|trainee|apprentice(ship)?)\b/i.test(title) || /intern/i.test(employmentType)) return "intern";
   // Explicit early-career wording wins…
   if (/\b(new grad(uate)?|graduate|fresher|freshers|entry[\s-]?level|junior|jr\.?|campus|early career|university|associate (software|engineer|developer))\b/i.test(title)) {
     return "entry";

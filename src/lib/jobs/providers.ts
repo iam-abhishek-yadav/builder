@@ -17,15 +17,29 @@ export type RawJob = {
 
 const TIMEOUT_MS = 20_000;
 
+/** A refusal worth retrying later: HTTP 429, or a "try again later" page instead of JSON. */
+class RateLimited extends Error {}
+
+class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(status === 404 ? "Board not found. Check the board name." : `Provider returned HTTP ${status}`);
+  }
+}
+
 async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url, {
     headers: { accept: "application/json", "user-agent": "BuilderOneStop-JobFeed/1.0" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
     cache: "no-store",
   });
-  if (res.status === 404) throw new Error("Board not found. Check the board name.");
-  if (!res.ok) throw new Error(`Provider returned HTTP ${res.status}`);
-  return res.json();
+  if (res.status === 429) throw new RateLimited("The site is rate-limiting requests");
+  if (!res.ok) throw new HttpError(res.status);
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new RateLimited("The site answered with a page instead of data (likely rate-limited)");
+  }
 }
 
 function date(value: unknown, fallback = new Date()) {
@@ -124,14 +138,14 @@ async function ashby(token: string): Promise<RawJob[]> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Like getJson, but retries when a site briefly rate-limits (it answers with a non-JSON page). */
-async function getJsonRetry(url: string, tries = 5): Promise<unknown> {
+/** Like getJson, but backs off and retries while the site rate-limits. Other errors fail at once. */
+async function getJsonRetry(url: string, tries = 6): Promise<unknown> {
   for (let i = 1; ; i++) {
     try {
       return await getJson(url);
     } catch (e) {
-      if (i >= tries) throw e;
-      await sleep(3000 * i);
+      if (!(e instanceof RateLimited) || i >= tries) throw e;
+      await sleep(5000 * i);
     }
   }
 }
@@ -193,7 +207,8 @@ async function amazon(token: string): Promise<RawJob[]> {
   return out;
 }
 
-// ---- Eightfold career sites (e.g. Netflix). Token: "<career host>@<company domain>". ----
+// ---- Eightfold career sites (Microsoft, Netflix). Token: "<career host>@<company domain>". ----
+// Newer sites expose a search API (PCSX) that can filter to India; older ones only list everything.
 type EightfoldJob = {
   id: number;
   name: string;
@@ -211,10 +226,63 @@ function eightfoldParts(token: string) {
   return { host, domain };
 }
 
+type PcsxJob = {
+  id: number;
+  name: string;
+  locations?: string[];
+  standardizedLocations?: string[];
+  postedTs?: number;
+  creationTs?: number;
+  workLocationOption?: string;
+  positionUrl?: string;
+};
+type PcsxPage = { data?: { count?: number; positions?: PcsxJob[] } };
+
+/** The PCSX search, filtered to India. Returns null when the site doesn't offer it. */
+async function eightfoldSearch(host: string, domain: string): Promise<RawJob[] | null> {
+  const out: RawJob[] = [];
+  for (let start = 0; start < 3_000; ) {
+    let page: PcsxPage;
+    try {
+      page = (await getJsonRetry(
+        `https://${host}/api/pcsx/search?domain=${encodeURIComponent(domain)}&query=&location=India&start=${start}`,
+      )) as PcsxPage;
+    } catch (e) {
+      if (start === 0 && e instanceof HttpError && e.status === 403) return null;
+      throw e;
+    }
+    const positions = page.data?.positions;
+    if (!Array.isArray(positions)) throw new Error("Unexpected response from the careers site");
+    for (const j of positions) {
+      const locations = (j.locations ?? []).map(str).filter(Boolean);
+      const ts = j.postedTs ?? j.creationTs;
+      out.push({
+        externalId: String(j.id),
+        title: str(j.name),
+        // Locations read "Country, State, City".
+        location: locations.join("; "),
+        countries: (j.standardizedLocations ?? []).map(str).filter(Boolean),
+        remote: j.workLocationOption === "remote",
+        employmentType: "",
+        applyUrl: `https://${host}${j.positionUrl ?? `/careers/job/${j.id}`}`,
+        postedAt: date(ts ? ts * 1000 : undefined),
+        salary: null,
+      });
+    }
+    start += positions.length;
+    if (positions.length === 0 || start >= (page.data?.count ?? 0)) break;
+    await sleep(600);
+  }
+  return out;
+}
+
 async function eightfold(token: string): Promise<RawJob[]> {
   const { host, domain } = eightfoldParts(token);
+  const searched = await eightfoldSearch(host, domain);
+  if (searched) return searched;
+
   const out: RawJob[] = [];
-  // The site pages 10 at a time and rate-limits quickly, so go gently.
+  // The older API lists every job worldwide, 10 at a time, and rate-limits quickly, so go gently.
   for (let start = 0; start < 3_000; start += 10) {
     const page = (await getJsonRetry(
       `https://${host}/api/apply/v2/jobs?domain=${encodeURIComponent(domain)}&num=10&start=${start}`,
