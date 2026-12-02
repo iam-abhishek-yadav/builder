@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ChevronDown, PenLine, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, PenLine, SlidersHorizontal, X } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
-import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { JobListSkeleton, JobRow } from "@/components/jobs/job-row";
+import { JobSearch } from "@/components/jobs/job-search";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { isAdmin } from "@/lib/admin";
 import { jobCities, jobLevels, jobRoles } from "@/lib/jobs/classify";
 import { jobsHref, parseJobFilters } from "@/lib/jobs/params";
-import { getJobFacets, getJobs, getJobStats, getTopCompanies, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/jobs/queries";
+import { getJobFacets, getJobs, getJobStats, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/jobs/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -39,10 +39,6 @@ export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
           <StudioButton />
         </Suspense>
       </header>
-
-      <Suspense fallback={<HiringNowSkeleton />}>
-        <HiringNow />
-      </Suspense>
 
       <Suspense fallback={<BoardSkeleton />}>
         <JobBoard searchParams={searchParams} />
@@ -78,33 +74,6 @@ async function StudioButton() {
     <Link href="/studio/jobs" className={buttonVariants({ variant: "outline" })}>
       <PenLine /> Manage jobs
     </Link>
-  );
-}
-
-/** The companies with the most open roles; each opens the feed searched for that company. */
-async function HiringNow() {
-  const companies = await getTopCompanies(10);
-  if (companies.length === 0) return null;
-  return (
-    <section aria-labelledby="hiring-now" className="mt-8 rounded-2xl border bg-muted/30 p-4">
-      <h2 id="hiring-now" className="mb-3 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">
-        Hiring now
-      </h2>
-      <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
-        {companies.map((c) => (
-          <li key={c.company} className="shrink-0">
-            <Link
-              href={jobsHref({ q: c.company })}
-              className="flex items-center gap-2.5 rounded-xl border bg-background py-1.5 pr-3.5 pl-1.5 text-sm transition-colors hover:border-foreground/30"
-            >
-              <CompanyTile name={c.company} className="size-7 rounded-lg text-xs" />
-              <span className="font-medium">{c.company}</span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">{c.n}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -144,7 +113,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
           </div>
         </details>
 
-        <SearchForm filters={filters} />
+        <JobSearch q={filters.q} hidden={{ level: filters.level, where: filters.where, role: filters.role }} />
 
         <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
           <span className="mr-1 text-muted-foreground">
@@ -325,30 +294,6 @@ function ActiveChips({ filters }: { filters: JobFilters }) {
 }
 
 /** Plain GET form: works without JavaScript and keeps the other filters. */
-function SearchForm({ filters }: { filters: JobFilters }) {
-  return (
-    <form action="/jobs" className="flex gap-2" role="search">
-      {filters.level ? <input type="hidden" name="level" value={filters.level} /> : null}
-      {filters.where ? <input type="hidden" name="where" value={filters.where} /> : null}
-      {filters.role ? <input type="hidden" name="role" value={filters.role} /> : null}
-      <div className="relative flex-1">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input
-          name="q"
-          type="search"
-          defaultValue={filters.q}
-          placeholder="Search by title or company, e.g. backend, Razorpay"
-          aria-label="Search jobs"
-          className="h-10 rounded-xl pl-9"
-        />
-      </div>
-      <Button type="submit" className="h-10 rounded-xl px-4">
-        Search
-      </Button>
-    </form>
-  );
-}
-
 // ---- Loading states: same boxes, paddings and line heights as the real content. ----
 
 function StatsSkeleton() {
@@ -360,22 +305,6 @@ function StatsSkeleton() {
         </li>
       ))}
     </ul>
-  );
-}
-
-function HiringNowSkeleton() {
-  return (
-    <div className="mt-8 rounded-2xl border bg-muted/30 p-4" aria-hidden>
-      <p className="mb-3 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">Hiring now</p>
-      <ul className="flex gap-2 overflow-hidden pb-1">
-        {Array.from({ length: 8 }, (_, i) => (
-          <li key={i} className="flex shrink-0 items-center gap-2.5 rounded-xl border bg-background py-1.5 pr-3.5 pl-1.5 text-sm">
-            <Skeleton className="size-7 rounded-lg" />
-            <SkeletonText as="span" className="block" width={`${4 + (i % 3)}rem`} />
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

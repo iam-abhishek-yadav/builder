@@ -1,5 +1,16 @@
 import "server-only";
-import { and, arrayContains, count, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  arrayContains,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { job, jobSource, type JobLevel, type JobRole } from "@/db/schema";
@@ -35,17 +46,26 @@ const listFields = {
 type FacetKey = "role" | "level" | "where";
 
 /** WHERE clause for open jobs matching the filters, optionally ignoring one facet (for its counts). */
+/** Jobs stay listed for a month after posting (or until a later application deadline). */
+export const JOB_MAX_AGE_DAYS = 20;
+const fresh = sql`(${job.postedAt} >= now() - make_interval(days => ${JOB_MAX_AGE_DAYS}) or ${job.deadline} >= now())`;
+
 function jobWhere(filters: Omit<JobFilters, "page">, omit?: FacetKey) {
-  const conditions: SQL[] = [eq(job.status, "open")];
-  if (filters.role && omit !== "role") conditions.push(eq(job.role, filters.role));
-  if (filters.level && omit !== "level") conditions.push(eq(job.level, filters.level));
+  const conditions: SQL[] = [eq(job.status, "open"), fresh];
+  if (filters.role && omit !== "role")
+    conditions.push(eq(job.role, filters.role));
+  if (filters.level && omit !== "level")
+    conditions.push(eq(job.level, filters.level));
   if (omit !== "where") {
     if (filters.where === "remote") conditions.push(eq(job.remote, true));
-    else if (filters.where) conditions.push(arrayContains(job.cities, [filters.where]));
+    else if (filters.where)
+      conditions.push(arrayContains(job.cities, [filters.where]));
   }
   if (filters.q) {
     const pattern = `%${filters.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    conditions.push(or(ilike(job.title, pattern), ilike(job.company, pattern))!);
+    conditions.push(
+      or(ilike(job.title, pattern), ilike(job.company, pattern))!,
+    );
   }
   return and(...conditions);
 }
@@ -69,7 +89,11 @@ export async function getJobs(filters: JobFilters) {
     db.select({ total: count() }).from(job).where(where),
   ]);
   // Plain strings keep the cached value simple to serialize.
-  const jobs = rows.map((r) => ({ ...r, postedAt: r.postedAt.toISOString(), deadline: r.deadline?.toISOString() ?? null }));
+  const jobs = rows.map((r) => ({
+    ...r,
+    postedAt: r.postedAt.toISOString(),
+    deadline: r.deadline?.toISOString() ?? null,
+  }));
   return { jobs, total };
 }
 
@@ -87,36 +111,40 @@ export async function getJobFacets(filters: Omit<JobFilters, "page">) {
   const whereNoPlace = jobWhere(filters, "where");
   const city = sql<string>`unnest(${job.cities})`;
   const [roles, levels, cities, [place]] = await Promise.all([
-    db.select({ key: job.role, n: count() }).from(job).where(jobWhere(filters, "role")).groupBy(job.role),
-    db.select({ key: job.level, n: count() }).from(job).where(jobWhere(filters, "level")).groupBy(job.level),
-    db.select({ key: city, n: count() }).from(job).where(whereNoPlace).groupBy(city),
     db
-      .select({ all: count(), remote: sql<number>`count(*) filter (where ${job.remote})::int` })
+      .select({ key: job.role, n: count() })
+      .from(job)
+      .where(jobWhere(filters, "role"))
+      .groupBy(job.role),
+    db
+      .select({ key: job.level, n: count() })
+      .from(job)
+      .where(jobWhere(filters, "level"))
+      .groupBy(job.level),
+    db
+      .select({ key: city, n: count() })
+      .from(job)
+      .where(whereNoPlace)
+      .groupBy(city),
+    db
+      .select({
+        all: count(),
+        remote: sql<number>`count(*) filter (where ${job.remote})::int`,
+      })
       .from(job)
       .where(whereNoPlace),
   ]);
-  const toMap = (rows: { key: string; n: number }[]) => Object.fromEntries(rows.map((r) => [r.key, Number(r.n)]));
+  const toMap = (rows: { key: string; n: number }[]) =>
+    Object.fromEntries(rows.map((r) => [r.key, Number(r.n)]));
   return {
     role: toMap(roles) as Record<string, number>,
     level: toMap(levels) as Record<string, number>,
-    where: { ...toMap(cities), remote: Number(place.remote) } as Record<string, number>,
+    where: { ...toMap(cities), remote: Number(place.remote) } as Record<
+      string,
+      number
+    >,
     anywhere: Number(place.all),
   };
-}
-
-/** Companies with the most open roles, for the "Hiring now" strip. */
-export async function getTopCompanies(limit = 10) {
-  "use cache";
-  cacheTag(jobsTags.feed);
-  cacheLife("hours");
-
-  return db
-    .select({ company: job.company, n: count() })
-    .from(job)
-    .where(eq(job.status, "open"))
-    .groupBy(job.company)
-    .orderBy(desc(count()), job.company)
-    .limit(limit);
 }
 
 /** Headline numbers for the jobs page. */
@@ -126,9 +154,12 @@ export async function getJobStats() {
   cacheLife("hours");
 
   const [row] = await db
-    .select({ open: count(), companies: sql<number>`count(distinct ${job.company})::int` })
+    .select({
+      open: count(),
+      companies: sql<number>`count(distinct ${job.company})::int`,
+    })
     .from(job)
-    .where(eq(job.status, "open"));
+    .where(and(eq(job.status, "open"), fresh));
   return row;
 }
 
@@ -140,7 +171,15 @@ export async function listSources() {
 
 export async function listManualJobs() {
   return db
-    .select({ id: job.id, title: job.title, company: job.company, status: job.status, featured: job.featured, deadline: job.deadline, updatedAt: job.updatedAt })
+    .select({
+      id: job.id,
+      title: job.title,
+      company: job.company,
+      status: job.status,
+      featured: job.featured,
+      deadline: job.deadline,
+      updatedAt: job.updatedAt,
+    })
     .from(job)
     .where(isNull(job.sourceId))
     .orderBy(desc(job.updatedAt));

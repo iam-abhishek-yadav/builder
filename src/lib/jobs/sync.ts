@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { job, jobSource, type JobSource } from "@/db/schema";
 import { classifyLevel, classifyLocation, classifyRole } from "./classify";
 import { providers } from "./providers";
+import { JOB_MAX_AGE_DAYS } from "./queries";
 
 export type SyncResult = { company: string; ok: boolean; kept: number; fetched: number; error?: string };
 
@@ -29,7 +30,10 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
 
   const seen = new Set<string>();
   const rows = [];
+  const cutoff = Date.now() - JOB_MAX_AGE_DAYS * 86_400_000;
   for (const r of raw) {
+    // Older postings are skipped, so they close here and drop off the feed.
+    if (r.postedAt.getTime() < cutoff) continue;
     if (!r.externalId || !r.title || !/^https?:\/\//.test(r.applyUrl) || seen.has(r.externalId)) continue;
     const role = classifyRole(r.title);
     if (!role) continue;
