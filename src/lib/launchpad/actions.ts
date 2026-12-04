@@ -1,11 +1,15 @@
 "use server";
 
 import { and, count, eq, gte } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
 import { bookmark, comment, project, vote } from "@/db/schema";
+import { githubRepoOf, listProjectRepo } from "@/lib/contribute/launchpad";
+import { syncRepos } from "@/lib/contribute/sync";
+import { contributeTags } from "@/lib/contribute/tags";
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { tags } from "./tags";
 import { commentSchema, launchSchema, type FieldErrors } from "./validation";
@@ -24,7 +28,7 @@ export async function createProject(
 ): Promise<LaunchFormState> {
   const user = await requireUser("/launch");
   const values = Object.fromEntries(
-    ["name", "tagline", "description", "websiteUrl", "repoUrl", "techStack"].map((k) => [
+    ["name", "tagline", "description", "websiteUrl", "repoUrl", "techStack", "listIssues"].map((k) => [
       k,
       String(formData.get(k) ?? ""),
     ]),
@@ -44,8 +48,23 @@ export async function createProject(
     return { error: `You can launch up to ${MAX_LAUNCHES_PER_DAY} projects per day.`, values };
   }
 
+  if (values.listIssues === "on" && !githubRepoOf(parsed.data.repoUrl)) {
+    return { fieldErrors: { repoUrl: ["Listing issues needs a public GitHub repo URL"] }, values };
+  }
+
   const slug = await uniqueSlug(parsed.data.name);
-  await db.insert(project).values({ ...parsed.data, slug, makerId: user.id });
+  const [created] = await db.insert(project).values({ ...parsed.data, slug, makerId: user.id }).returning({ id: project.id });
+
+  // Opted in to Contribute: link the repo now, fetch its issues after the response.
+  if (values.listIssues === "on") {
+    const repo = await listProjectRepo(created.id, parsed.data.repoUrl);
+    if (repo) {
+      after(async () => {
+        await syncRepos([repo]);
+        revalidateTag(contributeTags.feed, "max");
+      });
+    }
+  }
 
   updateTag(tags.projects);
   redirect(`/p/${slug}`);

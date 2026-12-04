@@ -69,6 +69,24 @@ export function LaunchForm() {
           <Input {...field("repoUrl")} type="url" placeholder="https://github.com/…" />
         </Field>
       </div>
+      <label className="flex items-start gap-3 rounded-xl border p-4 text-sm has-checked:border-brand/50 has-checked:bg-brand/[0.04]">
+        <input
+          type="checkbox"
+          name="listIssues"
+          defaultChecked={v.listIssues === "on"}
+          className="mt-0.5 size-4 shrink-0 accent-(--brand)"
+        />
+        <span>
+          <span className="font-medium">Find contributors: list this repo&apos;s good first issues</span>
+          <span className="mt-0.5 block text-muted-foreground">
+            Issues labeled &ldquo;good first issue&rdquo; or &ldquo;help wanted&rdquo; in your public GitHub repo show up on{" "}
+            <a href="/contribute" target="_blank" className="underline underline-offset-4">
+              Contribute
+            </a>
+            , updated daily. You can turn this off anytime from your project page.
+          </span>
+        </span>
+      </label>
       <Field
         name="techStack"
         label="Tech stack"

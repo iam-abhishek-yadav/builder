@@ -85,6 +85,13 @@
       "when": 1796210373103,
       "tag": "0011_job_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796378728745,
+      "tag": "0012_contribute",
+      "breakpoints": true
     }
   ]
 }

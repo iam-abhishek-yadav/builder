@@ -12,6 +12,8 @@ import { SignedInGate } from "@/components/auth/signed-in-gate";
 import { BookmarkButton } from "@/components/launchpad/bookmark-button";
 import { CommentForm, CommentFormPlaceholder } from "@/components/launchpad/comment-form";
 import { UpvoteButton } from "@/components/launchpad/upvote-button";
+import { ListingToggle } from "@/components/contribute/listing-toggle";
+import { getProjectListing, githubRepoOf } from "@/lib/contribute/launchpad";
 import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
 import { getComments, getProjectBySlug, getViewerState } from "@/lib/launchpad/queries";
@@ -84,6 +86,12 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
         </Suspense>
       </div>
 
+      {githubRepoOf(project.repoUrl) ? (
+        <Suspense>
+          <MakerListing projectId={project.id} makerId={project.maker.id} />
+        </Suspense>
+      ) : null}
+
       <p className="whitespace-pre-line leading-7">{project.description}</p>
 
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -127,6 +135,14 @@ async function ViewerUpvote({ projectId, count }: { projectId: string; count: nu
 async function ViewerBookmark({ projectId }: { projectId: string }) {
   const v = await viewerState(projectId);
   return <BookmarkButton projectId={projectId} bookmarked={v.bookmarked} signedIn={v.signedIn} />;
+}
+
+/** The maker's switch for listing this repo's good first issues on /contribute. */
+async function MakerListing({ projectId, makerId }: { projectId: string; makerId: string }) {
+  const user = await getCurrentUser();
+  if (user?.id !== makerId) return null;
+  const listing = await getProjectListing(projectId);
+  return <ListingToggle projectId={projectId} initial={{ listed: Boolean(listing) }} />;
 }
 
 async function ViewerCommentForm({ projectId }: { projectId: string }) {

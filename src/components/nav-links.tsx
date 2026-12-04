@@ -11,7 +11,8 @@ const TOOLS_URL = "https://tools.builderonline.site";
 
 function ToolsLink() {
   return (
-    <a href={TOOLS_URL} target="_blank" rel="noopener noreferrer" className={linkClass(false)}>
+    // Phones: the nav row has room for four items; Tools stays in the footer there.
+    <a href={TOOLS_URL} target="_blank" rel="noopener noreferrer" className={cn(linkClass(false), "max-sm:hidden")}>
       Tools <ArrowUpRight className="size-3.5 opacity-60" aria-hidden />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
@@ -32,6 +33,7 @@ export function NavLinks() {
   const launchpadActive = isUnder(pathname, "/launchpad") || pathname.startsWith("/p/");
   const learnActive = learnSections.some((s) => isUnder(pathname, s.href));
   const jobsActive = isUnder(pathname, "/jobs");
+  const contributeActive = isUnder(pathname, "/contribute");
   return (
     <>
       <Link href="/launchpad" className={linkClass(launchpadActive)} aria-current={launchpadActive ? "page" : undefined}>
@@ -40,6 +42,9 @@ export function NavLinks() {
       <LearnMenu active={learnActive} pathname={pathname} />
       <Link href="/jobs" className={linkClass(jobsActive)} aria-current={jobsActive ? "page" : undefined}>
         Jobs
+      </Link>
+      <Link href="/contribute" className={linkClass(contributeActive)} aria-current={contributeActive ? "page" : undefined}>
+        Contribute
       </Link>
       <ToolsLink />
     </>
@@ -172,6 +177,9 @@ export function NavLinksStatic() {
       </Link>
       <Link href="/jobs" className={linkClass(false)}>
         Jobs
+      </Link>
+      <Link href="/contribute" className={linkClass(false)}>
+        Contribute
       </Link>
       <ToolsLink />
     </>

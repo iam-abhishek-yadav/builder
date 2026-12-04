@@ -10,7 +10,19 @@ import { Input } from "@/components/ui/input";
  * Searches on submit (Enter or the button), keeping the other filters and going back to
  * page 1, without a full page load. Still a plain GET form, so it works without JS too.
  */
-export function JobSearch({ q, hidden }: { q?: string; hidden: Record<string, string | undefined> }) {
+export function JobSearch({
+  q,
+  hidden,
+  action = "/jobs",
+  placeholder = "Search by title or company, e.g. backend, Razorpay",
+  label = "Search jobs",
+}: {
+  q?: string;
+  hidden: Record<string, string | undefined>;
+  action?: string;
+  placeholder?: string;
+  label?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -40,7 +52,7 @@ export function JobSearch({ q, hidden }: { q?: string; hidden: Record<string, st
 
   return (
     <form
-      action="/jobs"
+      action={action}
       className="flex gap-2"
       role="search"
       onSubmit={(e) => {
@@ -61,8 +73,8 @@ export function JobSearch({ q, hidden }: { q?: string; hidden: Record<string, st
           value={value}
           onChange={(e) => setValue(e.target.value)}
           maxLength={80}
-          placeholder="Search by title or company, e.g. backend, Razorpay"
-          aria-label="Search jobs"
+          placeholder={placeholder}
+          aria-label={label}
           className="h-10 rounded-xl pl-9"
         />
       </div>

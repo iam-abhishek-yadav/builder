@@ -22,6 +22,8 @@ const columns = [
     title: "More",
     links: [
       { href: "/jobs", label: "Jobs" },
+      { href: "/contribute", label: "Good first issues" },
+      { href: "/contribute/programs", label: "OSS programs" },
       { href: "https://tools.builderonline.site", label: "Tools", external: true },
     ],
   },
