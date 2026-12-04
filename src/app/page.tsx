@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, ChevronUp, Code2, Rocket, Route } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Briefcase, ChevronUp, Code2, GitPullRequest, Rocket, Route, Star } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
 import { RoadmapRow, RoadmapRowSkeleton } from "@/components/roadmaps/roadmap-card";
+import { compact } from "@/components/contribute/issue-row";
+import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { buttonVariants } from "@/components/ui/button";
+import { getContributeStats, getIssues } from "@/lib/contribute/queries";
+import { programs } from "@/lib/contribute/programs";
+import { getJobs, getJobStats } from "@/lib/jobs/queries";
 import { getLeaderboard } from "@/lib/launchpad/queries";
 import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
 import { getPublishedRoadmaps } from "@/lib/roadmaps/queries";
@@ -21,28 +26,9 @@ export default function LandingPage() {
     <>
       <Hero />
 
-      <section className="border-y bg-muted/30">
-        <Container className="py-20">
-          <SectionHeading
-            eyebrow="Learn"
-            title="Start reading"
-            description="In-depth write-ups on how real software is designed, built and scaled."
-            href="/learn"
-            linkLabel="All articles"
-          />
-          <Suspense fallback={<LearnSkeleton />}>
-            <LearnHighlights />
-          </Suspense>
-        </Container>
-      </section>
-
-      <Suspense fallback={<RoadmapHighlightsSkeleton />}>
-        <RoadmapHighlights />
-      </Suspense>
-
-      <Container className="pt-20">
+      <Container className="pb-20">
         <Eyebrow>What&apos;s here</Eyebrow>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Pillar
             icon={BookOpen}
             title="Learn"
@@ -65,13 +51,74 @@ export default function LandingPage() {
             cta="Start practising"
           />
           <Pillar
+            icon={GitPullRequest}
+            title="Contribute"
+            body="Good first issues from open source projects that are actually maintained, plus GSoC, Outreachy and more."
+            href="/contribute"
+            cta="Find your first issue"
+          />
+          <Pillar
             icon={Rocket}
             title="Launchpad"
             body="Ship a project and get upvotes and real feedback from other engineers. Every day has its own leaderboard."
             href="/launchpad"
             cta="See this week's launches"
           />
+          <Pillar
+            icon={Briefcase}
+            title="Jobs"
+            body="Tech roles in India and remote from top companies and startups, from internships to senior. Updated daily."
+            href="/jobs"
+            cta="Browse open roles"
+          />
         </div>
+      </Container>
+
+      <section className="border-y bg-muted/30">
+        <Container className="py-20">
+          <SectionHeading
+            eyebrow="Learn"
+            title="Start reading"
+            description="In-depth write-ups on how real software is designed, built and scaled."
+            href="/learn"
+            linkLabel="All articles"
+          />
+          <Suspense fallback={<LearnSkeleton />}>
+            <LearnHighlights />
+          </Suspense>
+        </Container>
+      </section>
+
+      <Suspense fallback={<RoadmapHighlightsSkeleton />}>
+        <RoadmapHighlights />
+      </Suspense>
+
+      <section className="mt-20 border-y bg-muted/30">
+        <Container className="py-20">
+          <SectionHeading
+            eyebrow="Contribute"
+            title="Make your first open source PR"
+            description="Beginner issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden."
+            href="/contribute"
+            linkLabel="All good first issues"
+          />
+          <Suspense fallback={<ContributeSkeleton />}>
+            <ContributeHighlights />
+          </Suspense>
+        </Container>
+      </section>
+
+      <Container className="pt-20">
+        <SectionHeading
+          eyebrow="Jobs"
+          title="Fresh roles, updated daily"
+          description="Engineering, data, design and product roles in India and remote. Apply directly on each company's site."
+          href="/jobs"
+          linkLabel="All jobs"
+        />
+        <Suspense fallback={<div className="mt-8"><JobListSkeleton rows={5} /></div>}>
+          <LatestJobs />
+        </Suspense>
       </Container>
 
       <Container className="pt-20">
@@ -87,7 +134,10 @@ export default function LandingPage() {
           <div className="relative flex flex-wrap items-center justify-between gap-6">
             <div className="space-y-2">
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Shipped something?</h2>
-              <p className="text-background/70">Launch it today. It takes two minutes and builders are waiting to try it.</p>
+              <p className="max-w-xl text-background/70">
+                Launch it today. It takes two minutes, builders are waiting to try it, and open source projects can list their
+                good first issues to find contributors.
+              </p>
             </div>
             <Link href="/launch" className={cn(buttonVariants({ size: "lg" }), "bg-background text-foreground hover:bg-background/90")}>
               Launch a project <ArrowRight />
@@ -103,24 +153,27 @@ function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div className="bg-dot-grid mask-fade-b absolute inset-0" aria-hidden />
-      <Container className="relative py-20 sm:py-32">
+      <Container className="relative pt-20 pb-14 sm:pt-28 sm:pb-16">
         <div className="max-w-3xl space-y-6">
           <Eyebrow>For engineers who ship</Eyebrow>
           <h1 className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-            Build in public. <span className="text-brand">Learn from real engineering.</span>
+            Learn, build, contribute. <span className="text-brand">Get hired.</span>
           </h1>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            Launch your projects to other engineers, and read in-depth write-ups on how software is designed, built and
-            scaled.
+            Read how real software is built, follow a roadmap, practise DSA, make your first open source contribution,
+            launch your projects, and find your next role. All in one place, free.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href="/learn" className={buttonVariants({ size: "lg" })}>
-              Start reading <ArrowRight />
+              Start learning <ArrowRight />
             </Link>
-            <Link href="/roadmaps" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              Browse roadmaps
+            <Link href="/contribute" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Find a good first issue
             </Link>
           </div>
+          <Suspense fallback={<HeroStatsSkeleton />}>
+            <HeroStats />
+          </Suspense>
         </div>
       </Container>
     </section>
@@ -391,5 +444,156 @@ async function TrendingLaunches() {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Live counts under the hero; each links to its section. Hidden until there's something to count. */
+async function HeroStats() {
+  const [jobs, contribute] = await Promise.all([getJobStats(), getContributeStats()]);
+  const items = [
+    jobs.open ? { href: "/jobs", value: jobs.open, label: "open roles" } : null,
+    contribute.open ? { href: "/contribute", value: contribute.open, label: "good first issues" } : null,
+  ].filter((i) => i !== null);
+  if (!items.length) return null;
+  return (
+    <ul className="flex flex-wrap items-center gap-2 pt-2 text-sm">
+      {items.map((i) => (
+        <li key={i.href}>
+          <Link href={i.href} className="group inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1 hover:border-foreground/40">
+            <span className="font-semibold tabular-nums">{i.value.toLocaleString("en-IN")}</span>
+            <span className="text-muted-foreground group-hover:text-foreground">{i.label}</span>
+            <ArrowRight className="size-3 text-muted-foreground" aria-hidden />
+          </Link>
+        </li>
+      ))}
+      <li className="inline-flex items-center gap-1.5 px-1 text-muted-foreground">
+        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Updated daily
+      </li>
+    </ul>
+  );
+}
+
+function HeroStatsSkeleton() {
+  return (
+    <ul className="flex flex-wrap items-center gap-2 pt-2 text-sm" aria-hidden>
+      {["8rem", "10rem"].map((w) => (
+        <li key={w} className="rounded-full border px-3 py-1">
+          <SkeletonText as="span" className="block" width={w} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A handful of good first issues, one per repo so a single busy project can't fill the section. */
+async function ContributeHighlights() {
+  await connection();
+  const { issues } = await getIssues({ kind: "first", page: 1 });
+  const seen = new Set<string>();
+  const picks = issues.filter((i) => !seen.has(i.repoId) && seen.add(i.repoId)).slice(0, 4);
+  const month = new Date().getMonth() + 1;
+  const soon = programs.filter((p) => p.applyMonths.includes(month) || p.applyMonths.includes((month % 12) + 1)).slice(0, 3);
+  const shownPrograms = soon.length ? soon : programs.slice(0, 3);
+
+  return (
+    <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      {picks.length ? (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {picks.map((i) => (
+            <li key={i.id} className="group relative flex flex-col rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
+              <div className="flex items-center gap-3">
+                <CompanyTile name={i.owner} className="size-8 rounded-lg text-sm" />
+                <div className="min-w-0 text-sm">
+                  <p className="truncate font-medium">
+                    {i.owner}/{i.repo}
+                  </p>
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Star className="size-3" aria-hidden />
+                    <span className="sr-only">Stars:</span> {compact.format(i.stars)}
+                    {i.language ? <> · {i.language}</> : null}
+                  </p>
+                </div>
+              </div>
+              <h3 className="mt-3 line-clamp-2 leading-snug font-medium text-pretty group-hover:text-brand">
+                <a href={i.url} target="_blank" rel="noopener noreferrer" className="after:absolute after:inset-0">
+                  {i.title}
+                  <span className="sr-only"> (opens on GitHub)</span>
+                </a>
+              </h3>
+              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs text-muted-foreground group-hover:text-foreground">
+                View issue <ArrowUpRight className="size-3.5" aria-hidden />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="grid place-items-center rounded-xl border border-dashed bg-background p-10 text-center text-sm text-muted-foreground">
+          Fresh issues are on their way.
+        </div>
+      )}
+      <div className="flex flex-col rounded-2xl border bg-background">
+        <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+          {soon.length ? "Programs applying soon" : "Programs to know"}
+        </p>
+        <ul className="divide-y">
+          {shownPrograms.map((p) => (
+            <li key={p.name} className="group relative px-5 py-3.5 hover:bg-muted/40">
+              <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-medium after:absolute after:inset-0 group-hover:text-brand">
+                {p.name}
+                <span className="sr-only"> (opens the official site)</span>
+              </a>
+              <p className="text-sm text-muted-foreground">{p.paid}</p>
+            </li>
+          ))}
+        </ul>
+        <Link
+          href="/contribute/programs"
+          className="mt-auto inline-flex items-center gap-1 border-t px-5 py-3 text-sm text-muted-foreground hover:text-foreground"
+        >
+          All programs <ArrowRight className="size-3.5" />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Mirrors ContributeHighlights' grid. */
+function ContributeSkeleton() {
+  return (
+    <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" aria-busy>
+      <div className="grid gap-3 sm:grid-cols-2" aria-hidden>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="rounded-xl border bg-background p-4">
+            <SkeletonText className="text-sm" width="60%" />
+            <SkeletonText className="mt-3 leading-snug font-medium" lines={2} lastWidth="55%" />
+            <SkeletonText className="pt-3 text-xs" width="5rem" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-2xl border bg-background" aria-hidden>
+        <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Programs</p>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="border-b px-5 py-3.5 last:border-b-0">
+            <SkeletonText className="font-medium" width="55%" />
+            <SkeletonText className="text-sm" width="40%" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The newest roles (featured first), same rows as /jobs. */
+async function LatestJobs() {
+  // Rows show relative times ("3d ago"), so render per request.
+  await connection();
+  const { jobs } = await getJobs({ page: 1 });
+  if (!jobs.length) return null;
+  return (
+    <ul className="mt-8 divide-y overflow-hidden rounded-2xl border">
+      {jobs.slice(0, 5).map((j) => (
+        <JobRow key={j.id} job={j} />
+      ))}
+    </ul>
   );
 }
