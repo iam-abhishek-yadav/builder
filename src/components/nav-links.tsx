@@ -3,9 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { learnSections } from "@/lib/learn/sections";
 import { cn } from "@/lib/utils";
+
+const TOOLS_URL = "https://tools.builderonline.site";
+
+function ToolsLink() {
+  return (
+    <a href={TOOLS_URL} target="_blank" rel="noopener noreferrer" className={linkClass(false)}>
+      Tools <ArrowUpRight className="size-3.5 opacity-60" aria-hidden />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
 
 const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -30,6 +41,7 @@ export function NavLinks() {
       <Link href="/jobs" className={linkClass(jobsActive)} aria-current={jobsActive ? "page" : undefined}>
         Jobs
       </Link>
+      <ToolsLink />
     </>
   );
 }
@@ -161,6 +173,7 @@ export function NavLinksStatic() {
       <Link href="/jobs" className={linkClass(false)}>
         Jobs
       </Link>
+      <ToolsLink />
     </>
   );
 }
