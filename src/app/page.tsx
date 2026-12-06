@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -15,7 +16,20 @@ import { getJobs, getJobStats } from "@/lib/jobs/queries";
 import { getLeaderboard } from "@/lib/launchpad/queries";
 import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
 import { getPublishedRoadmaps } from "@/lib/roadmaps/queries";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+};
 
 // Public landing page: no sign-in required. Static parts prerender into the shell;
 // live sections stream in from cached queries. Only shows what is live today, and

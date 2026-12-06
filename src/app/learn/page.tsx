@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Learn",
   description: "In-depth articles and case studies for engineers.",
+  // Topic and tag filters are views of this list, not separate documents.
+  alternates: { canonical: "/learn" },
 };
 
 export default function LearnPage({ searchParams }: PageProps<"/learn">) {

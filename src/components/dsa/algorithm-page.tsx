@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { Badge } from "@/components/ui/badge";
 import type { AlgorithmInfo } from "@/lib/dsa/types";
@@ -15,6 +15,7 @@ export function AlgorithmPage({
   siblings,
   badges,
   facts,
+  practice,
   children,
 }: {
   category: string;
@@ -25,6 +26,8 @@ export function AlgorithmPage({
   badges: string[];
   /** Extra rows for the complexity table, after the four time/space rows. */
   facts: [string, string][];
+  /** External practice link, e.g. the LeetCode problem. */
+  practice?: { label: string; href: string };
   children: React.ReactNode;
 }) {
   const i = siblings.findIndex((s) => s.slug === info.slug);
@@ -60,6 +63,17 @@ export function AlgorithmPage({
               {b}
             </Badge>
           ))}
+          {practice ? (
+            <a
+              href={practice.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-5 items-center gap-0.5 rounded-4xl border px-2 text-xs hover:border-foreground/40"
+            >
+              Practise on {practice.label} <ArrowUpRight className="size-3" aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          ) : null}
         </div>
       </header>
 

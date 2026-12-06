@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
+import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
 import type { AlgorithmInfo } from "@/lib/dsa/types";
@@ -10,7 +11,7 @@ import type { AlgorithmInfo } from "@/lib/dsa/types";
 export const metadata: Metadata = {
   title: "DSA visualizer",
   description:
-    "Watch algorithms run step by step: sorting (bubble, selection, insertion, merge, quick, heap) and searching (linear, binary), with synced pseudocode, live stats and race mode.",
+    "Watch algorithms run step by step: sorting, searching, two pointers and sliding window, backtracking and dynamic programming, with synced pseudocode and race mode against brute force.",
 };
 
 export default function DsaHubPage() {
@@ -40,14 +41,15 @@ export default function DsaHubPage() {
         <AlgorithmCards basePath="/learn/dsa/searching" algorithms={searchingAlgorithms} />
       </section>
 
-      <section aria-labelledby="compare" className="pt-12">
-        <h2 id="compare" className="text-xl font-semibold tracking-tight">
-          Sorting at a glance
-        </h2>
-        <div className="mt-4 overflow-x-auto rounded-xl border">
-          <ComplexityTable />
-        </div>
-      </section>
+      {problemCategories.map((c) => (
+        <section key={c.slug} aria-labelledby={c.slug} className="pt-12">
+          <h2 id={c.slug} className="text-xl font-semibold tracking-tight">
+            {c.name}
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{c.intro}</p>
+          <AlgorithmCards basePath={`/learn/dsa/${c.slug}`} algorithms={c.problems} />
+        </section>
+      ))}
     </Container>
   );
 }
@@ -75,39 +77,5 @@ function AlgorithmCards({ basePath, algorithms }: { basePath: string; algorithms
         </li>
       ))}
     </ul>
-  );
-}
-
-function ComplexityTable() {
-  return (
-    <table className="w-full text-sm">
-      <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
-        <tr>
-          {["Algorithm", "Best", "Average", "Worst", "Space", "Stable", "In place"].map((h) => (
-            <th key={h} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="divide-y">
-        {sortingAlgorithms.map((a) => (
-          <tr key={a.slug}>
-            <th scope="row" className="px-4 py-2.5 text-left font-medium whitespace-nowrap">
-              <Link href={`/learn/dsa/sorting/${a.slug}`} className="hover:underline">
-                {a.name}
-              </Link>
-            </th>
-            {[a.complexity.best, a.complexity.average, a.complexity.worst, a.complexity.space].map((c, i) => (
-              <td key={i} className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">
-                {c}
-              </td>
-            ))}
-            <td className="px-4 py-2.5">{a.stable ? "Yes" : "No"}</td>
-            <td className="px-4 py-2.5">{a.inPlace ? "Yes" : "No"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

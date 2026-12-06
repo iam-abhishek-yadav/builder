@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
 import { SITE_URL } from "@/lib/seo/site";
@@ -23,6 +24,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/contribute/programs", { changeFrequency: "monthly", priority: 0.4 }),
     ...sortingAlgorithms.map((a) => page(`/learn/dsa/sorting/${a.slug}`, { changeFrequency: "monthly", priority: 0.7 })),
     ...searchingAlgorithms.map((a) => page(`/learn/dsa/searching/${a.slug}`, { changeFrequency: "monthly", priority: 0.7 })),
+    ...problemCategories.flatMap((c) =>
+      c.problems.map((p) => page(`/learn/dsa/${c.slug}/${p.slug}`, { changeFrequency: "monthly", priority: 0.7 })),
+    ),
     ...articles.map((a) => page(`/learn/${a.slug}`, { lastModified: a.updatedAt, priority: 0.7 })),
     ...roadmaps.map((r) => page(`/roadmaps/${r.slug}`, { lastModified: r.updatedAt, priority: 0.6 })),
     ...sheets.map((s) => page(`/practice/${s.slug}`, { lastModified: s.updatedAt, priority: 0.6 })),

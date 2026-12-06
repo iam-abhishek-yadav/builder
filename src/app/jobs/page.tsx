@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Jobs",
   description: "Tech jobs and internships in India and remote, from top companies and startups. Updated daily.",
+  // Filters and pagination are views of this page, not separate documents.
+  alternates: { canonical: "/jobs" },
 };
 
 export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
