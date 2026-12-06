@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { article, topic } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/session";
+import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { readingMinutes } from "./markdown";
 import { learnTags } from "./tags";
 import { articleSchema, topicSchema, type ArticleInput, type TopicInput } from "./validation";
@@ -84,6 +85,10 @@ export async function saveArticle(
   updateTag(learnTags.articles);
   updateTag(learnTags.article(slug));
   if (existing && existing.slug !== slug) updateTag(learnTags.article(existing.slug));
+  // Published, unpublished (now a 404) or renamed: tell the search engines either way.
+  if (status === "published" || existing?.status === "published") {
+    notifyIndexNow(["/learn", `/learn/${slug}`, existing && existing.slug !== slug && `/learn/${existing.slug}`]);
+  }
 
   if (!existing) redirect(`/studio/${id}?created=1`);
 
@@ -101,10 +106,14 @@ export async function saveArticle(
 export async function deleteArticle(articleId: string) {
   await requireAdmin();
   if (!z.uuid().safeParse(articleId).success) return;
-  const [deleted] = await db.delete(article).where(eq(article.id, articleId)).returning({ slug: article.slug });
+  const [deleted] = await db
+    .delete(article)
+    .where(eq(article.id, articleId))
+    .returning({ slug: article.slug, status: article.status });
   if (deleted) {
     updateTag(learnTags.articles);
     updateTag(learnTags.article(deleted.slug));
+    if (deleted.status === "published") notifyIndexNow(["/learn", `/learn/${deleted.slug}`]);
   }
   redirect("/studio");
 }

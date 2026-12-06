@@ -11,6 +11,7 @@ import { githubRepoOf, listProjectRepo } from "@/lib/contribute/launchpad";
 import { syncRepos } from "@/lib/contribute/sync";
 import { contributeTags } from "@/lib/contribute/tags";
 import { getCurrentUser, requireUser } from "@/lib/session";
+import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { tags } from "./tags";
 import { commentSchema, launchSchema, type FieldErrors } from "./validation";
 
@@ -67,6 +68,7 @@ export async function createProject(
   }
 
   updateTag(tags.projects);
+  notifyIndexNow([`/p/${slug}`, "/launchpad"]);
   redirect(`/p/${slug}`);
 }
 

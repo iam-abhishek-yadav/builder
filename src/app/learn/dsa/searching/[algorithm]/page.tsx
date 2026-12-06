@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/learn/dsa/searchi
   const info = getSearchingInfo((await params).algorithm);
   if (!info) return notFoundMetadata("Algorithm not found");
   return pageMetadata({
-    title: `${info.name} Visualizer: Step-by-Step Animation with Code`,
+    title: [`${info.name} Visualizer: Step-by-Step Animation with Code`, `${info.name} Visualizer: Step-by-Step Animation`],
     socialTitle: `${info.name} visualizer`,
     description: `${info.summary} Interactive animation with synced pseudocode and live check counts${
     info.slug === "binary-search" ? ", including first/last occurrence and lower bound" : ""

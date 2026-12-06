@@ -22,7 +22,8 @@ import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   ...pageMetadata({ title: SITE_NAME, description: SITE_DESCRIPTION, path: "/" }),
-  title: { absolute: `${SITE_NAME}: DSA Visualizer, Practice Sheets, Roadmaps & Tech Jobs` },
+  // 61 characters: fits the ~70 search engines show.
+  title: { absolute: `${SITE_NAME}: DSA Visualizer, DSA Sheets, Roadmaps & Jobs` },
 };
 
 // Public landing page: no sign-in required. Static parts prerender into the shell;

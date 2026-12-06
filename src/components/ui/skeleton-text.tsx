@@ -2,9 +2,13 @@
  * Placeholder lines that take exactly the height real text would: render it with the
  * same element and text classes (font size + line height) as the content it stands in
  * for, e.g. <SkeletonText as="h1" className="text-3xl font-semibold" width="40%" />.
+ *
+ * Heading levels render as a <div>: the fallback is in the streamed HTML that crawlers read,
+ * and a placeholder <h1> next to the real one gives the page two H1s. Size comes from
+ * className (preflight resets heading styles), so the box is identical.
  */
 export function SkeletonText({
-  as: Tag = "p",
+  as = "p",
   lines = 1,
   width = "100%",
   lastWidth,
@@ -18,6 +22,7 @@ export function SkeletonText({
   lastWidth?: string;
   className?: string;
 }) {
+  const Tag = as === "h1" || as === "h2" || as === "h3" ? "div" : as;
   return (
     <Tag aria-hidden className={className}>
       {Array.from({ length: lines }, (_, i) => (

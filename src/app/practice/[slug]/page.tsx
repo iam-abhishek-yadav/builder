@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/practice/[slug]">
   if (!s) return notFoundMetadata("Sheet not found");
   const { total, byDifficulty } = s.stats;
   return pageMetadata({
-    title: `${s.title} Sheet: ${total} LeetCode Problems with Progress Tracker`,
+    title: [`${s.title} Sheet: ${total} LeetCode Problems with Progress Tracker`, `${s.title} Sheet: ${total} LeetCode Problems`, `${s.title} Sheet`],
     socialTitle: `${s.title} sheet`,
     description: `${s.summary} ${total} problems (${byDifficulty.easy} easy, ${byDifficulty.medium} medium, ${byDifficulty.hard} hard), grouped by topic, with progress tracking.`,
     path: `/practice/${s.slug}`,

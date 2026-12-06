@@ -26,7 +26,14 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) return notFoundMetadata("Project not found");
-  return pageMetadata({ title: `${project.name}: ${project.tagline}`, socialTitle: project.name, description: project.tagline, path: `/p/${project.slug}` });
+  const stack = project.techStack.length ? ` Built with ${project.techStack.slice(0, 3).join(", ")}.` : "";
+  return pageMetadata({
+    title: [`${project.name}: ${project.tagline}`, project.name],
+    socialTitle: project.name,
+    // A tagline alone is too thin for a search snippet; say what the page is.
+    description: `${project.tagline.replace(/[.!?]+$/, "")}. Launched by ${project.maker.name} on the Builder One Stop Launchpad.${stack}`,
+    path: `/p/${project.slug}`,
+  });
 }
 
 export default function ProjectPage({ params }: PageProps<"/p/[slug]">) {

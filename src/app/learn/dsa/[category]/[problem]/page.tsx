@@ -25,7 +25,12 @@ export async function generateMetadata({ params }: PageProps<"/learn/dsa/[catego
   const lcName = p.practice?.label; // "LeetCode 167"
   return pageMetadata({
     // Matches how people search: problem name, LeetCode number, technique, "step by step".
-    title: `${p.name}${lcName ? ` (${lcName})` : ""}: ${technique} Explained Step by Step`,
+    title: [
+      `${p.name}${lcName ? ` (${lcName})` : ""}: ${technique} Explained Step by Step`,
+      `${p.name}${lcName ? ` (${lcName})` : ""}: ${technique} Visualized`,
+      `${p.name}${lcName ? ` (${lcName})` : ""} Visualized`,
+      `${p.name} Visualized`,
+    ],
     socialTitle: `${p.name}, visualized`,
     description: `${p.summary} Watch the ${technique.toLowerCase()} solution run step by step with synced pseudocode, ${p.complexity.average} time${p.brute ? `, and race it against the ${p.brute} brute force` : ""}.`,
     path: `/learn/dsa/${c.slug}/${p.slug}`,

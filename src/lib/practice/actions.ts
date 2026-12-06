@@ -9,6 +9,7 @@ import { problemProgress, sheet, type SheetProblem } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { profileTags } from "@/lib/profiles/tags";
 import { getCurrentUser } from "@/lib/session";
+import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { getPublishedSheets } from "./queries";
 import { topicsSchema } from "./sheet";
 import { practiceTags } from "./tags";
@@ -126,6 +127,9 @@ export async function saveSheet(sheetId: string | null, _prev: SheetFormState, f
   updateTag(practiceTags.sheets);
   updateTag(practiceTags.sheet(slug));
   if (existing && existing.slug !== slug) updateTag(practiceTags.sheet(existing.slug));
+  if (status === "published" || existing?.status === "published") {
+    notifyIndexNow(["/practice", `/practice/${slug}`, existing && existing.slug !== slug && `/practice/${existing.slug}`]);
+  }
 
   if (!existing) redirect(`/studio/sheets/${id}?created=1`);
   const message =
@@ -138,7 +142,11 @@ export async function saveSheet(sheetId: string | null, _prev: SheetFormState, f
 export async function deleteSheet(sheetId: string) {
   await requireAdmin();
   if (!z.uuid().safeParse(sheetId).success) return;
-  const [deleted] = await db.delete(sheet).where(eq(sheet.id, sheetId)).returning({ slug: sheet.slug });
+  const [deleted] = await db
+    .delete(sheet)
+    .where(eq(sheet.id, sheetId))
+    .returning({ slug: sheet.slug, status: sheet.status });
+  if (deleted?.status === "published") notifyIndexNow(["/practice", `/practice/${deleted.slug}`]);
   if (deleted) {
     updateTag(practiceTags.sheets);
     updateTag(practiceTags.sheet(deleted.slug));

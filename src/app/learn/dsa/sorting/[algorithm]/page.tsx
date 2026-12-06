@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/learn/dsa/sorting
   const info = getSortingInfo((await params).algorithm);
   if (!info) return notFoundMetadata("Algorithm not found");
   return pageMetadata({
-    title: `${info.name} Visualizer: Step-by-Step Animation with Code`,
+    title: [`${info.name} Visualizer: Step-by-Step Animation with Code`, `${info.name} Visualizer: Step-by-Step Animation`],
     socialTitle: `${info.name} visualizer`,
     description: `${info.summary} Interactive ${info.name.toLowerCase()} animation with synced pseudocode, live comparison and swap counts, ${info.complexity.average} average time, and race mode against other sorts.`,
     path: `/learn/dsa/sorting/${info.slug}`,

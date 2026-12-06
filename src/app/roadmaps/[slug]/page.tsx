@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/roadmaps/[slug]">
   if (!roadmap) return notFoundMetadata("Roadmap not found");
   const { stages, stepCount } = roadmap.parsed;
   return pageMetadata({
-    title: `${roadmap.title} Roadmap: Step-by-Step Learning Path`,
+    title: [`${roadmap.title} Roadmap: Step-by-Step Learning Path`, `${roadmap.title} Learning Roadmap`, `${roadmap.title} Roadmap`],
     socialTitle: `${roadmap.title} roadmap`,
     description: `${roadmap.summary} ${stages.length} stages, ${stepCount} steps, with progress tracking.`,
     path: `/roadmaps/${roadmap.slug}`,

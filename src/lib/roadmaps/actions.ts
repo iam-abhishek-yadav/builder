@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { roadmap, roadmapProgress } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/session";
+import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { parseOutline } from "./outline";
 import { roadmapTags } from "./tags";
 
@@ -88,6 +89,9 @@ export async function saveRoadmap(
   updateTag(roadmapTags.roadmaps);
   updateTag(roadmapTags.roadmap(slug));
   if (existing && existing.slug !== slug) updateTag(roadmapTags.roadmap(existing.slug));
+  if (status === "published" || existing?.status === "published") {
+    notifyIndexNow(["/roadmaps", `/roadmaps/${slug}`, existing && existing.slug !== slug && `/roadmaps/${existing.slug}`]);
+  }
 
   if (!existing) redirect(`/studio/roadmaps/${id}?created=1`);
   const message =
@@ -100,7 +104,11 @@ export async function saveRoadmap(
 export async function deleteRoadmap(roadmapId: string) {
   await requireAdmin();
   if (!z.uuid().safeParse(roadmapId).success) return;
-  const [deleted] = await db.delete(roadmap).where(eq(roadmap.id, roadmapId)).returning({ slug: roadmap.slug });
+  const [deleted] = await db
+    .delete(roadmap)
+    .where(eq(roadmap.id, roadmapId))
+    .returning({ slug: roadmap.slug, status: roadmap.status });
+  if (deleted?.status === "published") notifyIndexNow(["/roadmaps", `/roadmaps/${deleted.slug}`]);
   if (deleted) {
     updateTag(roadmapTags.roadmaps);
     updateTag(roadmapTags.roadmap(deleted.slug));
