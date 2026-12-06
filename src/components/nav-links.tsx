@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
-import { learnSections } from "@/lib/learn/sections";
+import { activeLearnSection, learnSections } from "@/lib/learn/sections";
 import { cn } from "@/lib/utils";
 
 const TOOLS_URL = "https://tools.builderonline.site";
@@ -139,7 +139,7 @@ function LearnMenu({ active, pathname }: { active: boolean; pathname: string }) 
       >
         <ul className="w-72 animate-in rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md fade-in-0 zoom-in-95 duration-100">
           {learnSections.map((s) => {
-            const current = isUnder(pathname, s.href);
+            const current = activeLearnSection(pathname) === s.href;
             return (
               <li key={s.href}>
                 <Link
