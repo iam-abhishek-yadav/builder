@@ -6,14 +6,23 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { SheetBodySkeleton, DetailSkeleton } from "@/components/detail-skeleton";
 import { SheetView } from "@/components/practice/sheet-view";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getProblemStates, getPublishedSheet } from "@/lib/practice/queries";
+import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
+import { breadcrumbs, learningResource } from "@/lib/seo/schema";
 import { getCurrentUser } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/practice/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const s = await getPublishedSheet(slug);
-  if (!s) return { title: "Sheet not found" };
-  return { title: `${s.title} sheet`, description: s.summary };
+  if (!s) return notFoundMetadata("Sheet not found");
+  const { total, byDifficulty } = s.stats;
+  return pageMetadata({
+    title: `${s.title} Sheet: ${total} LeetCode Problems with Progress Tracker`,
+    socialTitle: `${s.title} sheet`,
+    description: `${s.summary} ${total} problems (${byDifficulty.easy} easy, ${byDifficulty.medium} medium, ${byDifficulty.hard} hard), grouped by topic, with progress tracking.`,
+    path: `/practice/${s.slug}`,
+  });
 }
 
 export default function SheetPage({ params }: PageProps<"/practice/[slug]">) {
@@ -36,9 +45,27 @@ async function Sheet({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const s = await getPublishedSheet(slug);
   if (!s) notFound();
+  const path = `/practice/${s.slug}`;
 
   return (
     <Container className="py-12">
+      <JsonLd
+        data={[
+          learningResource({
+            name: `${s.title} sheet`,
+            description: s.summary,
+            path,
+            resourceType: "Problem set",
+            teaches: s.topics.map((t) => t.name),
+            about: ["Data structures", "Algorithms", "Coding interviews"],
+            extra: { numberOfItems: s.stats.total },
+          }),
+          breadcrumbs([
+            ["DSA sheets", "/practice"],
+            [s.title, path],
+          ]),
+        ]}
+      />
       <Link href="/practice" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" /> All sheets
       </Link>

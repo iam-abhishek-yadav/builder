@@ -10,17 +10,24 @@ import { Markdown } from "@/components/learn/markdown";
 import { TableOfContents } from "@/components/learn/table-of-contents";
 import { Badge } from "@/components/ui/badge";
 import { extractToc } from "@/lib/learn/markdown";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getPublishedArticle } from "@/lib/learn/queries";
+import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
+import { abs, breadcrumbs, ORG_ID } from "@/lib/seo/schema";
 
 export async function generateMetadata({ params }: PageProps<"/learn/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const article = await getPublishedArticle(slug);
-  if (!article) return { title: "Article not found" };
-  return {
+  if (!article) return notFoundMetadata("Article not found");
+  return pageMetadata({
     title: article.title,
     description: article.summary,
-    openGraph: { type: "article", title: article.title, description: article.summary },
-  };
+    path: `/learn/${article.slug}`,
+    type: "article",
+    publishedTime: article.publishedAt,
+    modifiedTime: article.updatedAt,
+    tags: article.tags,
+  });
 }
 
 export default function ArticlePage({ params }: PageProps<"/learn/[slug]">) {
@@ -40,9 +47,37 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
   // Link-only entries (e.g. case studies from other teams) have no page of their own.
   if (article.isLink && article.sourceUrl) redirect(article.sourceUrl);
   const toc = extractToc(article.body);
+  const path = `/learn/${article.slug}`;
 
   return (
     <Container className="py-12">
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "TechArticle",
+            "@id": `${abs(path)}#article`,
+            headline: article.title,
+            description: article.summary,
+            url: abs(path),
+            mainEntityOfPage: abs(path),
+            image: `${abs(path)}/opengraph-image`,
+            ...(article.publishedAt ? { datePublished: new Date(article.publishedAt).toISOString() } : {}),
+            dateModified: new Date(article.updatedAt).toISOString(),
+            articleSection: article.topic.name,
+            keywords: article.tags.join(", "),
+            timeRequired: `PT${article.readingMinutes}M`,
+            inLanguage: "en",
+            author: { "@id": ORG_ID },
+            publisher: { "@id": ORG_ID },
+            ...(article.sourceUrl ? { isBasedOn: article.sourceUrl } : {}),
+          },
+          breadcrumbs([
+            ["Learn", "/learn"],
+            [article.title, path],
+          ]),
+        ]}
+      />
       <Link href="/learn" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" /> All articles
       </Link>

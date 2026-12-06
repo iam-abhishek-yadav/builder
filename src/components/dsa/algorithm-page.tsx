@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { Badge } from "@/components/ui/badge";
 import type { AlgorithmInfo } from "@/lib/dsa/types";
+import { breadcrumbs, learningResource } from "@/lib/seo/schema";
+import { JsonLd } from "@/components/seo/json-ld";
 import { PracticeInSheets } from "./practice-in-sheets";
 
 /**
@@ -12,6 +14,7 @@ import { PracticeInSheets } from "./practice-in-sheets";
  */
 export function AlgorithmPage({
   category,
+  technique,
   basePath,
   info,
   siblings,
@@ -21,6 +24,8 @@ export function AlgorithmPage({
   children,
 }: {
   category: string;
+  /** Technique the page teaches, for structured data, e.g. "Sliding Window". */
+  technique: string;
   /** e.g. /learn/dsa/sorting */
   basePath: string;
   info: AlgorithmInfo;
@@ -35,6 +40,7 @@ export function AlgorithmPage({
   const i = siblings.findIndex((s) => s.slug === info.slug);
   const prev = siblings[i - 1];
   const next = siblings[i + 1];
+  const path = `${basePath}/${info.slug}`;
   const rows: [string, string][] = [
     ["Best time", info.complexity.best],
     ["Average time", info.complexity.average],
@@ -45,6 +51,25 @@ export function AlgorithmPage({
 
   return (
     <Container className="py-12">
+      <JsonLd
+        data={[
+          learningResource({
+            name: `${info.name} visualizer`,
+            description: info.summary,
+            path,
+            resourceType: "Interactive visualization",
+            teaches: [info.name, technique],
+            about: [technique, "Algorithms", "Data structures"],
+            level: "Intermediate",
+            extra: practice ? { isBasedOn: practice.href } : undefined,
+          }),
+          breadcrumbs([
+            ["Learn", "/learn"],
+            ["DSA visualizer", "/learn/dsa"],
+            [info.name, path],
+          ]),
+        ]}
+      />
       <Link href="/learn/dsa" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" /> All algorithms
       </Link>
@@ -116,7 +141,7 @@ export function AlgorithmPage({
             </tbody>
           </table>
           <Suspense fallback={null}>
-            <PracticeInSheets path={`${basePath}/${info.slug}`} />
+            <PracticeInSheets path={path} />
           </Suspense>
         </aside>
       </div>

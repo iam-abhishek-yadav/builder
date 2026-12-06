@@ -7,6 +7,8 @@ export type ProblemInfo = AlgorithmInfo & {
   /** Brute-force complexity, shown next to the solution's. */
   brute?: string;
   practice?: { label: string; href: string };
+  /** The technique, in title case, when it differs from the category's (e.g. Sliding Window). */
+  technique?: string;
 };
 
 export type ProblemCategory = {
@@ -14,6 +16,8 @@ export type ProblemCategory = {
   name: string;
   /** Eyebrow on problem pages. */
   short: string;
+  /** Technique name for search titles, e.g. "Two Pointers". */
+  technique: string;
   intro: string;
   problems: ProblemInfo[];
 };
@@ -27,6 +31,7 @@ export const problemCategories: ProblemCategory[] = [
     slug: "two-pointers",
     name: "Two pointers & sliding window",
     short: "Two pointers",
+    technique: "Two Pointers",
     intro: "Replace nested loops with two indexes that only move forward. Race each one against brute force to see the O(n²) → O(n) jump.",
     problems: [
       {
@@ -99,6 +104,7 @@ export const problemCategories: ProblemCategory[] = [
       },
       {
         slug: "max-sum-subarray-k",
+        technique: "Sliding Window",
         name: name(twoPointerProblems, "max-sum-subarray-k"),
         summary: "Find the largest sum of k consecutive values by sliding a window instead of re-adding it.",
         complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
@@ -115,6 +121,7 @@ export const problemCategories: ProblemCategory[] = [
       },
       {
         slug: "longest-substring-without-repeating-characters",
+        technique: "Sliding Window",
         name: name(twoPointerProblems, "longest-substring-without-repeating-characters"),
         summary: "Grow a window to the right; when a character repeats, jump the left edge past its earlier copy.",
         complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(alphabet)" },
@@ -132,6 +139,7 @@ export const problemCategories: ProblemCategory[] = [
       },
       {
         slug: "minimum-window-substring",
+        technique: "Sliding Window",
         name: name(twoPointerProblems, "minimum-window-substring"),
         summary: "Find the shortest part of s containing every character of t: expand until valid, then shrink.",
         complexity: { best: "O(n + m)", average: "O(n + m)", worst: "O(n + m)", space: "O(alphabet)" },
@@ -153,6 +161,7 @@ export const problemCategories: ProblemCategory[] = [
     slug: "backtracking",
     name: "Recursion & backtracking",
     short: "Backtracking",
+    technique: "Backtracking",
     intro: "Build a solution one choice at a time and undo the choice when it leads nowhere. Watch the recursion tree grow and get pruned.",
     problems: [
       {
@@ -243,6 +252,7 @@ export const problemCategories: ProblemCategory[] = [
     slug: "dynamic-programming",
     name: "Dynamic programming",
     short: "Dynamic programming",
+    technique: "Dynamic Programming",
     intro: "Solve each subproblem once and store the answer in a table. Race the table against plain recursion to see the repeated work disappear.",
     problems: [
       {

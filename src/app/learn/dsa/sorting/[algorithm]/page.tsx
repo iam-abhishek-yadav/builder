@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
 import { AlgorithmPage } from "@/components/dsa/algorithm-page";
 import { SortingVisualizer } from "@/components/dsa/sorting-visualizer";
 import { getSortingInfo, sortingAlgorithms } from "@/lib/dsa/sorting/content";
@@ -10,10 +11,13 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/learn/dsa/sorting/[algorithm]">): Promise<Metadata> {
   const info = getSortingInfo((await params).algorithm);
-  if (!info) return { title: "Algorithm not found" };
-  const title = `${info.name} visualizer`;
-  const description = `${info.summary} Step through it with synced pseudocode, live comparison counts and ${info.complexity.average} complexity explained.`;
-  return { title, description, openGraph: { title, description } };
+  if (!info) return notFoundMetadata("Algorithm not found");
+  return pageMetadata({
+    title: `${info.name} Visualizer: Step-by-Step Animation with Code`,
+    socialTitle: `${info.name} visualizer`,
+    description: `${info.summary} Interactive ${info.name.toLowerCase()} animation with synced pseudocode, live comparison and swap counts, ${info.complexity.average} average time, and race mode against other sorts.`,
+    path: `/learn/dsa/sorting/${info.slug}`,
+  });
 }
 
 export default async function SortingAlgorithmPage({ params }: PageProps<"/learn/dsa/sorting/[algorithm]">) {
@@ -23,6 +27,7 @@ export default async function SortingAlgorithmPage({ params }: PageProps<"/learn
   return (
     <AlgorithmPage
       category="Sorting"
+      technique="Sorting"
       basePath="/learn/dsa/sorting"
       info={info}
       siblings={sortingAlgorithms}

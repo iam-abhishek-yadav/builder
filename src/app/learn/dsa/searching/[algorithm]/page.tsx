@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
 import { AlgorithmPage } from "@/components/dsa/algorithm-page";
 import { SearchVisualizer } from "@/components/dsa/search-visualizer";
 import { getSearchingInfo, searchingAlgorithms } from "@/lib/dsa/searching/content";
@@ -10,12 +11,15 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/learn/dsa/searching/[algorithm]">): Promise<Metadata> {
   const info = getSearchingInfo((await params).algorithm);
-  if (!info) return { title: "Algorithm not found" };
-  const title = `${info.name} visualizer`;
-  const description = `${info.summary} Step through it with synced pseudocode and live check counts${
+  if (!info) return notFoundMetadata("Algorithm not found");
+  return pageMetadata({
+    title: `${info.name} Visualizer: Step-by-Step Animation with Code`,
+    socialTitle: `${info.name} visualizer`,
+    description: `${info.summary} Interactive animation with synced pseudocode and live check counts${
     info.slug === "binary-search" ? ", including first/last occurrence and lower bound" : ""
-  }.`;
-  return { title, description, openGraph: { title, description } };
+  }, ${info.complexity.average} time.`,
+    path: `/learn/dsa/searching/${info.slug}`,
+  });
 }
 
 export default async function SearchingAlgorithmPage({ params }: PageProps<"/learn/dsa/searching/[algorithm]">) {
@@ -25,6 +29,7 @@ export default async function SearchingAlgorithmPage({ params }: PageProps<"/lea
   return (
     <AlgorithmPage
       category="Searching"
+      technique="Searching"
       basePath="/learn/dsa/searching"
       info={info}
       siblings={searchingAlgorithms}

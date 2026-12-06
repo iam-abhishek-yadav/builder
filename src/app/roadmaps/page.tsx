@@ -5,11 +5,14 @@ import { LearnTabs } from "@/components/learn-tabs";
 import { RoadmapRow, RoadmapRowSkeleton } from "@/components/roadmaps/roadmap-card";
 import { getAllRoadmapProgress, getPublishedRoadmaps } from "@/lib/roadmaps/queries";
 import { getCurrentUser } from "@/lib/session";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Roadmaps",
-  description: "Step-by-step learning paths for engineers, with progress tracking.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Developer Roadmaps: Step-by-Step Learning Paths",
+  socialTitle: "Roadmaps",
+  description: "Step-by-step learning paths for software engineers, stage by stage, with linked articles and progress tracking.",
+  path: "/roadmaps",
+});
 
 export default function RoadmapsPage() {
   return (

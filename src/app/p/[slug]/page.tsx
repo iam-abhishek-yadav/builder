@@ -18,12 +18,15 @@ import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
 import { getComments, getProjectBySlug, getViewerState } from "@/lib/launchpad/queries";
 import { getCurrentUser } from "@/lib/session";
+import { JsonLd } from "@/components/seo/json-ld";
+import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
+import { breadcrumbs } from "@/lib/seo/schema";
 
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
-  if (!project) return { title: "Project not found" };
-  return { title: project.name, description: project.tagline };
+  if (!project) return notFoundMetadata("Project not found");
+  return pageMetadata({ title: `${project.name}: ${project.tagline}`, socialTitle: project.name, description: project.tagline, path: `/p/${project.slug}` });
 }
 
 export default function ProjectPage({ params }: PageProps<"/p/[slug]">) {
@@ -45,6 +48,12 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
 
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 space-y-8">
+      <JsonLd
+        data={breadcrumbs([
+          ["Launchpad", "/launchpad"],
+          [project.name, `/p/${project.slug}`],
+        ])}
+      />
       <header className="flex items-start gap-4">
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">{project.name}</h1>

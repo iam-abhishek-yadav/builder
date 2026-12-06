@@ -7,29 +7,58 @@ import { getSitemapEntries } from "@/lib/seo/sitemap-queries";
 
 type Entry = MetadataRoute.Sitemap[number];
 
-const page = (path: string, extra: Omit<Entry, "url"> = {}): Entry => ({ url: `${SITE_URL}${path}`, ...extra });
+const page = (path: string, extra: Omit<Entry, "url"> = {}): Entry => ({
+  url: `${SITE_URL}${path}`,
+  ...extra,
+});
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { articles, roadmaps, sheets, projects } = await getSitemapEntries();
+  // A list page changes when anything in it does.
+  const latest = (rows: { updatedAt: Date }[]) =>
+    rows.length ? new Date(Math.max(...rows.map((r) => r.updatedAt.getTime()))) : undefined;
 
   return [
     page("/", { changeFrequency: "daily", priority: 1 }),
-    page("/launchpad", { changeFrequency: "daily", priority: 0.8 }),
-    page("/learn", { changeFrequency: "weekly", priority: 0.8 }),
+    page("/launchpad", { changeFrequency: "daily", priority: 0.8, lastModified: latest(projects) }),
+    page("/learn", { changeFrequency: "weekly", priority: 0.8, lastModified: latest(articles) }),
     page("/learn/dsa", { changeFrequency: "monthly", priority: 0.8 }),
-    page("/roadmaps", { changeFrequency: "weekly", priority: 0.7 }),
-    page("/practice", { changeFrequency: "weekly", priority: 0.7 }),
+    page("/roadmaps", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(roadmaps) }),
+    page("/practice", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(sheets) }),
     page("/jobs", { changeFrequency: "daily", priority: 0.7 }),
     page("/contribute", { changeFrequency: "daily", priority: 0.6 }),
     page("/contribute/programs", { changeFrequency: "monthly", priority: 0.4 }),
-    ...sortingAlgorithms.map((a) => page(`/learn/dsa/sorting/${a.slug}`, { changeFrequency: "monthly", priority: 0.7 })),
-    ...searchingAlgorithms.map((a) => page(`/learn/dsa/searching/${a.slug}`, { changeFrequency: "monthly", priority: 0.7 })),
-    ...problemCategories.flatMap((c) =>
-      c.problems.map((p) => page(`/learn/dsa/${c.slug}/${p.slug}`, { changeFrequency: "monthly", priority: 0.7 })),
+    ...sortingAlgorithms.map((a) =>
+      page(`/learn/dsa/sorting/${a.slug}`, {
+        changeFrequency: "monthly",
+        priority: 0.7,
+      }),
     ),
-    ...articles.map((a) => page(`/learn/${a.slug}`, { lastModified: a.updatedAt, priority: 0.7 })),
-    ...roadmaps.map((r) => page(`/roadmaps/${r.slug}`, { lastModified: r.updatedAt, priority: 0.6 })),
-    ...sheets.map((s) => page(`/practice/${s.slug}`, { lastModified: s.updatedAt, priority: 0.6 })),
-    ...projects.map((p) => page(`/p/${p.slug}`, { lastModified: p.updatedAt, priority: 0.5 })),
+    ...searchingAlgorithms.map((a) =>
+      page(`/learn/dsa/searching/${a.slug}`, {
+        changeFrequency: "monthly",
+        priority: 0.7,
+      }),
+    ),
+    ...problemCategories.flatMap((c) =>
+      c.problems.map((p) =>
+        page(`/learn/dsa/${c.slug}/${p.slug}`, {
+          changeFrequency: "monthly",
+          priority: 0.7,
+        }),
+      ),
+    ),
+    ...articles.map((a) =>
+      page(`/learn/${a.slug}`, { lastModified: a.updatedAt, priority: 0.7 }),
+    ),
+    ...roadmaps.map((r) =>
+      page(`/roadmaps/${r.slug}`, { lastModified: r.updatedAt, priority: 0.6 }),
+    ),
+    ...sheets.map((s) =>
+      page(`/practice/${s.slug}`, { lastModified: s.updatedAt, priority: 0.6 }),
+    ),
+    ...projects.map((p) =>
+      page(`/p/${p.slug}`, { lastModified: p.updatedAt, priority: 0.5 }),
+    ),
   ];
 }

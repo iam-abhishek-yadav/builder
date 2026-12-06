@@ -9,13 +9,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { isAdmin } from "@/lib/admin";
 import { getPublicTopics, getPublishedArticles } from "@/lib/learn/queries";
 import { cn } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Learn",
-  description: "In-depth articles and case studies for engineers.",
-  // Topic and tag filters are views of this list, not separate documents.
-  alternates: { canonical: "/learn" },
-};
+// Topic and tag filters are views of this list, not separate documents, so the canonical drops them.
+export const metadata: Metadata = pageMetadata({
+  title: "Learn: Engineering Articles & Case Studies",
+  socialTitle: "Learn",
+  description: "In-depth engineering articles and case studies for software engineers, grouped by topic.",
+  path: "/learn",
+});
 
 export default function LearnPage({ searchParams }: PageProps<"/learn">) {
   return (

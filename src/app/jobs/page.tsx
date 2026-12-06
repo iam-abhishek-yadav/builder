@@ -14,13 +14,15 @@ import { jobCities, jobLevels, jobRoles } from "@/lib/jobs/classify";
 import { jobsHref, parseJobFilters } from "@/lib/jobs/params";
 import { getJobFacets, getJobs, getJobStats, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/jobs/queries";
 import { cn } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Jobs",
+// Filters and pagination are views of this page, not separate documents, so the canonical drops them.
+export const metadata: Metadata = pageMetadata({
+  title: "Tech Jobs & Internships in India and Remote",
+  socialTitle: "Tech jobs in India & remote",
   description: "Tech jobs and internships in India and remote, from top companies and startups. Updated daily.",
-  // Filters and pagination are views of this page, not separate documents.
-  alternates: { canonical: "/jobs" },
-};
+  path: "/jobs",
+});
 
 export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
   return (

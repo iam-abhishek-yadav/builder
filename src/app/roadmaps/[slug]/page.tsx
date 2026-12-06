@@ -6,14 +6,23 @@ import { ArrowLeft } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { RoadmapBodySkeleton, DetailSkeleton } from "@/components/detail-skeleton";
 import { RoadmapView } from "@/components/roadmaps/roadmap-view";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getPublishedRoadmap, getRoadmapProgress } from "@/lib/roadmaps/queries";
+import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
+import { breadcrumbs, learningResource } from "@/lib/seo/schema";
 import { getCurrentUser } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/roadmaps/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const roadmap = await getPublishedRoadmap(slug);
-  if (!roadmap) return { title: "Roadmap not found" };
-  return { title: `${roadmap.title} roadmap`, description: roadmap.summary };
+  if (!roadmap) return notFoundMetadata("Roadmap not found");
+  const { stages, stepCount } = roadmap.parsed;
+  return pageMetadata({
+    title: `${roadmap.title} Roadmap: Step-by-Step Learning Path`,
+    socialTitle: `${roadmap.title} roadmap`,
+    description: `${roadmap.summary} ${stages.length} stages, ${stepCount} steps, with progress tracking.`,
+    path: `/roadmaps/${roadmap.slug}`,
+  });
 }
 
 export default function RoadmapPage({ params }: PageProps<"/roadmaps/[slug]">) {
@@ -39,9 +48,28 @@ async function RoadmapDetail({ params }: { params: Promise<{ slug: string }> }) 
   const roadmap = await getPublishedRoadmap(slug);
   if (!roadmap) notFound();
   const { stages, stepCount } = roadmap.parsed;
+  const path = `/roadmaps/${roadmap.slug}`;
 
   return (
     <Container className="py-12">
+      <JsonLd
+        data={[
+          learningResource({
+            name: `${roadmap.title} roadmap`,
+            description: roadmap.summary,
+            path,
+            resourceType: "Learning path",
+            teaches: stages.map((s) => s.title),
+            about: [roadmap.title],
+            dateModified: roadmap.updatedAt,
+            extra: { numberOfItems: stepCount },
+          }),
+          breadcrumbs([
+            ["Roadmaps", "/roadmaps"],
+            [roadmap.title, path],
+          ]),
+        ]}
+      />
       <Link href="/roadmaps" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" /> All roadmaps
       </Link>

@@ -25,6 +25,7 @@ import {
 } from "@/lib/contribute/queries";
 import { getCurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 const description =
   "Beginner-friendly open source issues from active projects, updated daily. Abandoned repos and issues someone's already working on are filtered out.";
@@ -33,12 +34,12 @@ const description =
 export async function generateMetadata({ searchParams }: PageProps<"/contribute">): Promise<Metadata> {
   const { lang } = parseIssueFilters(await searchParams);
   const name = lang ? await getLanguageName(lang) : null;
-  if (!name) return { title: "Good first issues", description, alternates: { canonical: "/contribute" } };
-  return {
+  if (!name) return pageMetadata({ title: "Good First Issues for Open Source Beginners", socialTitle: "Good first issues", description, path: "/contribute" });
+  return pageMetadata({
     title: `Good first issues in ${name}`,
     description: `Beginner-friendly ${name} open source issues from active projects, updated daily.`,
-    alternates: { canonical: `/contribute?lang=${lang}` },
-  };
+    path: `/contribute?lang=${lang}`,
+  });
 }
 
 export default function ContributePage({ searchParams }: PageProps<"/contribute">) {

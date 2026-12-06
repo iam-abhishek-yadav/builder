@@ -7,16 +7,27 @@ import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
 import type { AlgorithmInfo } from "@/lib/dsa/types";
+import { JsonLd } from "@/components/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { breadcrumbs } from "@/lib/seo/schema";
 
-export const metadata: Metadata = {
-  title: "DSA visualizer",
+export const metadata: Metadata = pageMetadata({
+  title: "DSA Visualizer: Sorting, Searching, DP & Backtracking Step by Step",
+  socialTitle: "DSA visualizer",
   description:
-    "Watch algorithms run step by step: sorting, searching, two pointers and sliding window, backtracking and dynamic programming, with synced pseudocode and race mode against brute force.",
-};
+    "Interactive algorithm visualizer. Watch sorting, binary search, two pointers, sliding window, backtracking and dynamic programming run step by step, with synced pseudocode and race mode against brute force.",
+  path: "/learn/dsa",
+});
 
 export default function DsaHubPage() {
   return (
     <Container className="py-12">
+      <JsonLd
+        data={breadcrumbs([
+          ["Learn", "/learn"],
+          ["DSA visualizer", "/learn/dsa"],
+        ])}
+      />
       <LearnTabs active="/learn/dsa" />
       <header className="mt-8 max-w-2xl space-y-2 border-b pb-8">
         <Eyebrow>DSA visualizer</Eyebrow>

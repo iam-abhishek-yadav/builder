@@ -7,11 +7,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { getLeaderboard, getViewerState } from "@/lib/launchpad/queries";
 import { getCurrentUser } from "@/lib/session";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Launchpad",
-  description: "Projects launched by builders this week, ranked by the community.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Launchpad: This Week's Launches by Indie Builders",
+  socialTitle: "Launchpad",
+  description: "Projects launched by builders this week, ranked by the community. Launch yours and get feedback.",
+  path: "/launchpad",
+});
 
 export default function LaunchpadPage() {
   return (

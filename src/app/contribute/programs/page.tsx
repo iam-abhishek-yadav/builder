@@ -7,12 +7,14 @@ import { ContributeTabs } from "@/components/contribute/contribute-tabs";
 import { SavedBadge } from "@/components/contribute/saved-badge";
 import { programs, programTagLabels, type Program } from "@/lib/contribute/programs";
 import { cn } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Open source programs: GSoC, Hacktoberfest, Outreachy & more",
   description:
     "Paid and mentored open source programs for students and beginners: Google Summer of Code, Outreachy, LFX, GSSoC, Hacktoberfest and more, with when they usually open.",
-};
+  path: "/contribute/programs",
+});
 
 export default function ProgramsPage() {
   return (

@@ -10,11 +10,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { getLeetCodeStats } from "@/lib/leetcode/stats";
 import { getProblemStates, getPublishedSheets } from "@/lib/practice/queries";
 import { getCurrentUser } from "@/lib/session";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Practice",
-  description: "Curated DSA problem sheets like Blind 75, with progress tracking.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "DSA Sheets: Blind 75, Grind 75 & More with Progress Tracking",
+  socialTitle: "DSA sheets",
+  description: "Curated DSA problem sheets like Blind 75 and Grind 75. Track what you've solved, star problems to revisit, and watch solutions visualized step by step.",
+  path: "/practice",
+});
 
 export default function PracticePage() {
   return (

@@ -8,7 +8,16 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       // Signed-in-only and admin pages: nothing useful for search results.
       // Rules are prefix matches, so "/launch$" (exact) keeps /launchpad crawlable.
-      disallow: ["/api/", "/studio", "/settings", "/me", "/bookmarks", "/launch$", "/sign-in", "/sign-up"],
+      disallow: [
+        "/api/",
+        "/studio",
+        "/settings",
+        "/me",
+        "/bookmarks",
+        "/launch$",
+        "/sign-in",
+        "/sign-up",
+      ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,

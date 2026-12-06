@@ -18,17 +18,11 @@ import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/
 import { getPublishedRoadmaps } from "@/lib/roadmaps/queries";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
 import { cn } from "@/lib/utils";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    locale: "en_US",
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
-    url: "/",
-  },
+  ...pageMetadata({ title: SITE_NAME, description: SITE_DESCRIPTION, path: "/" }),
+  title: { absolute: `${SITE_NAME}: DSA Visualizer, Practice Sheets, Roadmaps & Tech Jobs` },
 };
 
 // Public landing page: no sign-in required. Static parts prerender into the shell;

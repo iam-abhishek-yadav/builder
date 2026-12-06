@@ -16,6 +16,6 @@ export default async function Image({ params }: { params: Promise<{ category: st
   if (!c || !p) return algorithmOgImage({ name: "DSA visualizer", facts: [] });
   return algorithmOgImage({
     name: p.name,
-    facts: [c.short, `time ${p.complexity.average}`, ...(p.brute ? [`brute force ${p.brute}`] : [])],
+    facts: [p.technique ?? c.short, `time ${p.complexity.average}`, ...(p.brute ? [`brute force ${p.brute}`] : [])],
   });
 }
