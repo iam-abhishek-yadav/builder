@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { Badge } from "@/components/ui/badge";
 import type { AlgorithmInfo } from "@/lib/dsa/types";
+import { PracticeInSheets } from "./practice-in-sheets";
 
 /**
  * Layout for one algorithm: header, the visualizer (children), explanation, complexity table and
@@ -113,6 +115,9 @@ export function AlgorithmPage({
               ))}
             </tbody>
           </table>
+          <Suspense fallback={null}>
+            <PracticeInSheets path={`${basePath}/${info.slug}`} />
+          </Suspense>
         </aside>
       </div>
 

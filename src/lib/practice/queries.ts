@@ -47,6 +47,24 @@ export async function getPublishedSheet(slug: string) {
   return row ? { ...row, stats: sheetStats(row.topics) } : null;
 }
 
+/** Every problem in every published sheet (key, title, difficulty), for cross-linking from elsewhere. */
+export async function getSheetProblemIndex() {
+  "use cache";
+  cacheTag(practiceTags.sheets);
+  cacheLife("hours");
+
+  const rows = await db
+    .select({ slug: sheet.slug, title: sheet.title, topics: sheet.topics })
+    .from(sheet)
+    .where(eq(sheet.status, "published"))
+    .orderBy(desc(sheet.featured), desc(sheet.publishedAt));
+  return rows.map((r) => ({
+    slug: r.slug,
+    title: r.title,
+    problems: r.topics.flatMap((t) => t.problems.map((p) => ({ key: p.key, title: p.title, difficulty: p.difficulty }))),
+  }));
+}
+
 export type ProblemState = { solvedAt: string | null; starred: boolean };
 
 /** Every problem the builder has solved or starred, keyed by problem key. */

@@ -1,10 +1,12 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import { useMemo, useOptimistic, useState, useTransition } from "react";
-import { Check, ExternalLink, Lock, Search, Star } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { ChartNoAxesColumnIncreasing, Check, ExternalLink, Lock, Search, Star } from "lucide-react";
 import { useSignedIn } from "@/components/auth/use-signed-in";
 import type { Difficulty, SheetTopic } from "@/db/schema";
+import { problemAnchor, visualizerFor } from "@/lib/dsa/sheet-links";
 import { setProblemState } from "@/lib/practice/actions";
 import type { ProblemState } from "@/lib/practice/queries";
 import { difficultyLabel } from "@/lib/practice/sheet";
@@ -36,6 +38,23 @@ function ago(iso: string) {
   return Math.abs(months) < 12 ? rtf.format(months, "month") : rtf.format(Math.round(days / 365), "year");
 }
 
+/**
+ * Rows stream in after the browser has handled the URL hash, so deep links such as
+ * /practice/blind-75#lc-coin-change (from the DSA visualizer) would never scroll. Do it on mount
+ * and briefly highlight the row.
+ */
+function useFlashHashTarget() {
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const el = id ? document.getElementById(id) : null;
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    el.dataset.flash = "";
+    const t = setTimeout(() => delete el.dataset.flash, 2500);
+    return () => clearTimeout(t);
+  }, []);
+}
+
 export function SheetView({ topics, states, serverSignedIn, pending = false }: Props) {
   const signedIn = useSignedIn(serverSignedIn);
   // Show the viewer's own progress only once it has loaded.
@@ -53,6 +72,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
     };
   });
 
+  useFlashHashTarget();
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty | "all">("all");
   const [status, setStatus] = useState<Status>("all");
@@ -198,8 +218,13 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
                 const st = optimistic[p.key];
                 const solved = tracked && Boolean(st?.solvedAt);
                 const starred = tracked && Boolean(st?.starred);
+                const viz = visualizerFor(p.key);
                 return (
-                  <li key={p.key} className={cn("flex items-center gap-3 px-4 py-3 transition-colors", solved && "bg-muted/30")}>
+                  <li
+                    key={p.key}
+                    id={problemAnchor(p.key)}
+                    className={cn("flex scroll-mt-24 items-center gap-3 px-4 py-3 transition-colors duration-700 data-flash:bg-brand/10", solved && "bg-muted/30")}
+                  >
                     <button
                       type="button"
                       role="checkbox"
@@ -236,6 +261,20 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
                       <span className="hidden shrink-0 text-xs text-muted-foreground md:inline" suppressHydrationWarning>
                         solved {ago(st.solvedAt)}
                       </span>
+                    ) : null}
+                    {viz ? (
+                      <Link
+                        href={viz.path}
+                        title={viz.exact ? `Watch ${p.title} solved step by step` : `Same technique, visualized: ${viz.name}`}
+                        aria-label={viz.exact ? `Visualize ${p.title}` : `See the technique behind ${p.title}: ${viz.name}`}
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-brand hover:text-brand",
+                          viz.exact ? "border-brand/40 text-brand" : "text-muted-foreground",
+                        )}
+                      >
+                        <ChartNoAxesColumnIncreasing className="size-3.5" aria-hidden />
+                        <span className="max-sm:sr-only">{viz.exact ? "Visualize" : "Technique"}</span>
+                      </Link>
                     ) : null}
                     <span className={cn("w-16 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-medium", difficultyClass[p.difficulty])}>
                       {difficultyLabel[p.difficulty]}
