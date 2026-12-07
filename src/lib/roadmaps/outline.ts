@@ -10,6 +10,7 @@ import GithubSlugger from "github-slugger";
  *   - (optional) Nice-to-have step :: ...
  *   - (alt) Alternative to the previous step :: ...
  *     - [Resource label](https://example.com)
+ *     - [On-site page](/learn/dsa)      (a path on this site: rendered as an internal link)
  *     - learn: some-article-slug        (links a Learn article)
  *     - Any other indented line adds detail text to the step.
  *
@@ -46,10 +47,15 @@ export type ParsedOutline = {
 };
 
 // The URL runs to the final ")" so URLs containing parentheses still work.
-const LINK = /^\[([^\]]+)\]\((https?:\/\/\S+)\)\s*$/;
+const LINK = /^\[([^\]]+)\]\((https?:\/\/\S+|\/[^\s/]\S*)\)\s*$/;
 const BARE_URL = /^(https?:\/\/\S+)$/;
 const LEARN = /^learn:\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/i;
 const KIND = /^\((optional|alt|alternative)\)\s*/i;
+
+/** A path on this site, like /learn/dsa: rendered as an internal link. */
+export const isSitePath = (url: string) => /^\/[^\s/]\S*$/.test(url);
+/** What a resource link may point to: an http(s) URL or a path on this site. */
+export const isResourceUrl = (url: string) => /^https?:\/\/\S+$/.test(url) || isSitePath(url);
 
 export function parseOutline(source: string): ParsedOutline {
   const stages: RoadmapStage[] = [];
@@ -183,8 +189,8 @@ export function serializeOutline(stages: DraftStage[]): string {
       out.push(`- ${marker}${stepTitle}${summary ? ` :: ${summary}` : ""}`);
       for (const r of step.resources) {
         const url = r.url.trim();
-        if (!/^https?:\/\/\S+$/.test(url)) continue;
-        const label = oneLine(r.label).replace(/[[\]]/g, "") || new URL(url).hostname.replace(/^www\./, "");
+        if (!isResourceUrl(url)) continue;
+        const label = oneLine(r.label).replace(/[[\]]/g, "") || (isSitePath(url) ? url : new URL(url).hostname.replace(/^www\./, ""));
         out.push(`  - [${label}](${url})`);
       }
       for (const slug of step.articleSlugs) if (slug.trim()) out.push(`  - learn: ${slug.trim()}`);

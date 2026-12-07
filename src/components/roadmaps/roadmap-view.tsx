@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { SignInButton } from "@clerk/nextjs";
 import { useOptimistic, useState, useTransition } from "react";
-import { BookOpen, Check, ExternalLink } from "lucide-react";
+import { BookOpen, Check, ExternalLink, Sparkles } from "lucide-react";
 import { useSignedIn } from "@/components/auth/use-signed-in";
 import { Button } from "@/components/ui/button";
 import { setStepDone } from "@/lib/roadmaps/actions";
-import type { RoadmapStage, RoadmapStep, StepKind } from "@/lib/roadmaps/outline";
+import { isSitePath, type RoadmapStage, type RoadmapStep, type StepKind } from "@/lib/roadmaps/outline";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -224,9 +224,15 @@ function StepDetails({
           ))}
           {step.resources.map((r) => (
             <li key={r.url}>
-              <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-2 hover:text-brand">
-                <ExternalLink className="size-4 text-muted-foreground" /> {r.label}
-              </a>
+              {isSitePath(r.url) ? (
+                <Link href={r.url} className="inline-flex items-center gap-2 font-medium hover:text-brand">
+                  <Sparkles className="size-4 text-brand" /> {r.label}
+                </Link>
+              ) : (
+                <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-2 hover:text-brand">
+                  <ExternalLink className="size-4 text-muted-foreground" /> {r.label}
+                </a>
+              )}
             </li>
           ))}
         </ul>

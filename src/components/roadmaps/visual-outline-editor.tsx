@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2, X } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { DraftStage, DraftStep, RoadmapStage, StepKind } from "@/lib/roadmaps/outline";
+import { isResourceUrl, type DraftStage, type DraftStep, type RoadmapStage, type StepKind } from "@/lib/roadmaps/outline";
 import { cn } from "@/lib/utils";
 
 // Visual editing of a roadmap outline. Items carry local ids so inputs keep focus
@@ -239,11 +239,12 @@ function StepExtras({
             />
             <Input
               value={r.url}
-              type="url"
+              type="text"
+              inputMode="url"
               onChange={(e) => onChange({ resources: step.resources.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })}
-              placeholder="https://"
+              placeholder="https://… or /learn/dsa"
               aria-label="Resource URL"
-              aria-invalid={r.url && !/^https?:\/\/\S+$/.test(r.url) ? true : undefined}
+              aria-invalid={r.url && !isResourceUrl(r.url) ? true : undefined}
             />
             <Button
               type="button"
