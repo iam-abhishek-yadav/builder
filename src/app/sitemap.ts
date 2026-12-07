@@ -4,6 +4,7 @@ import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
+import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
 import { SITE_URL } from "@/lib/seo/site";
 import { getSitemapEntries } from "@/lib/seo/sitemap-queries";
 
@@ -25,6 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/launchpad", { changeFrequency: "daily", priority: 0.8, lastModified: latest(projects) }),
     page("/learn", { changeFrequency: "weekly", priority: 0.8, lastModified: latest(articles) }),
     page("/learn/dsa", { changeFrequency: "monthly", priority: 0.8 }),
+    page(HOW_IT_WORKS_PATH, { changeFrequency: "monthly", priority: 0.8 }),
+    ...concepts.map((c) => page(`${HOW_IT_WORKS_PATH}/${c.slug}`, { changeFrequency: "monthly", priority: 0.8 })),
     page("/roadmaps", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(roadmaps) }),
     page("/practice", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(sheets) }),
     page("/jobs", { changeFrequency: "daily", priority: 0.7 }),
