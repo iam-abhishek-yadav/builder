@@ -11,7 +11,7 @@ An AI engineer builds products on top of foundation models: wiring them into sof
 - AI engineer versus ML engineer versus data scientist :: Building with models versus training them versus analysing data
   - AI engineers mostly call hosted or open models through APIs, and spend their time on context, tools, evaluation and production reliability. ML engineers train and serve models. Data scientists answer questions with data.
 - What job postings ask for :: LLM application work, Python, evals, agents and RAG
-  - Analyses of 2026 postings consistently rank evaluation skills among the most requested, often ahead of PyTorch. That is why evals have a full stage below.
+  - One widely cited analysis of about 390 AI engineering postings from 2026 found evaluation skills in over half of them, ahead of PyTorch. That is why evals have a full stage below.
   - [Browse AI engineering jobs](/jobs)
 - (optional) The forward deployed variant :: Building AI systems inside customer environments
   - [Forward Deployed Engineer roadmap](/roadmaps/forward-deployed-engineer)

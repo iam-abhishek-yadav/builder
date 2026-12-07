@@ -97,6 +97,24 @@ export function RoadmapRow({
   );
 }
 
+/** Mirrors RoadmapCard. */
+export function RoadmapCardSkeleton() {
+  return (
+    <div aria-hidden className="flex h-full flex-col rounded-xl border bg-card p-5">
+      <SkeletonText className="font-mono text-[11px]" width="11rem" />
+      <SkeletonText className="mt-3 text-lg leading-snug font-semibold" width="65%" />
+      <SkeletonText className="mt-2 text-sm" lines={3} lastWidth="50%" />
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {["6rem", "8rem", "5rem", "7rem"].map((w) => (
+          <span key={w} className="rounded-full border px-2 py-0.5 text-xs">
+            <SkeletonText as="span" className="block" width={w} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Mirrors RoadmapRow: summary column plus the two-column stage list. */
 export function RoadmapRowSkeleton({ stages = 9 }: { stages?: number }) {
   return (

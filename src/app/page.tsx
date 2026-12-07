@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, Briefcase, ChevronUp, Code2, GitPullRequest, Rocket, Route, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, Code2, Cog, GitPullRequest, Rocket, Route, Star } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
-import { RoadmapRow, RoadmapRowSkeleton } from "@/components/roadmaps/roadmap-card";
+import { RoadmapCard, RoadmapCardSkeleton } from "@/components/roadmaps/roadmap-card";
 import { compact } from "@/components/contribute/issue-row";
 import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { SkeletonText } from "@/components/ui/skeleton-text";
@@ -16,6 +16,12 @@ import { getJobs, getJobStats } from "@/lib/jobs/queries";
 import { getLeaderboard } from "@/lib/launchpad/queries";
 import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
 import { getPublishedRoadmaps } from "@/lib/roadmaps/queries";
+import { mazeAlgorithms } from "@/lib/dsa/maze/content";
+import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
+import { problemCategories } from "@/lib/dsa/problems/content";
+import { searchingAlgorithms } from "@/lib/dsa/searching/content";
+import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
+import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
 import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -37,7 +43,21 @@ export default function LandingPage() {
 
       <Container className="pb-20">
         <Eyebrow>What&apos;s here</Eyebrow>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Pillar
+            icon={ChartNoAxesColumnIncreasing}
+            title="DSA visualizer"
+            body={`${VISUALIZER_COUNT} algorithms and interview problems you can watch run step by step, with synced pseudocode and race mode.`}
+            href="/learn/dsa"
+            cta="Watch an algorithm run"
+          />
+          <Pillar
+            icon={Cog}
+            title="How it works"
+            body="Interactive explainers of what runs under the hood, starting with the JavaScript event loop. Build your own examples."
+            href={HOW_IT_WORKS_PATH}
+            cta="See it under the hood"
+          />
           <Pillar
             icon={BookOpen}
             title="Learn"
@@ -48,7 +68,7 @@ export default function LandingPage() {
           <Pillar
             icon={Route}
             title="Roadmaps"
-            body="Step-by-step paths that tell you what to learn next, with progress you can tick off as you go."
+            body="DSA, backend, frontend, system design and AI engineering paths, step by step, with progress you can tick off."
             href="/roadmaps"
             cta="Pick a roadmap"
           />
@@ -83,7 +103,9 @@ export default function LandingPage() {
         </div>
       </Container>
 
-      <section className="border-y bg-muted/30">
+      <SeeItRun />
+
+      <section className="mt-20 border-y bg-muted/30">
         <Container className="py-20">
           <SectionHeading
             eyebrow="Learn"
@@ -169,15 +191,15 @@ function Hero() {
             Learn, build, contribute. <span className="text-brand">Get hired.</span>
           </h1>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            Read how real software is built, follow a roadmap, practise DSA, make your first open source contribution,
-            launch your projects, and find your next role. All in one place, free.
+            Watch algorithms run step by step, follow a roadmap, practise DSA, see how JavaScript works under the hood,
+            make your first open source contribution, launch your projects and find your next role. All in one place, free.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href="/learn" className={buttonVariants({ size: "lg" })}>
-              Start learning <ArrowRight />
+            <Link href="/learn/dsa" className={buttonVariants({ size: "lg" })}>
+              Explore the DSA visualizer <ArrowRight />
             </Link>
-            <Link href="/contribute" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              Find a good first issue
+            <Link href="/roadmaps" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Pick a roadmap
             </Link>
           </div>
           <Suspense fallback={<HeroStatsSkeleton />}>
@@ -186,6 +208,125 @@ function Hero() {
         </div>
       </Container>
     </section>
+  );
+}
+
+/** Every interactive DSA page: algorithm visualizers plus visualized interview problems. */
+const VISUALIZER_COUNT =
+  sortingAlgorithms.length +
+  searchingAlgorithms.length +
+  pathfindingAlgorithms.length +
+  mazeAlgorithms.length +
+  problemCategories.reduce((n, c) => n + c.problems.length, 0);
+
+/** Popular visualizer pages, linked straight from the landing page. */
+const visualizerPicks = [
+  { href: "/learn/dsa/pathfinding/a-star", label: "A* vs Dijkstra on a maze you draw" },
+  { href: "/learn/dsa/sorting/merge-sort", label: "Merge sort" },
+  { href: "/learn/dsa/searching/binary-search", label: "Binary search, including lower bound" },
+  { href: "/learn/dsa/arrays-hashing/two-sum", label: "Two Sum" },
+  { href: "/learn/dsa/grid-graphs/number-of-islands", label: "Number of Islands" },
+  { href: "/learn/dsa/dynamic-programming/coin-change", label: "Coin Change: DP vs plain recursion" },
+];
+
+/** A frozen event-loop moment for the explainer card. */
+const loopLanes: { lane: string; chips: [label: string, tone: string][] }[] = [
+  { lane: "Call stack", chips: [["main()", "bg-muted text-foreground"]] },
+  {
+    lane: "Microtasks",
+    chips: [
+      [".then", "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"],
+      ["await", "bg-teal-500/15 text-teal-800 dark:text-teal-300"],
+    ],
+  },
+  {
+    lane: "Tasks",
+    chips: [
+      ["setTimeout", "bg-amber-500/15 text-amber-800 dark:text-amber-300"],
+      ["click", "bg-violet-500/15 text-violet-800 dark:text-violet-300"],
+    ],
+  },
+];
+
+const BAR_HEIGHTS = [38, 72, 21, 55, 30, 64, 45, 80, 26, 50, 84, 88];
+
+/** Interactive pages: the strongest reason to visit, so they get their own section. */
+function SeeItRun() {
+  const eventLoop = concepts[0];
+  return (
+    <Container>
+      <SectionHeading
+        eyebrow="Interactive"
+        title="Don't just read it. Watch it run."
+        description="Step through algorithms and runtimes one action at a time, with the code highlighted as it executes."
+        href="/learn/dsa"
+        linkLabel="All visualizers"
+      />
+      <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex flex-col rounded-2xl border bg-background p-6 sm:p-8">
+          <div className="flex h-28 items-end gap-1.5" aria-hidden>
+            {BAR_HEIGHTS.map((h, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "flex-1 rounded-t-md",
+                  i >= 9 ? "bg-emerald-500/80" : i === 3 || i === 4 ? "bg-amber-400" : i === 7 ? "bg-brand" : "bg-muted-foreground/20",
+                )}
+                style={{ height: `${h}%` }}
+              />
+            ))}
+          </div>
+          <h3 className="mt-6 text-xl font-semibold tracking-tight">
+            <Link href="/learn/dsa" className="hover:text-brand">
+              DSA visualizer
+            </Link>
+          </h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {VISUALIZER_COUNT} sorting, searching, pathfinding, graph, tree and DP pages. Race algorithms against each other, or against
+            brute force, and see why one wins.
+          </p>
+          <ul className="mt-5 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {visualizerPicks.map((v) => (
+              <li key={v.href}>
+                <Link href={v.href} className="group inline-flex items-center gap-1.5 hover:text-brand">
+                  <ArrowRight className="size-3.5 text-muted-foreground group-hover:text-brand" aria-hidden />
+                  {v.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {eventLoop ? (
+          <Link
+            href={`${HOW_IT_WORKS_PATH}/${eventLoop.slug}`}
+            className="group flex flex-col rounded-2xl border bg-background p-6 transition-colors hover:border-foreground/25 sm:p-8"
+          >
+            <div className="space-y-2.5 font-mono text-xs" aria-hidden>
+              {loopLanes.map(({ lane, chips }) => (
+                <div key={lane} className="flex items-center gap-2">
+                  <span className="w-20 shrink-0 font-sans text-muted-foreground">{lane}</span>
+                  {chips.map(([label, tone]) => (
+                    <span key={label} className={cn("rounded-md px-2 py-1", tone)}>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <p className="mt-6 font-mono text-[11px] tracking-wider text-brand uppercase">How it works</p>
+            <h3 className="mt-1 text-xl font-semibold tracking-tight group-hover:text-brand">The {eventLoop.name}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Why does a promise beat setTimeout(0)? Watch the call stack, Web APIs and both queues, or build your own snippet
+              from blocks.
+            </p>
+            <span className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium group-hover:text-brand">
+              Open the explainer <ArrowRight className="size-3.5" />
+            </span>
+          </Link>
+        ) : null}
+      </div>
+    </Container>
   );
 }
 
@@ -369,8 +510,10 @@ function RoadmapHighlightsSkeleton() {
         href="/roadmaps"
         linkLabel="All roadmaps"
       />
-      <div className="mt-10 space-y-4">
-        <RoadmapRowSkeleton />
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <RoadmapCardSkeleton key={i} />
+        ))}
       </div>
     </Container>
   );
@@ -396,10 +539,10 @@ function TrendingSkeleton() {
   );
 }
 
-/** Hidden entirely until at least one roadmap is published. */
+/** Hidden entirely until at least one roadmap is published. Featured first, at most six. */
 async function RoadmapHighlights() {
   await connection();
-  const roadmaps = await getPublishedRoadmaps(2);
+  const roadmaps = await getPublishedRoadmaps(6);
   if (roadmaps.length === 0) return null;
   return (
     <Container className="pt-20">
@@ -410,11 +553,13 @@ async function RoadmapHighlights() {
         href="/roadmaps"
         linkLabel="All roadmaps"
       />
-      <div className="mt-10 space-y-4">
+      <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", roadmaps.length > 2 && "lg:grid-cols-3")}>
         {roadmaps.map((r) => (
-          <RoadmapRow key={r.id} roadmap={r} />
+          <li key={r.id}>
+            <RoadmapCard roadmap={r} />
+          </li>
         ))}
-      </div>
+      </ul>
     </Container>
   );
 }
@@ -458,8 +603,10 @@ async function TrendingLaunches() {
 
 /** Live counts under the hero; each links to its section. Hidden until there's something to count. */
 async function HeroStats() {
-  const [jobs, contribute] = await Promise.all([getJobStats(), getContributeStats()]);
+  const [jobs, contribute, roadmaps] = await Promise.all([getJobStats(), getContributeStats(), getPublishedRoadmaps()]);
   const items = [
+    { href: "/learn/dsa", value: VISUALIZER_COUNT, label: "interactive visualizers" },
+    roadmaps.length ? { href: "/roadmaps", value: roadmaps.length, label: roadmaps.length === 1 ? "roadmap" : "roadmaps" } : null,
     jobs.open ? { href: "/jobs", value: jobs.open, label: "open roles" } : null,
     contribute.open ? { href: "/contribute", value: contribute.open, label: "good first issues" } : null,
   ].filter((i) => i !== null);
@@ -485,7 +632,7 @@ async function HeroStats() {
 function HeroStatsSkeleton() {
   return (
     <ul className="flex flex-wrap items-center gap-2 pt-2 text-sm" aria-hidden>
-      {["8rem", "10rem"].map((w) => (
+      {["11rem", "6rem", "8rem", "10rem"].map((w) => (
         <li key={w} className="rounded-full border px-3 py-1">
           <SkeletonText as="span" className="block" width={w} />
         </li>

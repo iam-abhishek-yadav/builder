@@ -30,7 +30,7 @@ Every interviewer will ask "what is the time and space complexity?". You should 
 - Space complexity :: Extra memory, including the recursion stack
   - A recursive DFS on a skewed tree uses O(n) stack space even if you allocate nothing. Interviewers often check whether you know this.
 - Best, average and worst case :: Why quicksort is "O(n log n)" but can be O(n²)
-  - [Quick sort visualizer: watch the worst case on sorted input](/learn/dsa/sorting/quick-sort)
+  - [Quick sort visualizer: pick the reversed input to see its worst case](/learn/dsa/sorting/quick-sort)
 - Amortized analysis :: Why appending to a dynamic array is O(1) on average
   - Occasional expensive resizes are paid for by many cheap appends. The same idea explains hash table resizing.
 - (optional) Recurrences and the master theorem :: Deriving O(n log n) for merge sort formally
@@ -49,7 +49,7 @@ The most common topic in online assessments. Most "easy" and many "medium" probl
   - [Valid Anagram](/learn/dsa/arrays-hashing/valid-anagram)
 - Grouping and counting :: Using a computed key to bucket items
   - [Group Anagrams](/learn/dsa/arrays-hashing/group-anagrams)
-  - [Top K Frequent Elements (bucket counting)](/learn/dsa/heaps/top-k-frequent-elements)
+  - [Top K Frequent Elements (count, then keep the top k)](/learn/dsa/heaps/top-k-frequent-elements)
 - Prefix and suffix products :: Precompute from both sides instead of dividing
   - [Product of Array Except Self](/learn/dsa/arrays-hashing/product-of-array-except-self)
 - Running best so far :: Track a minimum, maximum or sum in one pass

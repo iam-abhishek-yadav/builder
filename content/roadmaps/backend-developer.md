@@ -26,7 +26,7 @@ Before frameworks, understand what actually happens between a browser and your s
 Go deep in one backend language before collecting others. Hiring managers prefer someone who knows one stack properly over someone who has touched five.
 
 - Choose your main stack :: Based on the jobs you want, not on hype
-  - In India, Java with Spring Boot dominates banks, fintech and large product companies. Node.js with TypeScript is common at startups. Go is popular for infrastructure and high-throughput services. Python leads in AI-heavy teams.
+  - In India, Java with Spring Boot is the most common choice at banks, fintech and service companies, and is widely used at product companies too. Node.js with TypeScript is common at startups. Go is popular for infrastructure and high-throughput services. Python leads in AI-heavy teams.
   - [Browse jobs to see what your target companies use](/jobs)
 - Java and Spring Boot :: Dependency injection, Spring Web, Spring Data JPA, profiles
   - [Spring guides](https://spring.io/guides)
