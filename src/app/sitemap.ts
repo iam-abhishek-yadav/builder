@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
@@ -36,6 +37,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
     ...searchingAlgorithms.map((a) =>
       page(`/learn/dsa/searching/${a.slug}`, {
+        changeFrequency: "monthly",
+        priority: 0.7,
+      }),
+    ),
+    ...pathfindingAlgorithms.map((a) =>
+      page(`/learn/dsa/pathfinding/${a.slug}`, {
         changeFrequency: "monthly",
         priority: 0.7,
       }),

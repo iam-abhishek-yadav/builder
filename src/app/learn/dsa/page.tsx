@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
+import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
@@ -12,10 +13,10 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { breadcrumbs } from "@/lib/seo/schema";
 
 export const metadata: Metadata = pageMetadata({
-  title: "DSA Visualizer: Sorting, Searching, DP & Backtracking Step by Step",
+  title: "DSA Visualizer: Pathfinding, Graphs, Sorting & DP Step by Step",
   socialTitle: "DSA visualizer",
   description:
-    "Interactive algorithm visualizer. Watch sorting, binary search, two pointers, sliding window, backtracking and dynamic programming run step by step, with synced pseudocode and race mode against brute force.",
+    "Interactive algorithm visualizer. Race A*, Dijkstra and BFS on mazes you draw, and step through graphs, sorting, DP and backtracking with synced pseudocode.",
   path: "/learn/dsa",
 });
 
@@ -50,6 +51,16 @@ export default function DsaHubPage() {
           Searching
         </h2>
         <AlgorithmCards basePath="/learn/dsa/searching" algorithms={searchingAlgorithms} />
+      </section>
+
+      <section aria-labelledby="pathfinding" className="pt-12">
+        <h2 id="pathfinding" className="text-xl font-semibold tracking-tight">
+          Pathfinding
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Draw walls and mud, drag the start and goal, generate a maze, then race two algorithms on the same grid.
+        </p>
+        <AlgorithmCards basePath="/learn/dsa/pathfinding" algorithms={pathfindingAlgorithms} />
       </section>
 
       {problemCategories.map((c) => (

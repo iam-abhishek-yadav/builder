@@ -1,7 +1,7 @@
 /**
  * Shared model for "problem" visualizers (two pointers, backtracking, DP): a problem records a
- * run as a list of steps, and each step carries a snapshot of one view (array, tree, grid, table
- * or call stack). Client-safe.
+ * run as a list of steps, and each step carries a snapshot of one view (array, tree, grid, table,
+ * call stack or graph). Client-safe.
  */
 
 export type Tone = "idle" | "active" | "compare" | "good" | "bad" | "dim" | "write";
@@ -72,7 +72,20 @@ export type CallsView = {
   vars: Var[];
 };
 
-export type View = ArrayView | TreeView | GridView | TableView | CallsView;
+/** Nodes and edges, drawn on a circle (or at fixed positions). Edges can carry arrows and labels. */
+export type GraphView = {
+  kind: "graph";
+  nodes: { label: string; tone: Tone; badge?: string }[];
+  edges: { from: number; to: number; tone?: Tone; label?: string; arrow?: boolean; dashed?: boolean }[];
+  /** Positions in [0, 1] × [0, 1]; nodes go round a circle when missing. */
+  pos?: [number, number][];
+  /** A queue, stack or other list to show under the graph. */
+  list?: { label: string; items: string[] };
+  vars: Var[];
+  results?: { label: string; items: string[] };
+};
+
+export type View = ArrayView | TreeView | GridView | TableView | CallsView | GraphView;
 
 export type Step = { line: number; note: string; ops: number; view: View };
 

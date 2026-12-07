@@ -1,4 +1,5 @@
 import { barsArt } from "@/lib/dsa/og";
+import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
@@ -14,7 +15,7 @@ export default function Image() {
     eyebrow: "DSA visualizer",
     title: "See algorithms think, step by step",
     subtitle: "Synced pseudocode, live counters, and race mode against brute force.",
-    facts: [`${sortingAlgorithms.length} sorts`, `${searchingAlgorithms.length} searches`, `${problems} interview problems`],
+    facts: [`${pathfindingAlgorithms.length} pathfinders`, `${sortingAlgorithms.length} sorts`, `${searchingAlgorithms.length} searches`, `${problems} interview problems`],
     art: barsArt,
   });
 }

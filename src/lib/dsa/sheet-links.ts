@@ -27,6 +27,16 @@ const V = {
   lcs: ["/learn/dsa/dynamic-programming/longest-common-subsequence", "Longest Common Subsequence"],
   editDistance: ["/learn/dsa/dynamic-programming/edit-distance", "Edit Distance"],
   knapsack: ["/learn/dsa/dynamic-programming/knapsack", "0/1 Knapsack"],
+  bfs: ["/learn/dsa/pathfinding/bfs", "BFS pathfinding"],
+  dijkstra: ["/learn/dsa/pathfinding/dijkstra", "Dijkstra pathfinding"],
+  islands: ["/learn/dsa/grid-graphs/number-of-islands", "Number of Islands"],
+  oranges: ["/learn/dsa/grid-graphs/rotting-oranges", "Rotting Oranges"],
+  matrix01: ["/learn/dsa/grid-graphs/01-matrix", "01 Matrix"],
+  pacific: ["/learn/dsa/grid-graphs/pacific-atlantic-water-flow", "Pacific Atlantic Water Flow"],
+  courseSchedule: ["/learn/dsa/graphs/course-schedule", "Course Schedule"],
+  networkDelay: ["/learn/dsa/graphs/network-delay-time", "Network Delay Time"],
+  wordLadder: ["/learn/dsa/graphs/word-ladder", "Word Ladder"],
+  components: ["/learn/dsa/graphs/number-of-connected-components", "Union-Find"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 type Key = keyof typeof V;
@@ -98,6 +108,33 @@ const bySlug: Record<string, [Key, boolean]> = {
   "partition-equal-subset-sum": ["knapsack", false],
   "target-sum": ["knapsack", false],
   "last-stone-weight-ii": ["knapsack", false],
+  // Grids as graphs
+  "number-of-islands": ["islands", true],
+  "flood-fill": ["islands", false],
+  "max-area-of-island": ["islands", false],
+  "surrounded-regions": ["pacific", false],
+  "rotting-oranges": ["oranges", true],
+  "01-matrix": ["matrix01", true],
+  "walls-and-gates": ["matrix01", false],
+  "pacific-atlantic-water-flow": ["pacific", true],
+  "shortest-path-in-binary-matrix": ["bfs", false],
+  "path-with-minimum-effort": ["dijkstra", false],
+  // Graphs
+  "clone-graph": ["bfs", false],
+  "course-schedule": ["courseSchedule", true],
+  "course-schedule-ii": ["courseSchedule", false],
+  "alien-dictionary": ["courseSchedule", false],
+  "minimum-height-trees": ["courseSchedule", false],
+  "network-delay-time": ["networkDelay", true],
+  "cheapest-flights-within-k-stops": ["networkDelay", false],
+  "word-ladder": ["wordLadder", true],
+  "word-ladder-ii": ["wordLadder", false],
+  "open-the-lock": ["wordLadder", false],
+  "number-of-connected-components-in-an-undirected-graph": ["components", true],
+  "graph-valid-tree": ["components", false],
+  "accounts-merge": ["components", false],
+  "redundant-connection": ["components", false],
+  "number-of-provinces": ["components", false],
 };
 
 /** The visualizer for a sheet problem key (e.g. "lc:3sum"), if there is one. */

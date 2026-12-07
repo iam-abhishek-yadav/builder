@@ -14,13 +14,45 @@ export const barsArt = (
   </div>
 );
 
-/** Share card for an algorithm page: name, a one-liner, a few facts and a bar chart. */
-export function algorithmOgImage({ name, facts }: { name: string; facts: string[] }) {
+// A fixed pathfinding scene: S start, G goal, # wall, * path, o explored, . open.
+const SCENE = [
+  "oooooo#...",
+  "oooooo#...",
+  "oo***o#...",
+  "S**o*o#...",
+  "oooo*o#..G",
+  "oooo*o#.*.",
+  "oooo*****.",
+  "ooooooo...",
+];
+const sceneColor: Record<string, string> = {
+  S: "#059669",
+  G: "#e11d48",
+  "#": "#404040",
+  "*": "#facc15",
+  o: "#bae6fd",
+  ".": "#f5f5f5",
+};
+
+export const gridArt = (
+  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    {SCENE.map((row, r) => (
+      <div key={r} style={{ display: "flex", gap: 4 }}>
+        {[...row].map((ch, c) => (
+          <div key={c} style={{ width: 30, height: 30, borderRadius: 5, background: sceneColor[ch] }} />
+        ))}
+      </div>
+    ))}
+  </div>
+);
+
+/** Share card for an algorithm page: name, a one-liner, a few facts and a picture (bars by default). */
+export function algorithmOgImage({ name, facts, art = barsArt }: { name: string; facts: string[]; art?: React.ReactNode }) {
   return brandOgImage({
     eyebrow: "DSA visualizer",
     title: name,
     subtitle: "Watch it run step by step, with synced pseudocode.",
     facts,
-    art: barsArt,
+    art,
   });
 }

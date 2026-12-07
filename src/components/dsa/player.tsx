@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Pause, Play, SkipBack, StepBack, StepForward, Trophy } from "lucide-react";
+import { Equal, Pause, Play, SkipBack, StepBack, StepForward, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +15,11 @@ export const SPEEDS = [900, 450, 220, 90, 30];
 
 export type Playback = ReturnType<typeof usePlayback>;
 
-/** A clock from 0 to `end` that can play, pause, step and jump. */
-export function usePlayback(end: number) {
+/** A clock from 0 to `end` that can play, pause, step and jump. `initialSpeed` is a level from 1 to 5. */
+export function usePlayback(end: number, initialSpeed = 3) {
   const [pos, setPos] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(3);
+  const [speed, setSpeed] = useState(initialSpeed);
   const at = Math.min(pos, end);
   const running = playing && at < end;
   const delay = SPEEDS[speed - 1];
@@ -216,8 +216,9 @@ export function Kbd({ children }: { children: React.ReactNode }) {
 
 export type Racer = { name: string; total: number };
 
-/** 1 for the fastest racer (ties share a place). */
-export function placeOf(r: Racer, all: Racer[]) {
+/** Finishing place: 1 for the fastest racer, or "tie" when another racer finished in the same count. */
+export function placeOf(r: Racer, all: Racer[]): number | "tie" {
+  if (all.some((o) => o !== r && o.total === r.total)) return "tie";
   return 1 + all.filter((o) => o.total < r.total).length;
 }
 
@@ -233,7 +234,7 @@ export function raceStatus(a: Racer, b: Racer, tick: number, unit: string, intro
   return `${lead}, vs ${second.total} for ${second.name}${ratio >= 1.1 ? ` (${ratio.toFixed(1)}× fewer)` : ""}.`;
 }
 
-/** Name row for a race lane, with a "1st · N ops" badge once it has finished. */
+/** Name row for a race lane, with a "1st · N ops" (or "Tie · N ops") badge once it has finished. */
 export function LaneHeader({
   name,
   isMain,
@@ -246,7 +247,7 @@ export function LaneHeader({
   name: string;
   isMain: boolean;
   done: boolean;
-  place: number;
+  place: number | "tie";
   total: number;
   unit: string;
   stats: string;
@@ -260,11 +261,14 @@ export function LaneHeader({
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-              place === 1 ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-muted text-muted-foreground",
+              place === 1 && "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+              place === "tie" && "bg-sky-500/15 text-sky-800 dark:text-sky-300",
+              place !== 1 && place !== "tie" && "bg-muted text-muted-foreground",
             )}
           >
             {place === 1 ? <Trophy className="size-3" aria-hidden /> : null}
-            {place === 1 ? "1st" : "2nd"} · {total} {unit}
+            {place === "tie" ? <Equal className="size-3" aria-hidden /> : null}
+            {place === "tie" ? "Tie" : place === 1 ? "1st" : "2nd"} · {total} {unit}
           </span>
         ) : null}
       </span>

@@ -1,6 +1,8 @@
 import type { AlgorithmInfo } from "../types";
 import { backtrackingProblems } from "./backtracking";
 import { dpProblems } from "./dp";
+import { graphProblems } from "./graphs";
+import { gridGraphProblems } from "./grid-graphs";
 import { twoPointerProblems } from "./two-pointers";
 
 export type ProblemInfo = AlgorithmInfo & {
@@ -12,7 +14,7 @@ export type ProblemInfo = AlgorithmInfo & {
 };
 
 export type ProblemCategory = {
-  slug: "two-pointers" | "backtracking" | "dynamic-programming";
+  slug: "two-pointers" | "backtracking" | "dynamic-programming" | "grid-graphs" | "graphs";
   name: string;
   /** Eyebrow on problem pages. */
   short: string;
@@ -337,6 +339,173 @@ export const problemCategories: ProblemCategory[] = [
           "Budget problems: choose projects, ads or features under a cost limit.",
           "Partition equal subset sum and target sum are knapsack in disguise.",
           "If items can be taken many times, it's the unbounded knapsack (same table, read from the same row).",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "grid-graphs",
+    name: "Grids as graphs: BFS & DFS",
+    short: "Grid graphs",
+    technique: "BFS and DFS",
+    intro: "Every cell is a node joined to its four neighbours. Flood fill with DFS, spread in waves with multi-source BFS, and race them against the slower ways to do it.",
+    problems: [
+      {
+        slug: "number-of-islands",
+        technique: "DFS Flood Fill",
+        name: name(gridGraphProblems, "number-of-islands"),
+        summary: "Count the islands in a grid of land and water by flooding each new island the moment you find it.",
+        complexity: { best: "O(rows·cols)", average: "O(rows·cols)", worst: "O(rows·cols)", space: "O(rows·cols)" },
+        practice: lc(200, "number-of-islands"),
+        howItWorks: [
+          "Scan the grid cell by cell. Most cells are boring: water, or land that already belongs to an island we've counted. The interesting moment is finding land that isn't claimed yet. That's a new island, so add one to the count and immediately flood it: claim that cell, then every land cell connected to it, until the whole island is claimed.",
+          "Flooding is a graph search where each cell's neighbours are the four cells around it. DFS (a stack) dives along the island; BFS (a queue) spreads out in rings. Race them: the work is identical, only the order changes. Each cell is claimed once, so the whole thing is linear in the size of the grid.",
+        ],
+        whenToUse: [
+          "Counting or measuring connected regions: islands, max area of an island, number of enclaves.",
+          "Flood Fill (LeetCode 733) is the same flood without the counting.",
+          "Surrounded Regions: flood from the border first, then everything not reached is enclosed.",
+        ],
+      },
+      {
+        slug: "rotting-oranges",
+        technique: "Multi-source BFS",
+        name: name(gridGraphProblems, "rotting-oranges"),
+        summary: "Find how many minutes it takes for rot to spread to every orange: a BFS that starts from all rotten oranges at once.",
+        complexity: { best: "O(rows·cols)", average: "O(rows·cols)", worst: "O(rows·cols)", space: "O(rows·cols)" },
+        brute: "O((rows·cols)²)",
+        practice: lc(994, "rotting-oranges"),
+        howItWorks: [
+          "Put every rotten orange in the queue before starting. Then run BFS one layer at a time: everything in the queue now rots its fresh neighbours, which form the next layer. Each layer is exactly one minute, so the number of layers is the answer.",
+          "If fresh oranges are left when the queue runs dry, no rotten orange can ever reach them: return −1.",
+          "The slow way simulates minute by minute, rescanning the entire grid each time to find oranges that should rot next. Race it on the long snake to see how much rescanning that costs.",
+        ],
+        whenToUse: [
+          "Anything that spreads from several starting points at the same speed: fire, infection, signals, flooding.",
+          "Distance to the nearest source for every cell, like 01 Matrix, Walls and Gates or As Far from Land as Possible.",
+          "Whenever 'how many rounds until…' is asked on a grid or graph.",
+        ],
+      },
+      {
+        slug: "01-matrix",
+        technique: "Multi-source BFS",
+        name: name(gridGraphProblems, "01-matrix"),
+        summary: "For every cell, find the distance to the nearest 0, with one BFS that starts from all the zeros together.",
+        complexity: { best: "O(rows·cols)", average: "O(rows·cols)", worst: "O(rows·cols)", space: "O(rows·cols)" },
+        brute: "O((rows·cols)²)",
+        practice: lc(542, "01-matrix"),
+        howItWorks: [
+          "Flip the question around. Instead of asking every 1 'where is my nearest 0?', let every 0 ask 'who is near me?'. Put all zeros in the queue at distance 0 and run BFS. The first time the search reaches a cell, it came from the nearest zero, because BFS reaches everything at distance d before anything at d + 1.",
+          "The slow way runs a separate BFS from each 1 until it bumps into a zero. Searches overlap and redo each other's work: race them on 'one zero in a corner'.",
+        ],
+        whenToUse: [
+          "Nearest-something distances for every cell: Walls and Gates, Map of Highest Peak, As Far from Land as Possible.",
+          "Any time you'd run BFS from many starts: try one BFS seeded with all of them.",
+          "With weighted moves, use multi-source Dijkstra the same way.",
+        ],
+      },
+      {
+        slug: "pacific-atlantic-water-flow",
+        technique: "Reverse BFS",
+        name: name(gridGraphProblems, "pacific-atlantic-water-flow"),
+        summary: "Find the cells whose rain can flow to both oceans, by climbing uphill from each coast instead of pouring water on every cell.",
+        complexity: { best: "O(rows·cols)", average: "O(rows·cols)", worst: "O(rows·cols)", space: "O(rows·cols)" },
+        brute: "O((rows·cols)²)",
+        practice: lc(417, "pacific-atlantic-water-flow"),
+        howItWorks: [
+          "Water flows from a cell to a neighbour that's the same height or lower. The Pacific touches the top and left edges, the Atlantic the bottom and right. The obvious approach pours water on every cell and follows it downhill, repeating a lot of work.",
+          "Reverse the flow. Start at the ocean edges and climb: a neighbour at least as high as the current cell can drain into it, so it reaches this ocean too. One BFS per ocean marks every cell that drains there. The answer is the cells marked by both searches.",
+        ],
+        whenToUse: [
+          "When many starting points share a few destinations, search backwards from the destinations.",
+          "Surrounded Regions and Number of Enclaves use the same 'start from the border' idea.",
+          "Any reachability question where the edges can be reversed.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "graphs",
+    name: "Graphs: topological sort, shortest paths & union-find",
+    short: "Graphs",
+    technique: "Graph Algorithms",
+    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, climb a word ladder with BFS and merge components with union-find.",
+    problems: [
+      {
+        slug: "course-schedule",
+        technique: "Topological Sort",
+        name: name(graphProblems, "course-schedule"),
+        summary: "Decide whether every course can be taken, given which courses must come first: topological sort with Kahn's algorithm.",
+        complexity: { best: "O(V + E)", average: "O(V + E)", worst: "O(V + E)", space: "O(V + E)" },
+        brute: "O(V·(V + E))",
+        practice: lc(207, "course-schedule"),
+        howItWorks: [
+          "Draw an arrow from each course to the courses that need it. A course is ready when nothing points into it: its indegree is 0. Kahn's algorithm queues every ready course, takes them one at a time, and removes their outgoing arrows. Any course whose indegree drops to 0 becomes ready in turn.",
+          "If the queue empties before every course is taken, the rest are waiting on each other in a cycle, and no order works. The order in which courses were taken is a valid schedule (Course Schedule II asks for exactly that).",
+          "Race it against the DFS version, which spots a cycle when it reaches a course that's still being explored, and against the naive rescan, which loops over every course again and again looking for one that's ready.",
+        ],
+        whenToUse: [
+          "Ordering with dependencies: build systems, package installs, spreadsheet recalculation, task scheduling.",
+          "Alien Dictionary: build edges from adjacent words, then topologically sort the letters.",
+          "Minimum Height Trees uses the same idea in reverse: peel off leaves layer by layer.",
+        ],
+      },
+      {
+        slug: "network-delay-time",
+        technique: "Dijkstra's Algorithm",
+        name: name(graphProblems, "network-delay-time"),
+        summary: "Find how long a signal takes to reach every node of a weighted network: Dijkstra from the source, then take the slowest arrival.",
+        complexity: { best: "O(E log V)", average: "O(E log V)", worst: "O(E log V)", space: "O(V + E)" },
+        brute: "O(V·E)",
+        practice: lc(743, "network-delay-time"),
+        howItWorks: [
+          "Each node's arrival time is the shortest path from the source. Dijkstra keeps a priority queue of (time, node) and always settles the earliest one. Once a node comes out of the queue its time is final, because every other route would start from a node that's already later. Then it relaxes the node's outgoing edges.",
+          "The answer is the largest arrival time, or −1 if some node never gets a time.",
+          "Bellman-Ford solves the same problem by relaxing every edge, round after round, until nothing changes. It also handles negative weights, but it can need V − 1 rounds. Race the two on 'edges in the worst order'.",
+        ],
+        whenToUse: [
+          "Shortest paths from one source with non-negative weights: latency, travel time, cost.",
+          "Path With Minimum Effort, Cheapest Flights (with a stop limit, Bellman-Ford fits better) and Swim in Rising Water are Dijkstra variants.",
+          "The same algorithm on a grid is in the pathfinding visualizer, next to A*.",
+        ],
+      },
+      {
+        slug: "word-ladder",
+        technique: "BFS",
+        name: name(graphProblems, "word-ladder"),
+        summary: "Find the shortest chain of words from one word to another, changing one letter at a time: BFS on a graph of words.",
+        complexity: { best: "O(N·L)", average: "O(N²·L)", worst: "O(N²·L)", space: "O(N)" },
+        brute: "exponential",
+        practice: lc(127, "word-ladder"),
+        howItWorks: [
+          "Every word is a node, and two words are joined when they differ in exactly one letter. The question is now the shortest path from begin to end, and every step costs the same, so it's a BFS. The level at which BFS first reaches the end word is the ladder's length.",
+          "This version compares each word with the whole list (N words of length L each). With a big dictionary, generate the neighbours instead: try all 26 letters in each position and look them up in a set.",
+          "Race it against a DFS that tries every chain and keeps the shortest: even on these short lists it has to explore chain after chain, because it can't know a chain is too long until it's finished.",
+          "Bidirectional BFS searches from both ends and stops when they meet. With a real dictionary, where each word has many neighbours, two searches of depth d/2 visit far fewer words than one of depth d. On lists this short it barely changes the count, so race it to see where the two searches meet rather than for speed.",
+        ],
+        whenToUse: [
+          "Shortest transformation sequences: Open the Lock, Minimum Genetic Mutation.",
+          "Any implicit graph, where neighbours are generated by a rule rather than stored.",
+          "Word Ladder II (all shortest ladders) adds parent tracking to the same BFS.",
+        ],
+      },
+      {
+        slug: "number-of-connected-components",
+        technique: "Union-Find",
+        name: name(graphProblems, "number-of-connected-components"),
+        summary: "Count the connected pieces of a graph by merging nodes into groups with union-find (disjoint set union).",
+        complexity: { best: "O(E·α(V))", average: "O(E·α(V))", worst: "O(E·α(V))", space: "O(V)" },
+        brute: "O(E·V)",
+        practice: lc(323, "number-of-connected-components-in-an-undirected-graph"),
+        howItWorks: [
+          "Union-find stores each group as a tree, where every node points to a parent and the root names the group. find(x) follows parent pointers up to the root. For each edge, find both ends: if the roots match, the nodes are already connected. Otherwise hang one tree under the other, and the number of components drops by one.",
+          "Two tricks keep the trees flat. Union by size always hangs the smaller tree under the bigger one. Path compression makes every node that find walked past point straight at the root. Together they make each operation almost O(1) (α is the inverse Ackermann function, below 5 for any real input).",
+          "Without them, trees can turn into long chains. Race the two on the star around node 0: the naive version walks a longer chain on every edge.",
+        ],
+        whenToUse: [
+          "Graph Valid Tree: n − 1 edges and no edge joining two nodes that are already connected.",
+          "Accounts Merge, Redundant Connection, Number of Provinces, Kruskal's minimum spanning tree.",
+          "When edges arrive one at a time and you keep asking 'are these two connected?'.",
         ],
       },
     ],

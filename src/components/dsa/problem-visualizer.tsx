@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { backtrackingProblems } from "@/lib/dsa/problems/backtracking";
 import { dpProblems } from "@/lib/dsa/problems/dp";
+import { graphProblems } from "@/lib/dsa/problems/graphs";
+import { gridGraphProblems } from "@/lib/dsa/problems/grid-graphs";
 import { twoPointerProblems } from "@/lib/dsa/problems/two-pointers";
 import type { AnyProblem, Run } from "@/lib/dsa/problems/types";
 import { stepAtTick } from "@/lib/dsa/shared";
@@ -29,6 +31,8 @@ const registries: Record<string, Record<string, AnyProblem>> = {
   "two-pointers": twoPointerProblems,
   backtracking: backtrackingProblems,
   "dynamic-programming": dpProblems,
+  "grid-graphs": gridGraphProblems,
+  graphs: graphProblems,
 };
 
 type Lane = { id: string; name: string; run: Run; ops: number[]; total: number; code: string[] };

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import type { ArrayView, CallsView, GridView, TableView, Tone, TreeNode, TreeView, Var, View } from "@/lib/dsa/problems/types";
+import { useEffect, useId, useMemo, useRef } from "react";
+import type { ArrayView, CallsView, GraphView, GridView, TableView, Tone, TreeNode, TreeView, Var, View } from "@/lib/dsa/problems/types";
 import { cn } from "@/lib/utils";
 
 /** Renders one step's view. `tree` is the run's recursion tree (tree views only). */
@@ -17,6 +17,8 @@ export function StepView({ view, tree, compact }: { view: View; tree?: TreeNode[
       return <TablePanel view={view} compact={compact} />;
     case "calls":
       return <CallsPanel view={view} compact={compact} />;
+    case "graph":
+      return <GraphPanel view={view} compact={compact} />;
   }
 }
 
@@ -395,6 +397,143 @@ function CallsPanel({ view, compact }: { view: CallsView; compact?: boolean }) {
         })}
       </div>
       <Vars vars={view.vars} />
+    </div>
+  );
+}
+
+/* ---------- Graph ---------- */
+
+const GW = 440;
+const GH = 290;
+
+const nodeFill: Record<Tone, string> = {
+  idle: "fill-card stroke-foreground/40",
+  active: "fill-brand stroke-brand",
+  compare: "fill-amber-400/30 stroke-amber-500",
+  good: "fill-emerald-500/20 stroke-emerald-500",
+  bad: "fill-red-500/15 stroke-red-500",
+  dim: "fill-card stroke-foreground/20 opacity-40",
+  write: "fill-sky-500/20 stroke-sky-500",
+};
+
+const edgeStroke: Record<Tone, string> = {
+  idle: "stroke-foreground/30",
+  active: "stroke-brand",
+  compare: "stroke-amber-500",
+  good: "stroke-emerald-500",
+  bad: "stroke-red-500",
+  dim: "stroke-foreground/12",
+  write: "stroke-sky-500",
+};
+
+const arrowFill: Record<Tone, string> = {
+  idle: "fill-foreground/30",
+  active: "fill-brand",
+  compare: "fill-amber-500",
+  good: "fill-emerald-500",
+  bad: "fill-red-500",
+  dim: "fill-foreground/12",
+  write: "fill-sky-500",
+};
+
+function GraphPanel({ view, compact }: { view: GraphView; compact?: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const n = view.nodes.length;
+  const r = Math.max(15, Math.max(...view.nodes.map((x) => x.label.length)) * 3.6 + 8);
+  const pad = r + 16;
+  const at = (i: number): [number, number] => {
+    const p = view.pos?.[i];
+    if (p) return [pad + p[0] * (GW - 2 * pad), pad + p[1] * (GH - 2 * pad)];
+    if (n === 1) return [GW / 2, GH / 2];
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return [GW / 2 + (GW / 2 - pad) * Math.cos(a), GH / 2 + (GH / 2 - pad) * Math.sin(a)];
+  };
+  const tones = [...new Set(view.edges.filter((e) => e.arrow).map((e) => e.tone ?? "idle"))];
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${GW} ${GH}`}
+        className={cn("mx-auto block w-full", compact ? "max-h-52" : "max-h-80")}
+        role="img"
+        aria-label={`Graph with ${n} nodes: ${view.nodes.map((x) => `${x.label}${x.badge ? ` (${x.badge})` : ""}`).join(", ")}`}
+      >
+        <defs>
+          {tones.map((t) => (
+            <marker key={t} id={`${uid}-${t}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" className={arrowFill[t]} />
+            </marker>
+          ))}
+        </defs>
+        {view.edges.map((e, k) => {
+          const [x1, y1] = at(e.from);
+          const [x2, y2] = at(e.to);
+          const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+          const ux = (x2 - x1) / len;
+          const uy = (y2 - y1) / len;
+          const end = e.arrow ? r + 3 : r;
+          const tone = e.tone ?? "idle";
+          const hot = tone !== "idle" && tone !== "dim";
+          return (
+            <g key={k}>
+              <line
+                x1={x1 + ux * r}
+                y1={y1 + uy * r}
+                x2={x2 - ux * end}
+                y2={y2 - uy * end}
+                className={cn(edgeStroke[tone], "transition-colors duration-150 motion-reduce:transition-none")}
+                strokeWidth={hot ? 2.5 : 1.5}
+                strokeDasharray={e.dashed ? "5 4" : undefined}
+                markerEnd={e.arrow ? `url(#${uid}-${tone})` : undefined}
+              />
+              {e.label ? (
+                <g>
+                  <rect x={(x1 + x2) / 2 - 9} y={(y1 + y2) / 2 - 8} width={18} height={15} rx={4} className="fill-background" />
+                  <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 + 3.5} textAnchor="middle" className={cn("font-mono text-[10px]", hot ? "fill-foreground font-semibold" : "fill-muted-foreground")}>
+                    {e.label}
+                  </text>
+                </g>
+              ) : null}
+            </g>
+          );
+        })}
+        {view.nodes.map((node, i) => {
+          const [x, y] = at(i);
+          return (
+            <g key={i}>
+              <circle cx={x} cy={y} r={r} strokeWidth={2} className={cn(nodeFill[node.tone], "transition-colors duration-150 motion-reduce:transition-none")} />
+              <text x={x} y={y + 4} textAnchor="middle" className={cn("font-mono text-[11px] font-semibold", node.tone === "active" ? "fill-white" : "fill-foreground")}>
+                {node.label}
+              </text>
+              {node.badge ? (
+                <text x={x} y={y + r + 12} textAnchor="middle" className="fill-muted-foreground font-mono text-[10px]">
+                  {node.badge}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+      {view.list ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-muted-foreground">{view.list.label}</span>
+          {view.list.items.length ? (
+            view.list.items.map((it, i) => (
+              <span key={i} className="rounded border border-sky-500/50 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[11px]">
+                {it}
+              </span>
+            ))
+          ) : (
+            <span className="font-mono text-muted-foreground">empty</span>
+          )}
+        </div>
+      ) : null}
+      {compact ? null : (
+        <>
+          <Vars vars={view.vars} />
+          <Results results={view.results} />
+        </>
+      )}
     </div>
   );
 }
