@@ -160,7 +160,38 @@ function ArrayPanel({ view, compact }: { view: ArrayView; compact?: boolean }) {
           );
         })}
       </div>
+      {view.map ? <MapPanel map={view.map} compact={compact} /> : null}
       {compact ? null : <Vars vars={view.vars} />}
+    </div>
+  );
+}
+
+function MapPanel({ map, compact }: { map: NonNullable<ArrayView["map"]>; compact?: boolean }) {
+  return (
+    <div className="mt-3">
+      <p className="text-xs text-muted-foreground">
+        {map.label} <span className="font-mono">({map.entries.length})</span>
+      </p>
+      <ul className={cn("mt-1.5 flex flex-wrap gap-1.5 overflow-y-auto", compact ? "max-h-16" : "max-h-32")}>
+        {map.entries.length ? (
+          map.entries.map((e) => (
+            <li
+              key={e.key}
+              className={cn(
+                "rounded-md border px-1.5 py-0.5 font-mono transition-colors duration-150 motion-reduce:transition-none",
+                compact ? "text-[10px]" : "text-[11px]",
+                toneClass[e.tone ?? "idle"],
+              )}
+            >
+              {e.key}
+              {e.value ? <span className="text-muted-foreground"> → </span> : null}
+              {e.value}
+            </li>
+          ))
+        ) : (
+          <li className="font-mono text-xs text-muted-foreground">empty</li>
+        )}
+      </ul>
     </div>
   );
 }

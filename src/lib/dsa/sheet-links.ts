@@ -48,6 +48,14 @@ const V = {
   topK: ["/learn/dsa/heaps/top-k-frequent-elements", "Top K Frequent"],
   mergeK: ["/learn/dsa/heaps/merge-k-sorted-lists", "Merge k Sorted Lists"],
   median: ["/learn/dsa/heaps/find-median-from-data-stream", "Two heaps"],
+  twoSumHash: ["/learn/dsa/arrays-hashing/two-sum", "Two Sum"],
+  containsDup: ["/learn/dsa/arrays-hashing/contains-duplicate", "Hash set"],
+  anagram: ["/learn/dsa/arrays-hashing/valid-anagram", "Letter counting"],
+  groupAnagrams: ["/learn/dsa/arrays-hashing/group-anagrams", "Group Anagrams"],
+  productExcept: ["/learn/dsa/arrays-hashing/product-of-array-except-self", "Prefix & suffix products"],
+  stock: ["/learn/dsa/arrays-hashing/best-time-to-buy-and-sell-stock", "Best Time to Buy and Sell Stock"],
+  kadane: ["/learn/dsa/arrays-hashing/maximum-subarray", "Kadane's algorithm"],
+  consecutive: ["/learn/dsa/arrays-hashing/longest-consecutive-sequence", "Longest Consecutive Sequence"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 type Key = keyof typeof V;
@@ -144,6 +152,21 @@ const bySlug: Record<string, [Key, boolean]> = {
   "accounts-merge": ["components", false],
   "redundant-connection": ["components", false],
   "number-of-provinces": ["components", false],
+  // Arrays & hashing
+  "two-sum": ["twoSumHash", true],
+  "subarray-sum-equals-k": ["twoSumHash", false],
+  "contains-duplicate": ["containsDup", true],
+  "contains-duplicate-ii": ["containsDup", false],
+  "valid-anagram": ["anagram", true],
+  "ransom-note": ["anagram", false],
+  "group-anagrams": ["groupAnagrams", true],
+  "product-of-array-except-self": ["productExcept", true],
+  "best-time-to-buy-and-sell-stock": ["stock", true],
+  "best-time-to-buy-and-sell-stock-ii": ["stock", false],
+  "maximum-subarray": ["kadane", true],
+  "maximum-product-subarray": ["kadane", false],
+  "maximum-sum-circular-subarray": ["kadane", false],
+  "longest-consecutive-sequence": ["consecutive", true],
   // Backtracking
   "sudoku-solver": ["sudoku", true],
   "valid-sudoku": ["sudoku", false],

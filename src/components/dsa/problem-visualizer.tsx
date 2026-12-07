@@ -18,6 +18,7 @@ import {
 import { StepView } from "@/components/dsa/views";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { arrayHashingProblems } from "@/lib/dsa/problems/arrays-hashing";
 import { backtrackingProblems } from "@/lib/dsa/problems/backtracking";
 import { dpProblems } from "@/lib/dsa/problems/dp";
 import { graphProblems } from "@/lib/dsa/problems/graphs";
@@ -30,6 +31,7 @@ import { stepAtTick } from "@/lib/dsa/shared";
 import { cn } from "@/lib/utils";
 
 const registries: Record<string, Record<string, AnyProblem>> = {
+  "arrays-hashing": arrayHashingProblems,
   "two-pointers": twoPointerProblems,
   backtracking: backtrackingProblems,
   "dynamic-programming": dpProblems,

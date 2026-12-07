@@ -18,6 +18,8 @@ export type ArrayView = {
   bars?: boolean;
   pointers: Pointer[];
   window?: { from: number; to: number; tone: "ok" | "bad" | "water"; level?: number } | null;
+  /** A hash map or set shown under the array: key → value (value "" for a set). */
+  map?: { label: string; entries: { key: string; value: string; tone?: Tone }[] };
   vars: Var[];
 };
 

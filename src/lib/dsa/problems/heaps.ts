@@ -7,7 +7,7 @@ import { defineProblem, fmtList, parseInts, Recorder, splitTwo, type AnyProblem,
 
 /* ---------- Instrumented heap ---------- */
 
-type HItem = { key: number; label: string; badge?: string };
+export type HItem = { key: number; label: string; badge?: string };
 
 /** A binary heap that counts comparisons and swaps on a Recorder, and reports each swap. */
 class CountingHeap {
@@ -102,7 +102,7 @@ const hot = (idx: number[], tone: Tone = "active") => Object.fromEntries(idx.map
 /* ---------- Merge sort, recorded (the "just sort it" rival) ---------- */
 
 /** Sorts items with merge sort, pushing a step per comparison. Returns the sorted copy. */
-function recordMergeSort(r: Recorder, items: HItem[], desc: boolean, extraVars: () => Var[]) {
+export function recordMergeSort(r: Recorder, items: HItem[], desc: boolean, extraVars: () => Var[]) {
   const arr = [...items];
   const view = (tones: Record<number, Tone>, ptrs: { label: string; index: number }[] = []): ArrayView => ({
     kind: "array",

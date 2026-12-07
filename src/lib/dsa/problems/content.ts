@@ -1,4 +1,5 @@
 import type { AlgorithmInfo } from "../types";
+import { arrayHashingProblems } from "./arrays-hashing";
 import { backtrackingProblems } from "./backtracking";
 import { dpProblems } from "./dp";
 import { graphProblems } from "./graphs";
@@ -16,7 +17,7 @@ export type ProblemInfo = AlgorithmInfo & {
 };
 
 export type ProblemCategory = {
-  slug: "two-pointers" | "backtracking" | "dynamic-programming" | "grid-graphs" | "graphs" | "trees" | "heaps";
+  slug: "arrays-hashing" | "two-pointers" | "backtracking" | "dynamic-programming" | "grid-graphs" | "graphs" | "trees" | "heaps";
   name: string;
   /** Eyebrow on problem pages. */
   short: string;
@@ -31,6 +32,164 @@ const lc = (n: number, slug: string) => ({ label: `LeetCode ${n}`, href: `https:
 const name = (reg: Record<string, { name: string }>, slug: string) => reg[slug].name;
 
 export const problemCategories: ProblemCategory[] = [
+  {
+    slug: "arrays-hashing",
+    name: "Arrays & hashing",
+    short: "Arrays & hashing",
+    technique: "Hash Map",
+    intro: "Where every interview prep starts. A hash map or set turns 'search the array again' into a single lookup; race each one against the nested-loop brute force.",
+    problems: [
+      {
+        slug: "two-sum",
+        technique: "Hash Map",
+        name: name(arrayHashingProblems, "two-sum"),
+        summary: "Find two numbers that add up to a target in one pass, by asking a hash map whether each number's partner has already gone by.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(1, "two-sum"),
+        howItWorks: [
+          "For each number x, the only partner that works is target − x. Brute force searches the rest of the array for it, which is O(n) per number and O(n²) in all.",
+          "Instead, keep a hash map from every value seen so far to its index. Before storing x, look up target − x: if it's there, that's the pair. A hash lookup takes the same time whether the map holds 3 values or 3 million, so the whole scan is O(n).",
+          "Look up before you store, so a number never pairs with itself. The array doesn't need to be sorted; if it is, two pointers do the same job with O(1) memory (Two Sum II).",
+        ],
+        whenToUse: [
+          "Any 'have I seen the thing I need?' question: pairs with a sum or difference, complements, matching brackets.",
+          "Subarray Sum Equals K is the same trick on prefix sums.",
+          "Trading memory for time is the classic hash map deal: O(n) space buys O(n) time.",
+        ],
+      },
+      {
+        slug: "contains-duplicate",
+        technique: "Hash Set",
+        name: name(arrayHashingProblems, "contains-duplicate"),
+        summary: "Check whether any value appears twice by keeping every value seen so far in a hash set.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(217, "contains-duplicate"),
+        howItWorks: [
+          "Walk the array once and keep a hash set of what you've seen. If the current value is already in the set, it's a duplicate; otherwise add it. Each check and insert is O(1) on average.",
+          "Brute force compares every pair, n(n − 1)/2 comparisons. Sorting first puts equal values next to each other, so one pass over neighbours finds a repeat: O(n log n) time but no extra memory if you can sort in place.",
+          "Race all three on 'No duplicates', the worst case, where nobody can stop early.",
+        ],
+        whenToUse: [
+          "Uniqueness checks, de-duplication, 'first repeated item'.",
+          "Contains Duplicate II (repeats within k positions) keeps only a sliding window in the set.",
+          "If memory is tight and you may reorder the data, sort and compare neighbours.",
+        ],
+      },
+      {
+        slug: "valid-anagram",
+        technique: "Counting",
+        name: name(arrayHashingProblems, "valid-anagram"),
+        summary: "Check whether two words use exactly the same letters by counting letters up for one and down for the other.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n log n)",
+        practice: lc(242, "valid-anagram"),
+        howItWorks: [
+          "Two words are anagrams when every letter appears the same number of times in both. Different lengths rule it out straight away.",
+          "Count each letter of s up in a hash map (or an array of 26), then count each letter of t down. If a count ever drops below zero, t has a letter s doesn't, and it's not an anagram. If you get through t, every count is back to zero.",
+          "Sorting both words and comparing them also works, but sorting costs O(n log n). Counting reads every letter once.",
+        ],
+        whenToUse: [
+          "Ransom Note, Find All Anagrams in a String and Permutation in String all compare letter counts.",
+          "Group Anagrams uses the counts as a hash map key.",
+          "With only lowercase letters, a plain array of 26 counts is the fastest 'hash map' there is.",
+        ],
+      },
+      {
+        slug: "group-anagrams",
+        technique: "Hash Map",
+        name: name(arrayHashingProblems, "group-anagrams"),
+        summary: "Group words that are anagrams of each other by using their letter counts as a hash map key.",
+        complexity: { best: "O(n·k)", average: "O(n·k)", worst: "O(n·k)", space: "O(n·k)" },
+        brute: "O(n²·k)",
+        practice: lc(49, "group-anagrams"),
+        howItWorks: [
+          "Anagrams have identical letter counts, so turn each word into a signature like a1e1t1 for 'eat'. Every anagram produces the same signature. Use it as a hash map key, and append the word to that key's list.",
+          "Each word is read once to build its signature: O(k) for a word of length k, O(n·k) in all. Sorting the letters (aet) is the other common key, at O(k log k) per word.",
+          "The slow way compares each word with the first word of every group so far, recounting both each time. Race them on 'No anagrams at all', where every word has to be checked against every group.",
+        ],
+        whenToUse: [
+          "Grouping by any property that can be turned into a key: shifted strings, isomorphic words, same set of digits.",
+          "Whenever you're about to compare everything with everything, ask whether a key can do the matching for you.",
+        ],
+      },
+      {
+        slug: "product-of-array-except-self",
+        technique: "Prefix & Suffix Products",
+        name: name(arrayHashingProblems, "product-of-array-except-self"),
+        summary: "For each position, multiply everything except that number, without division, in two passes.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n²)",
+        practice: lc(238, "product-of-array-except-self"),
+        howItWorks: [
+          "Dividing the total product by nums[i] would be easy, but it's not allowed and breaks on zeros. Instead notice that the answer at i is (product of everything before i) × (product of everything after i).",
+          "Pass one goes left to right with a running product, writing 'everything before i' into answer[i]. Pass two goes right to left with another running product and multiplies 'everything after i' in. Two passes, and no extra array besides the answer.",
+          "Brute force multiplies the other n − 1 numbers for every position: n(n − 1) multiplications. At n = 4 that's a tie (12 each); race them on 8 numbers to see it pull away.",
+        ],
+        whenToUse: [
+          "Prefix sums and products: Range Sum Query, Subarray Sum Equals K, Trapping Rain Water (max from the left and from the right).",
+          "Any 'everything except me' or 'everything up to here' question.",
+        ],
+      },
+      {
+        slug: "best-time-to-buy-and-sell-stock",
+        technique: "One Pass",
+        name: name(arrayHashingProblems, "best-time-to-buy-and-sell-stock"),
+        summary: "Find the best single buy and sell by walking the prices once and remembering the lowest price so far.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n²)",
+        practice: lc(121, "best-time-to-buy-and-sell-stock"),
+        howItWorks: [
+          "If you sell on day i, the best day to have bought is the cheapest day before it. So walk forward keeping the lowest price seen so far, and on each day check what selling today would earn.",
+          "Every day either sets a new low (a better day to buy for the future) or is a chance to sell. One pass, two variables.",
+          "Brute force tries every buy day with every later sell day: n(n − 1)/2 pairs.",
+        ],
+        whenToUse: [
+          "Best Time to Buy and Sell Stock II (many trades) is greedy: take every rise.",
+          "Maximum difference with order constraints, like 'largest increase' in any time series.",
+          "It's Kadane's algorithm in disguise: the daily price changes, summed over the best stretch.",
+        ],
+      },
+      {
+        slug: "maximum-subarray",
+        technique: "Kadane's Algorithm",
+        name: name(arrayHashingProblems, "maximum-subarray"),
+        summary: "Find the contiguous subarray with the largest sum in one pass, by dropping any prefix whose sum turns negative.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n²)",
+        practice: lc(53, "maximum-subarray"),
+        howItWorks: [
+          "Track the best sum of a subarray that ends at the current index. To extend it to the next number there are two choices: add the number to the run, or start fresh at the number. Starting fresh wins exactly when the run's sum is negative, because a negative start only drags the total down.",
+          "Keep the best of those running sums as you go. That's Kadane's algorithm: one pass, two variables. It's also the simplest dynamic programming there is, where each answer builds on the one before it.",
+          "Brute force adds up every subarray, n(n + 1)/2 of them. If every number is negative, the answer is the single largest one, and both get that right.",
+        ],
+        whenToUse: [
+          "Maximum Product Subarray tracks both the largest and smallest product, since a negative times a negative flips.",
+          "Maximum Sum Circular Subarray, and Best Time to Buy and Sell Stock on daily differences.",
+          "Any 'best contiguous stretch' question.",
+        ],
+      },
+      {
+        slug: "longest-consecutive-sequence",
+        technique: "Hash Set",
+        name: name(arrayHashingProblems, "longest-consecutive-sequence"),
+        summary: "Find the longest run of consecutive integers in O(n) by counting up only from numbers that start a run.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n log n)",
+        practice: lc(128, "longest-consecutive-sequence"),
+        howItWorks: [
+          "Put every number in a hash set. A number x starts a run only if x − 1 isn't in the set. From each start, count upward (x + 1, x + 2, …) while the set has the next number.",
+          "The start check is the whole trick. Without it, you'd count the run 1, 2, 3, 4 from 1, then again from 2, from 3 and from 4: O(n²) on one long run. With it, every number is counted once as part of its run, so the total is O(n).",
+          "Sorting and scanning is the easy alternative at O(n log n). Race all three on 'One long run, backwards'.",
+        ],
+        whenToUse: [
+          "When you need sorted-order information (what comes next?) but O(n log n) is too slow: a hash set answers 'is x + 1 here?' in O(1).",
+          "Only start work at the beginning of a structure: the same idea counts islands, runs and chains once each.",
+        ],
+      },
+    ],
+  },
   {
     slug: "two-pointers",
     name: "Two pointers & sliding window",
