@@ -550,7 +550,215 @@ const wordSearch = defineProblem<WordInput>({
   ],
 });
 
+/* ---------- Sudoku Solver ---------- */
+
+/** 81 cells, row by row; 0 is empty. */
+type Sudoku = number[];
+
+const MAX_SUDOKU_STEPS = 9000;
+
+const sqName = (i: number) => `(row ${Math.floor(i / 9) + 1}, col ${(i % 9) + 1})`;
+
+/** A cell other than `i` in the same row, column or box that already holds `d`, or null. */
+function sudokuClash(g: Sudoku, i: number, d: number) {
+  const r = Math.floor(i / 9);
+  const c = i % 9;
+  for (let k = 0; k < 9; k++) {
+    if (k !== c && g[r * 9 + k] === d) return r * 9 + k;
+    if (k !== r && g[k * 9 + c] === d) return k * 9 + c;
+  }
+  const br = r - (r % 3);
+  const bc = c - (c % 3);
+  for (let rr = br; rr < br + 3; rr++)
+    for (let cc = bc; cc < bc + 3; cc++) if ((rr !== r || cc !== c) && g[rr * 9 + cc] === d) return rr * 9 + cc;
+  return null;
+}
+
+const parseSudoku = (s: string): Sudoku => [...s].map((ch) => (ch === "." ? 0 : Number(ch)));
+
+const candidates = (g: Sudoku, i: number) => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => sudokuClash(g, i, d) === null);
+
+function sudokuView(g: Sudoku, given: boolean[], tones: Record<number, Tone>, vars: Var[], solved = false): GridView {
+  return {
+    kind: "grid",
+    boxes: 3,
+    cells: Array.from({ length: 9 }, (_, r) =>
+      Array.from({ length: 9 }, (_, c) => {
+        const i = r * 9 + c;
+        return { text: g[i] ? String(g[i]) : "", tone: tones[i] ?? (given[i] || !g[i] ? "idle" : solved ? "good" : "write") };
+      }),
+    ),
+    vars,
+  };
+}
+
+const sudoku = defineProblem<Sudoku>({
+  slug: "sudoku-solver",
+  name: "Sudoku Solver",
+  code: [
+    "procedure solveSudoku(board)",
+    "  solve(0)",
+    "",
+    "procedure solve(k)  // the k-th empty cell, row by row",
+    "  if k == number of empty cells: return true",
+    "  cell ← empty cell k",
+    "  for d = 1 to 9",
+    "    if d is not in cell's row, column or 3×3 box",
+    "      write d in cell",
+    "      if solve(k + 1): return true",
+    "      erase cell  // backtrack",
+    "  return false  // no digit fits here",
+  ],
+  opsLabel: ["digit written", "digits written"],
+  raceHint: "One tick is one digit written into the grid. Picking the most constrained cell costs extra checks, which this count leaves out.",
+  presets: [
+    { label: "Easy", input: parseSudoku("..3.2.6..9..3.5..1..18.64....81.29..7.......8..67.82....26.95..8..2.3..9..5.1.3..") },
+    { label: "LeetCode example (slow)", input: parseSudoku("53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79") },
+    { label: "Nearly done", input: parseSudoku("534.78912672195.48198342.67859.6142342.853.917139248569615.7284287419.35345286179") },
+  ],
+  inputHint: "81 cells row by row: digits 1–9, and . or 0 for blanks (spaces are ignored)",
+  parse(text) {
+    const chars = text.replace(/[\s,/|]/g, "");
+    if (chars.length !== 81) return `Enter exactly 81 cells (you have ${chars.length}): digits 1–9, and . or 0 for blanks.`;
+    if (!/^[0-9.]+$/.test(chars)) return "Use digits 1–9, and . or 0 for blanks.";
+    const g = parseSudoku(chars.replaceAll("0", "."));
+    for (let i = 0; i < 81; i++) {
+      const other = g[i] ? sudokuClash(g, i, g[i]) : null;
+      if (other !== null) return `The puzzle breaks the rules: ${sqName(i)} and ${sqName(other)} both hold ${g[i]}.`;
+    }
+    if (g.filter((x) => x).length < 17) return "Give at least 17 digits: with fewer, a Sudoku never has a single solution.";
+    return g;
+  },
+  format: (g) => Array.from({ length: 9 }, (_, r) => g.slice(r * 9, r * 9 + 9).map((x) => x || ".").join("")).join(" "),
+  solve(input) {
+    const r = new Recorder();
+    const g = [...input];
+    const given = g.map((x) => x !== 0);
+    const empties = g.flatMap((x, i) => (x ? [] : [i]));
+    let backtracks = 0;
+    const vars = (): Var[] => [
+      { label: "filled", value: `${g.filter((x) => x).length} / 81` },
+      { label: "backtracks", value: String(backtracks), tone: backtracks ? "bad" : undefined },
+    ];
+    const view = (tones: Record<number, Tone> = {}, solved = false) => sudokuView(g, given, tones, vars(), solved);
+    const go = (k: number): boolean => {
+      if (k === empties.length) return true;
+      if (r.steps.length > MAX_SUDOKU_STEPS) throw new Error("limit");
+      const i = empties[k];
+      let clashed: number[] = [];
+      for (let d = 1; d <= 9; d++) {
+        const clash = sudokuClash(g, i, d);
+        if (clash !== null) {
+          clashed.push(d);
+          continue;
+        }
+        g[i] = d;
+        r.ops++;
+        r.push(
+          8,
+          `${sqName(i)}: ${clashed.length ? `${clashed.join(", ")} already appear in its row, column or box, so ` : ""}${d} fits. Write it and move on.`,
+          view({ [i]: "active" }),
+        );
+        if (go(k + 1)) return true;
+        g[i] = 0;
+        clashed = [];
+      }
+      backtracks++;
+      r.push(11, `${sqName(i)}: no digit fits any more. An earlier guess was wrong: leave this cell empty and go back.`, view({ [i]: "bad" }));
+      return false;
+    };
+    r.push(1, `${empties.length} empty cells. Fill them row by row with the smallest digit that doesn't clash, and back up when a cell has no options left.`, view());
+    try {
+      go(0);
+    } catch {
+      r.push(1, `Stopped after ${r.ops} digits: this puzzle needs too much backtracking to animate. Try another one.`, view());
+      return { steps: r.steps };
+    }
+    r.push(4, `Solved after writing ${r.ops} digits for ${empties.length} empty cells, with ${backtracks} backtrack${backtracks === 1 ? "" : "s"}.`, view({}, true));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "mrv",
+      label: "Most constrained cell first",
+      code: [
+        "procedure solve(board)",
+        "  if there are no empty cells: return true",
+        "  cell ← the empty cell with the fewest candidates",
+        "  if it has none: return false  // dead end, caught early",
+        "  for each candidate d of cell",
+        "    write d in cell",
+        "    if solve(board): return true",
+        "    erase cell",
+        "  return false",
+      ],
+      run(input) {
+        const r = new Recorder();
+        const g = [...input];
+        const given = g.map((x) => x !== 0);
+        let backtracks = 0;
+        const vars = (): Var[] => [
+          { label: "filled", value: `${g.filter((x) => x).length} / 81` },
+          { label: "backtracks", value: String(backtracks), tone: backtracks ? "bad" : undefined },
+        ];
+        const view = (tones: Record<number, Tone> = {}, solved = false) => sudokuView(g, given, tones, vars(), solved);
+        const go = (): boolean => {
+          if (r.steps.length > MAX_SUDOKU_STEPS) throw new Error("limit");
+          let best = -1;
+          let bestCands: number[] = [];
+          for (let i = 0; i < 81; i++) {
+            if (g[i]) continue;
+            const cs = candidates(g, i);
+            if (best === -1 || cs.length < bestCands.length) {
+              best = i;
+              bestCands = cs;
+            }
+            if (cs.length === 0) break;
+          }
+          if (best === -1) return true;
+          if (!bestCands.length) {
+            backtracks++;
+            r.push(3, `${sqName(best)} has no candidates left: dead end. Go back.`, view({ [best]: "bad" }));
+            return false;
+          }
+          for (const d of bestCands) {
+            g[best] = d;
+            r.ops++;
+            r.push(
+              5,
+              bestCands.length === 1
+                ? `${sqName(best)} has only one candidate, ${d}: write it.`
+                : `The most constrained cell is ${sqName(best)}, with ${bestCands.length} candidates (${bestCands.join(", ")}). Try ${d}.`,
+              view({ [best]: "active" }),
+            );
+            if (go()) return true;
+            g[best] = 0;
+          }
+          backtracks++;
+          return false;
+        };
+        r.push(2, `Always fill the cell with the fewest options next. Cells with one candidate get filled first, and dead ends show up early.`, view());
+        try {
+          go();
+        } catch {
+          r.push(1, `Stopped after ${r.ops} digits.`, view());
+          return { steps: r.steps };
+        }
+        r.push(1, `Solved after writing ${r.ops} digits, with ${backtracks} backtrack${backtracks === 1 ? "" : "s"}.`, view({}, true));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Given", className: "border border-border bg-card" },
+    { label: "Written by the solver", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Just written", className: "border border-brand bg-brand/15" },
+    { label: "Nothing fits: backtrack", className: "border border-red-500 bg-red-500/15" },
+    { label: "Solved", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
 export const backtrackingProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [subsets, permutations, combinationSum, nQueens, wordSearch].map((p) => [p.slug, p]),
+  [subsets, permutations, combinationSum, nQueens, wordSearch, sudoku].map((p) => [p.slug, p]),
 );
 

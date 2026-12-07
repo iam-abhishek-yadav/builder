@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Check, Link2, Shuffle } from "lucide-react";
 import {
   CodePanel,
@@ -205,7 +206,7 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
         </section>
 
         <section aria-label="Settings" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <label htmlFor={layoutId} className="text-sm font-medium">
               Layout
             </label>
@@ -238,6 +239,9 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
                 <Shuffle />
               </Button>
             </div>
+            <Link href="/learn/dsa/maze-generation/recursive-division" className="self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              See how mazes are generated
+            </Link>
           </div>
           <SpeedSlider pb={pb} />
 

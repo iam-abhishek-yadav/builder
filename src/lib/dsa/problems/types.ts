@@ -42,11 +42,13 @@ export type TreeNode = {
   resolveOrder?: number;
 };
 
-/** A 2-D board of cells (N-Queens, word search). */
+/** A 2-D board of cells (N-Queens, word search, Sudoku). */
 export type GridView = {
   kind: "grid";
   /** Shade alternate squares like a chessboard. */
   checker?: boolean;
+  /** Shade alternate b × b boxes (Sudoku). */
+  boxes?: number;
   cells: { text: string; tone: Tone }[][];
   vars: Var[];
   results?: { label: string; items: string[] };

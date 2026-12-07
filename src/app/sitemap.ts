@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { mazeAlgorithms } from "@/lib/dsa/maze/content";
 import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
@@ -43,6 +44,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
     ...pathfindingAlgorithms.map((a) =>
       page(`/learn/dsa/pathfinding/${a.slug}`, {
+        changeFrequency: "monthly",
+        priority: 0.7,
+      }),
+    ),
+    ...mazeAlgorithms.map((a) =>
+      page(`/learn/dsa/maze-generation/${a.slug}`, {
         changeFrequency: "monthly",
         priority: 0.7,
       }),

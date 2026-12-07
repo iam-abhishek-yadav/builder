@@ -37,6 +37,17 @@ const V = {
   networkDelay: ["/learn/dsa/graphs/network-delay-time", "Network Delay Time"],
   wordLadder: ["/learn/dsa/graphs/word-ladder", "Word Ladder"],
   components: ["/learn/dsa/graphs/number-of-connected-components", "Union-Find"],
+  sudoku: ["/learn/dsa/backtracking/sudoku-solver", "Sudoku Solver"],
+  levelOrder: ["/learn/dsa/trees/binary-tree-level-order-traversal", "Level Order Traversal"],
+  validateBst: ["/learn/dsa/trees/validate-binary-search-tree", "Validate BST"],
+  lcaBst: ["/learn/dsa/trees/lowest-common-ancestor-of-a-binary-search-tree", "Lowest Common Ancestor"],
+  kthSmallest: ["/learn/dsa/trees/kth-smallest-element-in-a-bst", "In-order traversal"],
+  deleteBst: ["/learn/dsa/trees/delete-node-in-a-bst", "BST insert & delete"],
+  trie: ["/learn/dsa/trees/implement-trie-prefix-tree", "Trie"],
+  kthLargest: ["/learn/dsa/heaps/kth-largest-element-in-an-array", "Min-heap of size k"],
+  topK: ["/learn/dsa/heaps/top-k-frequent-elements", "Top K Frequent"],
+  mergeK: ["/learn/dsa/heaps/merge-k-sorted-lists", "Merge k Sorted Lists"],
+  median: ["/learn/dsa/heaps/find-median-from-data-stream", "Two heaps"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 type Key = keyof typeof V;
@@ -57,7 +68,6 @@ const bySlug: Record<string, [Key, boolean]> = {
   "sort-an-array": ["mergeSort", true],
   "merge-sorted-array": ["mergeSort", false],
   "merge-two-sorted-lists": ["mergeSort", false],
-  "kth-largest-element-in-an-array": ["quickSort", false],
   // Two pointers & sliding window
   "two-sum-ii-input-array-is-sorted": ["twoSum", true],
   "3sum": ["twoSum", false],
@@ -89,7 +99,6 @@ const bySlug: Record<string, [Key, boolean]> = {
   "n-queens": ["nQueens", true],
   "n-queens-ii": ["nQueens", false],
   "word-search": ["wordSearch", true],
-  "word-search-ii": ["wordSearch", false],
   // Dynamic programming
   "climbing-stairs": ["climbingStairs", true],
   "min-cost-climbing-stairs": ["climbingStairs", false],
@@ -135,6 +144,43 @@ const bySlug: Record<string, [Key, boolean]> = {
   "accounts-merge": ["components", false],
   "redundant-connection": ["components", false],
   "number-of-provinces": ["components", false],
+  // Backtracking
+  "sudoku-solver": ["sudoku", true],
+  "valid-sudoku": ["sudoku", false],
+  // Trees
+  "binary-tree-level-order-traversal": ["levelOrder", true],
+  "binary-tree-level-order-traversal-ii": ["levelOrder", false],
+  "binary-tree-right-side-view": ["levelOrder", false],
+  "binary-tree-zigzag-level-order-traversal": ["levelOrder", false],
+  "average-of-levels-in-binary-tree": ["levelOrder", false],
+  "minimum-depth-of-binary-tree": ["levelOrder", false],
+  "maximum-depth-of-binary-tree": ["levelOrder", false],
+  "validate-binary-search-tree": ["validateBst", true],
+  "recover-binary-search-tree": ["validateBst", false],
+  "lowest-common-ancestor-of-a-binary-search-tree": ["lcaBst", true],
+  "lowest-common-ancestor-of-a-binary-tree": ["lcaBst", false],
+  "kth-smallest-element-in-a-bst": ["kthSmallest", true],
+  "binary-search-tree-iterator": ["kthSmallest", false],
+  "binary-tree-inorder-traversal": ["kthSmallest", false],
+  "delete-node-in-a-bst": ["deleteBst", true],
+  "insert-into-a-binary-search-tree": ["deleteBst", false],
+  "search-in-a-binary-search-tree": ["deleteBst", false],
+  "implement-trie-prefix-tree": ["trie", true],
+  "design-add-and-search-words-data-structure": ["trie", false],
+  "word-search-ii": ["trie", false],
+  // Heaps
+  "kth-largest-element-in-an-array": ["kthLargest", true],
+  "kth-largest-element-in-a-stream": ["kthLargest", false],
+  "k-closest-points-to-origin": ["kthLargest", false],
+  "last-stone-weight": ["kthLargest", false],
+  "top-k-frequent-elements": ["topK", true],
+  "top-k-frequent-words": ["topK", false],
+  "sort-characters-by-frequency": ["topK", false],
+  "task-scheduler": ["topK", false],
+  "merge-k-sorted-lists": ["mergeK", true],
+  "find-k-pairs-with-smallest-sums": ["mergeK", false],
+  "find-median-from-data-stream": ["median", true],
+  "sliding-window-median": ["median", false],
 };
 
 /** The visualizer for a sheet problem key (e.g. "lc:3sum"), if there is one. */

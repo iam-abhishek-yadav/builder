@@ -291,7 +291,7 @@ function GridPanel({ view, compact }: { view: GridView; compact?: boolean }) {
   return (
     <div>
       <div
-        className={cn("mx-auto grid gap-1", compact ? "max-w-48" : "max-w-xs")}
+        className={cn("mx-auto grid", cols > 6 ? "gap-0.5" : "gap-1", compact ? "max-w-48" : cols > 6 ? "max-w-sm" : "max-w-xs")}
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
         role="img"
         aria-label={view.cells.map((row) => row.map((c) => c.text || "·").join(" ")).join(" / ")}
@@ -302,9 +302,10 @@ function GridPanel({ view, compact }: { view: GridView; compact?: boolean }) {
               key={`${r},${ci}`}
               className={cn(
                 "grid aspect-square place-items-center rounded-md border font-mono font-semibold transition-colors duration-150 motion-reduce:transition-none",
-                compact ? "text-xs" : "text-lg",
+                compact ? "text-xs" : cols > 6 ? "text-base" : "text-lg",
                 toneClass[c.tone],
                 view.checker && c.tone === "idle" && (r + ci) % 2 === 1 && "bg-muted/60",
+                view.boxes && c.tone === "idle" && (Math.floor(r / view.boxes) + Math.floor(ci / view.boxes)) % 2 === 1 && "bg-muted",
               )}
             >
               {c.text}

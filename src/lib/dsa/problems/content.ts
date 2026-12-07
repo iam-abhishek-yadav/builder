@@ -3,6 +3,8 @@ import { backtrackingProblems } from "./backtracking";
 import { dpProblems } from "./dp";
 import { graphProblems } from "./graphs";
 import { gridGraphProblems } from "./grid-graphs";
+import { heapProblems } from "./heaps";
+import { treeProblems } from "./trees";
 import { twoPointerProblems } from "./two-pointers";
 
 export type ProblemInfo = AlgorithmInfo & {
@@ -14,7 +16,7 @@ export type ProblemInfo = AlgorithmInfo & {
 };
 
 export type ProblemCategory = {
-  slug: "two-pointers" | "backtracking" | "dynamic-programming" | "grid-graphs" | "graphs";
+  slug: "two-pointers" | "backtracking" | "dynamic-programming" | "grid-graphs" | "graphs" | "trees" | "heaps";
   name: string;
   /** Eyebrow on problem pages. */
   short: string;
@@ -246,6 +248,23 @@ export const problemCategories: ProblemCategory[] = [
           "Path search on grids where cells can't be reused: word search, unique paths with obstacles.",
           "DFS with an explicit visited set that's reset on the way back.",
           "Searching many words at once: put them in a trie (Word Search II).",
+        ],
+      },
+      {
+        slug: "sudoku-solver",
+        name: name(backtrackingProblems, "sudoku-solver"),
+        summary: "Fill a Sudoku by writing a digit that fits, moving on, and erasing it again when the puzzle gets stuck further down.",
+        complexity: { best: "O(cells)", average: "O(9ᵉ)", worst: "O(9ᵉ)", space: "O(e)" },
+        practice: lc(37, "sudoku-solver"),
+        howItWorks: [
+          "Go through the empty cells in order. In each one, write the smallest digit that isn't already in its row, column or 3×3 box, and move on to the next cell. When a cell has no digit left that fits, one of the earlier guesses was wrong: erase this cell, go back to the previous one and try its next digit. That's backtracking.",
+          "Checking the rules before writing (instead of filling the whole grid and checking at the end) cuts off a wrong guess as soon as it causes a clash. Even so, a bad early guess can take thousands of digits to undo: e is the number of empty cells, and the worst case tries every digit in every one.",
+          "Race it against 'most constrained cell first'. Instead of going in order, it always fills the cell with the fewest candidates. Cells with only one option get filled at once, and a cell with none is spotted straight away. On the LeetCode example it writes 51 digits where the plain version writes 4,208.",
+        ],
+        whenToUse: [
+          "Constraint puzzles where every choice must satisfy rules: Sudoku, N-Queens, crosswords, graph colouring, scheduling.",
+          "Pick the most constrained variable first: it's the cheapest big speed-up in any backtracking search.",
+          "Valid Sudoku (LeetCode 36) is just the clash check, run on every filled cell.",
         ],
       },
     ],
@@ -506,6 +525,214 @@ export const problemCategories: ProblemCategory[] = [
           "Graph Valid Tree: n − 1 edges and no edge joining two nodes that are already connected.",
           "Accounts Merge, Redundant Connection, Number of Provinces, Kruskal's minimum spanning tree.",
           "When edges arrive one at a time and you keep asking 'are these two connected?'.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "trees",
+    name: "Trees, BSTs & tries",
+    short: "Trees",
+    technique: "Tree Algorithms",
+    intro: "Binary trees drawn as trees. Walk them level by level, use the BST order to skip whole subtrees, and store words letter by letter in a trie.",
+    problems: [
+      {
+        slug: "binary-tree-level-order-traversal",
+        technique: "BFS",
+        name: name(treeProblems, "binary-tree-level-order-traversal"),
+        summary: "List a binary tree's values level by level, using a queue that always holds exactly one level at a time.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n·h)",
+        practice: lc(102, "binary-tree-level-order-traversal"),
+        howItWorks: [
+          "Put the root in a queue. At the start of each round, the queue holds exactly the nodes of one level, so note its size, take that many nodes off the front, and push their children onto the back. Those children are the next level.",
+          "A queue hands nodes back in the order they arrived, which is what makes the tree come out level by level. Every node goes in and out of the queue once, so the whole thing is O(n).",
+          "Race it against collecting each level with a fresh walk from the root. Level d needs a walk through every level above it, so on a long chain the upper nodes are visited again and again: O(n·h).",
+        ],
+        whenToUse: [
+          "Anything 'per level': Binary Tree Right Side View (the last node of each level), Zigzag Level Order, Average of Levels.",
+          "Minimum Depth of a Binary Tree: the first leaf BFS reaches is the shallowest one.",
+          "The same queue trick is BFS on any graph, as in the pathfinding visualizer.",
+        ],
+      },
+      {
+        slug: "validate-binary-search-tree",
+        technique: "DFS with bounds",
+        name: name(treeProblems, "validate-binary-search-tree"),
+        summary: "Check that a binary tree is a valid BST by passing each node the range its value must fall in.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        brute: "O(n²)",
+        practice: lc(98, "validate-binary-search-tree"),
+        howItWorks: [
+          "In a BST every value in a node's left subtree is smaller than it, and every value in its right subtree is bigger. Checking each node against its own children isn't enough: try '[5, 4, 6, null, null, 3, 7]', where 3 is bigger than nothing it touches but sits on the right of 5.",
+          "Instead, pass each node a range. The root can be anything. Going left, the upper bound becomes the parent's value; going right, the lower bound does. Each node is checked once, against bounds that sum up everything above it.",
+          "The brute force compares every node with every node below it. Race the two on the full tree of 15: deep nodes get compared again with each of their ancestors.",
+        ],
+        whenToUse: [
+          "Any BST question: the range trick also finds the bad nodes in Recover Binary Search Tree.",
+          "An in-order walk of a BST is sorted, which gives a second way to validate: check that each value beats the one before it.",
+          "Passing constraints down a recursion, rather than results up, is a pattern worth remembering.",
+        ],
+      },
+      {
+        slug: "lowest-common-ancestor-of-a-binary-search-tree",
+        technique: "BST Search",
+        name: name(treeProblems, "lowest-common-ancestor-of-a-binary-search-tree"),
+        summary: "Find the deepest node that has both p and q below it, by following the BST order down from the root.",
+        complexity: { best: "O(1)", average: "O(log n)", worst: "O(h)", space: "O(1)" },
+        brute: "O(n)",
+        practice: lc(235, "lowest-common-ancestor-of-a-binary-search-tree"),
+        howItWorks: [
+          "Start at the root. If p and q are both smaller, both are in the left subtree, so the answer is too: go left. If both are bigger, go right. Otherwise they're on different sides (or one of them is this node), so this is where their paths split: it's the answer.",
+          "That's a single walk down one path: O(h), the height of the tree, with no recursion and no extra memory.",
+          "Without the BST order (LeetCode 236, any binary tree), you have to search both subtrees of every node: the node where p turns up on one side and q on the other is the answer. Race the two to see how much the order saves.",
+        ],
+        whenToUse: [
+          "Any BST question where the values tell you which way to go: search, insert, floor and ceiling, range queries.",
+          "For a general binary tree, use the recursive version shown as the rival (LeetCode 236).",
+          "With many LCA queries on a big tree, binary lifting answers each in O(log n).",
+        ],
+      },
+      {
+        slug: "kth-smallest-element-in-a-bst",
+        technique: "In-order Traversal",
+        name: name(treeProblems, "kth-smallest-element-in-a-bst"),
+        summary: "Walk a BST in order with a stack, which visits values from smallest up, and stop at the kth one.",
+        complexity: { best: "O(h + k)", average: "O(h + k)", worst: "O(n)", space: "O(h)" },
+        brute: "O(n)",
+        practice: lc(230, "kth-smallest-element-in-a-bst"),
+        howItWorks: [
+          "An in-order walk (left subtree, node, right subtree) of a BST visits the values in sorted order. Done with an explicit stack: dive left pushing every node, pop one (that's the next smallest), then do the same from its right child.",
+          "Count the pops and stop at k. Only the nodes on the way down to the kth smallest are ever touched: about h + k of them.",
+          "The simple version collects all n values into a list first and then indexes it. Race them with a small k to see the difference; with k near n they do the same work.",
+        ],
+        whenToUse: [
+          "Anything 'in sorted order' on a BST: kth smallest, BST Iterator, Two Sum IV, converting a BST to a sorted list.",
+          "The iterative in-order walk is worth knowing by heart: it's also how you pause and resume a traversal.",
+          "If the tree changes often and k queries are frequent, store subtree sizes in each node to answer in O(h).",
+        ],
+      },
+      {
+        slug: "delete-node-in-a-bst",
+        technique: "BST Operations",
+        name: name(treeProblems, "delete-node-in-a-bst"),
+        summary: "Delete a key from a BST in three cases: a leaf, a node with one child, or a node with two, replaced by its successor.",
+        complexity: { best: "O(1)", average: "O(log n)", worst: "O(h)", space: "O(1)" },
+        brute: "O(n log n)",
+        practice: lc(450, "delete-node-in-a-bst"),
+        howItWorks: [
+          "First find the node, going left or right by comparing with the key, the same walk as insert and search. Then there are three cases.",
+          "A leaf just gets cut off. A node with one child is replaced by that child: the whole subtree was already on the correct side of the parent, so the order still holds.",
+          "A node with two children can't simply disappear. Replace its value with its successor, the smallest value in its right subtree (one step right, then all the way left). That value is bigger than everything on the left and smaller than everything else on the right, so the order holds. Then delete the successor's old node, which has no left child, so it's one of the easy cases.",
+        ],
+        whenToUse: [
+          "Implementing any ordered set or map, and the 'BST operations' interview questions: insert, search, delete.",
+          "Using the predecessor (the largest value on the left) works just as well as the successor.",
+          "Real libraries use self-balancing trees (red-black, AVL) so h stays O(log n); the delete cases are the same with rebalancing added.",
+        ],
+      },
+      {
+        slug: "implement-trie-prefix-tree",
+        technique: "Trie",
+        name: name(treeProblems, "implement-trie-prefix-tree"),
+        summary: "Store words letter by letter in a tree, so that looking up a word or prefix costs only its own length.",
+        complexity: { best: "O(L)", average: "O(L)", worst: "O(L)", space: "O(total letters)" },
+        brute: "O(n·L) per query",
+        practice: lc(208, "implement-trie-prefix-tree"),
+        howItWorks: [
+          "A trie is a tree where each edge is a letter. A word is a path from the root, and words that share a beginning share the same nodes: 'car', 'card' and 'care' all walk through c → a → r. A flag on a node marks where a whole word ends.",
+          "Search follows the letters from the root. If a letter is missing, nothing starts with that prefix. If the path exists, startsWith is true, and search is true only if the last node has the end flag ('app' is a prefix of 'apple' but not a word until it's inserted).",
+          "Race it against a plain list of words. The list is cheaper to build, and with a single query it wins. Every query has to walk the list, though, while a trie query costs only the query's own length, so the trie pulls ahead as queries pile up.",
+        ],
+        whenToUse: [
+          "Autocomplete, spell checking, and anything that asks 'which words start with…'.",
+          "Word Search II: put all the words in a trie and search the board once, instead of once per word.",
+          "Design Add and Search Words: the same trie, where '.' tries every child.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "heaps",
+    name: "Heaps & priority queues",
+    short: "Heaps",
+    technique: "Heap",
+    intro: "A heap keeps the smallest (or largest) item on top for O(log n) a push or pop. Watch values sift up and down, and race heaps against sorting and scanning.",
+    problems: [
+      {
+        slug: "kth-largest-element-in-an-array",
+        technique: "Min-heap of size k",
+        name: name(heapProblems, "kth-largest-element-in-an-array"),
+        summary: "Find the kth largest number by keeping only the k largest seen so far in a min-heap.",
+        complexity: { best: "O(n)", average: "O(n log k)", worst: "O(n log k)", space: "O(k)" },
+        brute: "O(n log n)",
+        practice: lc(215, "kth-largest-element-in-an-array"),
+        howItWorks: [
+          "Keep a min-heap of at most k numbers: the k largest seen so far. Its top is the smallest of them, the one any newcomer has to beat. A bigger number replaces the top and sifts down to its place; anything else is skipped with one comparison.",
+          "After the last number, the top of the heap is the kth largest. Each number costs at most O(log k), and the heap never grows past k.",
+          "The obvious answer is to sort everything and index from the end, O(n log n). Race them on 16 numbers with k = 3. Quickselect, the partition step of quick sort, is O(n) on average and also worth knowing.",
+        ],
+        whenToUse: [
+          "'Top k', 'k largest', 'k closest': K Closest Points to Origin, Kth Largest Element in a Stream.",
+          "Streams, where the data doesn't fit in memory or never ends: the heap only needs k slots.",
+          "Use a max-heap of size k for the k smallest.",
+        ],
+      },
+      {
+        slug: "top-k-frequent-elements",
+        technique: "Heap or Bucket Sort",
+        name: name(heapProblems, "top-k-frequent-elements"),
+        summary: "Find the k values that appear most often: count them, then keep the k most frequent in a small min-heap.",
+        complexity: { best: "O(n)", average: "O(n log k)", worst: "O(n log k)", space: "O(n)" },
+        brute: "O(n log n)",
+        practice: lc(347, "top-k-frequent-elements"),
+        howItWorks: [
+          "Count every value in one pass with a hash map. Now it's the previous problem on (value, count) pairs: push each into a min-heap ordered by count, and pop whenever it holds more than k. What's left is the k most frequent.",
+          "Sorting all the counts also works, at O(u log u) for u different values. Bucket sort is O(n): a value can appear at most n times, so drop each value in bucket[count] and read the buckets from the top down until you have k.",
+          "Race all three. The heap and buckets beat sorting; the buckets do best when there are many values, while the heap needs only O(k) extra space.",
+        ],
+        whenToUse: [
+          "Top K Frequent Words, Sort Characters by Frequency, Task Scheduler (always run the most frequent task next).",
+          "Any 'most common' question on a stream: keep the counts and a size-k heap.",
+          "Bucket sort whenever the keys are small integers with a known maximum.",
+        ],
+      },
+      {
+        slug: "merge-k-sorted-lists",
+        technique: "Min-heap",
+        name: name(heapProblems, "merge-k-sorted-lists"),
+        summary: "Merge k sorted lists into one by repeatedly taking the smallest head, with the heads kept in a min-heap.",
+        complexity: { best: "O(N log k)", average: "O(N log k)", worst: "O(N log k)", space: "O(k)" },
+        brute: "O(N·k)",
+        practice: lc(23, "merge-k-sorted-lists"),
+        howItWorks: [
+          "The next value of the merged list is always the smallest of the k heads. Keep the heads in a min-heap: take the top, append it, and put the next node of the same list in its place. One heap slot per list, so each value costs O(log k).",
+          "Scanning all k heads every time also works, at O(k) per value instead of O(log k). For three lists that's no worse, and the race shows it: on the LeetCode example, scanning does less work. The heap pays off as k grows, and when lists come in separate ranges the next head often stays on top with almost no work.",
+          "Merging the lists in pairs, like merge sort, is the other O(N log k) solution and needs no heap at all.",
+        ],
+        whenToUse: [
+          "Merging sorted files or streams (external sorting), combining sorted results from many servers.",
+          "Smallest Range Covering Elements from K Lists and Kth Smallest Element in a Sorted Matrix use the same heap of heads.",
+          "Find K Pairs with Smallest Sums: a heap of candidate pairs, expanded one step at a time.",
+        ],
+      },
+      {
+        slug: "find-median-from-data-stream",
+        technique: "Two Heaps",
+        name: name(heapProblems, "find-median-from-data-stream"),
+        summary: "Keep the running median of a stream with two heaps: a max-heap of the smaller half and a min-heap of the larger half.",
+        complexity: { best: "O(log n)", average: "O(log n)", worst: "O(log n)", space: "O(n)" },
+        brute: "O(n) per number",
+        practice: lc(295, "find-median-from-data-stream"),
+        howItWorks: [
+          "Split the numbers into two halves. The smaller half goes in a max-heap, so its biggest value is on top; the larger half goes in a min-heap, so its smallest is on top. The median sits right between those two tops.",
+          "Each new number goes into whichever half it belongs to, compared with the top of the low heap. If one heap gets two bigger than the other, move its top across. Then the median is the top of the bigger heap, or the average of both tops when they're the same size. Every number costs O(log n).",
+          "A sorted list finds the place with binary search, but has to shift everything after it to make room: O(n) per number. Race them on the falling stream, where every number lands at the front. On a rising stream nothing needs shifting, and the list wins.",
+        ],
+        whenToUse: [
+          "Running medians and percentiles: Sliding Window Median, IPO, scheduling with two priorities.",
+          "Any time you need the middle of a changing set without sorting it again.",
+          "Two heaps generalise to any percentile: keep the sizes in that ratio instead of 50/50.",
         ],
       },
     ],

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
+import { mazeAlgorithms } from "@/lib/dsa/maze/content";
 import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
@@ -61,6 +62,16 @@ export default function DsaHubPage() {
           Draw walls and mud, drag the start and goal, generate a maze, then race two algorithms on the same grid.
         </p>
         <AlgorithmCards basePath="/learn/dsa/pathfinding" algorithms={pathfindingAlgorithms} />
+      </section>
+
+      <section aria-labelledby="maze-generation" className="pt-12">
+        <h2 id="maze-generation" className="text-xl font-semibold tracking-tight">
+          Maze generation
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Watch DFS, Prim&apos;s and Kruskal&apos;s build mazes, compare their textures on the same seed, then solve the result in the pathfinder.
+        </p>
+        <AlgorithmCards basePath="/learn/dsa/maze-generation" algorithms={mazeAlgorithms} />
       </section>
 
       {problemCategories.map((c) => (
