@@ -117,6 +117,7 @@ LLD, often run as a machine coding round, tests whether you can turn requirement
 Work through these until you can drive the discussion yourself. Each one teaches a different set of trade-offs.
 
 - URL shortener :: ID generation, redirects at scale, analytics
+  - learn: design-a-url-shortener
 - Rate limiter :: Algorithms, distributed counters, where to enforce it
 - News feed :: Fan-out on write versus fan-out on read, ranking, celebrities
 - Chat application :: WebSockets, presence, message ordering, delivery receipts, group chats
