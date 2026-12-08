@@ -41,7 +41,7 @@ export const mazeAlgorithms: MazeInfo[] = [
     ],
     whenToUse: [
       "A maze that's quick to generate and has lots of branching, for games where you want many choices.",
-      "Seeing how Prim's minimum spanning tree algorithm grows a tree from one node.",
+      "Seeing how Prim's minimum spanning tree algorithm grows a tree from one node. The weighted-graph version, which returns the total weight and races Kruskal's, is on the Prim's page.",
       "For long winding corridors use the backtracker instead.",
     ],
   },
@@ -60,7 +60,7 @@ export const mazeAlgorithms: MazeInfo[] = [
     whenToUse: [
       "A maze with no visible bias and an even texture everywhere.",
       "Learning union-find: Kruskal's maze is the most visual use of it there is.",
-      "The same algorithm finds the cheapest way to connect cities, networks or circuit points.",
+      "The weighted-graph version, which returns the total weight and races Prim's, is on the Kruskal's page.",
     ],
   },
   {

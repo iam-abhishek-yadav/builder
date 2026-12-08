@@ -37,6 +37,7 @@ const V = {
   networkDelay: ["/learn/dsa/graphs/network-delay-time", "Network Delay Time"],
   wordLadder: ["/learn/dsa/graphs/word-ladder", "Word Ladder"],
   components: ["/learn/dsa/graphs/number-of-connected-components", "Union-Find"],
+  prims: ["/learn/dsa/graphs/prims", "Prim's Algorithm"],
   sudoku: ["/learn/dsa/backtracking/sudoku-solver", "Sudoku Solver"],
   levelOrder: ["/learn/dsa/trees/binary-tree-level-order-traversal", "Level Order Traversal"],
   validateBst: ["/learn/dsa/trees/validate-binary-search-tree", "Validate BST"],
@@ -152,6 +153,9 @@ const bySlug: Record<string, [Key, boolean]> = {
   "accounts-merge": ["components", false],
   "redundant-connection": ["components", false],
   "number-of-provinces": ["components", false],
+  "min-cost-to-connect-all-points": ["prims", false],
+  "connecting-cities-with-minimum-cost": ["prims", false],
+  "optimize-water-distribution-in-a-village": ["prims", false],
   // Arrays & hashing
   "two-sum": ["twoSumHash", true],
   "subarray-sum-equals-k": ["twoSumHash", false],

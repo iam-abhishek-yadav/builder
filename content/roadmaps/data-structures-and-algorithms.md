@@ -183,6 +183,8 @@ Graphs scare people, but most interview graph problems are BFS, DFS or topologic
   - [A* visualizer](/learn/dsa/pathfinding/a-star)
   - [Bidirectional BFS](/learn/dsa/pathfinding/bidirectional-bfs)
 - (optional) Minimum spanning trees :: Prim's and Kruskal's
+  - [Prim's algorithm on a weighted graph](/learn/dsa/graphs/prims)
+  - [Kruskal's algorithm on a weighted graph](/learn/dsa/graphs/kruskals)
   - [Prim's algorithm building a maze](/learn/dsa/maze-generation/prims)
   - [Kruskal's algorithm building a maze](/learn/dsa/maze-generation/kruskals)
 - (optional) Bellman-Ford and Floyd-Warshall :: Negative weights and all-pairs shortest paths

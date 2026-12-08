@@ -607,7 +607,7 @@ export const problemCategories: ProblemCategory[] = [
     name: "Graphs: topological sort, shortest paths & union-find",
     short: "Graphs",
     technique: "Graph Algorithms",
-    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, climb a word ladder with BFS and merge components with union-find.",
+    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, grow a minimum spanning tree with Prim's or Kruskal's, climb a word ladder with BFS and merge components with union-find.",
     problems: [
       {
         slug: "course-schedule",
@@ -648,6 +648,41 @@ export const problemCategories: ProblemCategory[] = [
         ],
       },
       {
+        slug: "prims",
+        technique: "Minimum Spanning Tree",
+        name: name(graphProblems, "prims"),
+        summary: "Connect every node of a weighted graph with no cycle and the smallest total edge weight, by growing one tree and always adding its cheapest outgoing edge.",
+        complexity: { best: "O(V log V)", average: "O((V + E) log V)", worst: "O((V + E) log V)", space: "O(V + E)" },
+        practice: { label: "GeeksforGeeks", href: "https://www.geeksforgeeks.org/problems/minimum-spanning-tree/1" },
+        howItWorks: [
+          "Start with node 0 in the tree and a total of 0. A priority queue holds edges that leave the tree, as (weight, node). Each step takes the cheapest one. If that node is already in the tree, a cheaper edge reached it earlier and this entry is thrown away. Otherwise the edge joins the tree and its weight is added to the total.",
+          "The queue can hold the same node more than once, which is the lazy version of Prim's: you don't bother updating an old entry, you skip it when it comes out. A binary heap makes each pop logarithmic. Sorting the list, which is what the steps here do, finds the same minimum and is easier to follow.",
+          "Race it against Kruskal's on the same graph. Kruskal's sorts every edge once and adds the next cheapest unless its two ends are already connected, which union-find answers. Prim's grows one piece outward; Kruskal's merges many pieces. Both totals match. On a grid with random weights, the same two algorithms carve mazes.",
+        ],
+        whenToUse: [
+          "Connecting everything as cheaply as possible: cable, roads, circuits, clustering.",
+          "Min Cost to Connect All Points and Connecting Cities With Minimum Cost are this problem on a complete graph of points.",
+          "When the edges arrive already sorted, or you want to see union-find do the work, use Kruskal's, on the next page. The maze generators show both algorithms carving a grid.",
+        ],
+      },
+      {
+        slug: "kruskals",
+        technique: "Minimum Spanning Tree",
+        name: name(graphProblems, "kruskals"),
+        summary: "Connect every node of a weighted graph with no cycle and the smallest total edge weight, by sorting the edges and adding each one that joins two separate pieces.",
+        complexity: { best: "O(V log V)", average: "O(E log E)", worst: "O(E log E)", space: "O(V)" },
+        howItWorks: [
+          "Sort every edge by weight. Each node starts as its own component. Walk the edges cheapest first. If the two ends are already in the same component, the edge would close a cycle, so leave it out. Otherwise add its weight to the total and merge the two components.",
+          "Union-find answers 'same component?'. Here each node points at a parent and find walks up to the root. Path compression and union by size, on the Number of Connected Components page, make that walk shorter. They don't change which edges get picked.",
+          "Race it against Prim's on the same graph. Prim's grows one tree outward from node 0 and may queue a node twice. Kruskal's looks at each edge once, so a cheap edge can join two pieces that neither touch the start yet. On the five-node example, 3-4 is added before those nodes have a path to 0. Both totals match.",
+        ],
+        whenToUse: [
+          "Connecting everything as cheaply as possible: cable, roads, circuits, clustering. The same problems as Prim's, when you already have an edge list to sort.",
+          "Min Cost to Connect All Points and Connecting Cities With Minimum Cost. Build the edges, sort them, and run this.",
+          "Any time the hard part is 'are these two already connected?'. The maze generator is this algorithm with the edge order shuffled.",
+        ],
+      },
+      {
         slug: "word-ladder",
         technique: "BFS",
         name: name(graphProblems, "word-ladder"),
@@ -682,7 +717,7 @@ export const problemCategories: ProblemCategory[] = [
         ],
         whenToUse: [
           "Graph Valid Tree: n − 1 edges and no edge joining two nodes that are already connected.",
-          "Accounts Merge, Redundant Connection, Number of Provinces, Kruskal's minimum spanning tree.",
+          "Accounts Merge, Redundant Connection, Number of Provinces. Kruskal's minimum spanning tree is this same union-find after the edges are sorted by weight.",
           "When edges arrive one at a time and you keep asking 'are these two connected?'.",
         ],
       },

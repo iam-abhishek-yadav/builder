@@ -1,7 +1,8 @@
 /**
  * Node-and-edge graph problems: Course Schedule (topological sort), Network Delay Time
- * (Dijkstra vs Bellman-Ford), Word Ladder (BFS vs bidirectional BFS) and Number of Connected
- * Components (union-find). Client-safe.
+ * (Dijkstra vs Bellman-Ford), Prim's and Kruskal's minimum spanning trees,
+ * Word Ladder (BFS vs bidirectional BFS) and Number of Connected Components (union-find).
+ * Client-safe.
  */
 
 import { defineProblem, fmtList, Recorder, splitTwo, type AnyProblem, type GraphView, type Tone, type Var } from "./types";
@@ -799,6 +800,273 @@ const connectedComponents = defineProblem<GraphInput>({
   ],
 });
 
+/* ---------- Prim's minimum spanning tree ---------- */
+
+type MstInput = { n: number; edges: [number, number, number][] };
+
+function mstAdj(input: MstInput): [number, number, number][][] {
+  const adj: [number, number, number][][] = Array.from({ length: input.n }, () => []);
+  input.edges.forEach(([u, v, w], k) => {
+    adj[u].push([v, w, k]);
+    adj[v].push([u, w, k]);
+  });
+  return adj;
+}
+
+function mstView(
+  input: MstInput,
+  tone: (i: number) => Tone,
+  edgeTone: (k: number) => Tone,
+  vars: Var[],
+  list?: GraphView["list"],
+  results?: GraphView["results"],
+): GraphView {
+  return {
+    kind: "graph",
+    nodes: Array.from({ length: input.n }, (_, i) => ({ label: String(i), tone: tone(i) })),
+    edges: input.edges.map(([a, b, w], k) => ({ from: a, to: b, label: String(w), tone: edgeTone(k) })),
+    vars,
+    list,
+    results,
+  };
+}
+
+const edgeLabel = (input: MstInput, k: number) => {
+  const [a, b, w] = input.edges[k];
+  return `${a}-${b} (${w})`;
+};
+
+/** Nodes 0..n-1, every node reachable from 0. */
+function connectedFromZero(n: number, edges: [number, number, number][]) {
+  const adj: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    adj[a].push(b);
+    adj[b].push(a);
+  }
+  const seen = new Set([0]);
+  const stack = [0];
+  while (stack.length) {
+    const u = stack.pop()!;
+    for (const v of adj[u]) {
+      if (seen.has(v)) continue;
+      seen.add(v);
+      stack.push(v);
+    }
+  }
+  return seen.size === n;
+}
+
+function parseMst(text: string): MstInput | string {
+  const parts = splitTwo(text, "n ; undirected edges, e.g. 3 ; 0-1:5, 0-2:1, 1-2:3");
+  if (typeof parts === "string") return parts;
+  const n = Number(parts[0]);
+  if (!Number.isInteger(n) || n < 2 || n > 8) return "n must be a whole number from 2 to 8.";
+  const raw = parseEdgeList(parts[1], "-", true, n - 1);
+  if (typeof raw === "string") return raw;
+  const weightOf = new Map<string, number>();
+  const edges: [number, number, number][] = [];
+  for (const [a, b, w] of raw) {
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    const prev = weightOf.get(key);
+    if (prev !== undefined && prev !== w) return `Edge ${key} is listed with two different weights.`;
+    if (prev !== undefined) continue;
+    weightOf.set(key, w);
+    edges.push([Math.min(a, b), Math.max(a, b), w]);
+  }
+  if (edges.length < n - 1) return `A connected graph on ${n} nodes needs at least ${n - 1} edges.`;
+  if (!connectedFromZero(n, edges)) return "These nodes aren't all connected, so there is no spanning tree.";
+  return { n, edges };
+}
+
+const fmtMst = ({ n, edges }: MstInput) => `${n} ; ${edges.map(([a, b, w]) => `${a}-${b}:${w}`).join(", ")}`;
+
+const mstPresets: { label: string; input: MstInput }[] = [
+  { label: "Three nodes, total 4", input: { n: 3, edges: [[0, 1, 5], [0, 2, 1], [1, 2, 3]] } },
+  { label: "One edge, total 5", input: { n: 2, edges: [[0, 1, 5]] } },
+  {
+    label: "Five nodes, two ways to grow",
+    input: {
+      n: 5,
+      edges: [
+        [0, 1, 6],
+        [0, 2, 1],
+        [1, 2, 2],
+        [1, 3, 4],
+        [2, 3, 5],
+        [2, 4, 7],
+        [3, 4, 3],
+      ],
+    },
+  },
+];
+
+const primCode = [
+  "procedure primMST(adj)",
+  "  visited[all] ← false",
+  "  pq ← [(0, 0)]; mstWeight ← 0   // (weight, node); the start is free",
+  "  while pq is not empty",
+  "    (weight, node) ← pq.popMin()",
+  "    if visited[node]: continue   // a cheaper edge already took it",
+  "    visited[node] ← true",
+  "    mstWeight ← mstWeight + weight",
+  "    for each edge from node to neighbour of weight w",
+  "      if neighbour is not visited: pq.push((w, neighbour))",
+  "  return mstWeight",
+];
+
+const kruskalCode = [
+  "procedure kruskalMST(n, edges)",
+  "  sort edges by weight",
+  "  parent[i] ← i; mstWeight ← 0",
+  "  for each edge (u, v) of weight w, cheapest first",
+  "    if find(u) == find(v): continue  // already connected",
+  "    parent[find(u)] ← find(v)",
+  "    mstWeight ← mstWeight + w",
+  "  return mstWeight",
+];
+
+const mstLegend = [
+  { label: "In the tree", className: "border border-emerald-500 bg-emerald-500/20" },
+  { label: "Waiting in the queue (Prim's)", className: "border border-sky-500 bg-sky-500/20" },
+  { label: "Taken this step", className: "border border-brand bg-brand/15" },
+  { label: "Skipped: already in, or a cycle", className: "border border-amber-500 bg-amber-400/25" },
+];
+
+function primRun(input: MstInput) {
+  const { n } = input;
+  const rec = new Recorder();
+  const adj = mstAdj(input);
+  const visited = Array(n).fill(false);
+  const pq: [number, number, number][] = [[0, 0, -1]];
+  let mstWeight = 0;
+  const inTree: number[] = [];
+  const queueItems = () => [...pq].sort((a, b) => a[0] - b[0]).map(([w, node]) => `${w}:${node}`);
+  const view = (cur: number | null, hot: number | null, hotTone: Tone, skipped = false) =>
+    mstView(
+      input,
+      (i) => (i === cur ? (skipped ? "compare" : "active") : visited[i] ? "good" : pq.some(([, node]) => node === i) ? "write" : "idle"),
+      (k) => (k === hot ? hotTone : inTree.includes(k) ? "good" : "idle"),
+      [
+        { label: "total", value: String(mstWeight), tone: inTree.length === n - 1 ? "good" : undefined },
+        { label: "in tree", value: `${visited.filter(Boolean).length} / ${n}` },
+      ],
+      { label: "Priority queue (weight, node)", items: queueItems() },
+      inTree.length ? { label: "MST edges", items: inTree.map((k) => edgeLabel(input, k)) } : undefined,
+    );
+
+  rec.push(2, "Start at node 0. The queue holds 0:0, because reaching the start costs nothing, and the total is 0.", view(null, null, "idle"));
+  while (pq.length) {
+    pq.sort((a, b) => a[0] - b[0]);
+    const [weight, node, parent] = pq.shift()!;
+    if (visited[node]) {
+      rec.push(5, `Node ${node} comes out again at weight ${weight}, but it's already in the tree. A cheaper edge reached it first, so this entry is thrown away.`, view(node, null, "idle", true));
+      continue;
+    }
+    visited[node] = true;
+    mstWeight += weight;
+    const via = parent === -1 ? -1 : adj[parent].find(([to]) => to === node)?.[2] ?? -1;
+    if (via !== -1) inTree.push(via);
+    rec.push(
+      7,
+      parent === -1
+        ? "Take node 0 into the tree. Nothing leads into the start, so the total stays 0."
+        : `Take node ${node} along ${parent}-${node} of weight ${weight}. The total is now ${mstWeight}.`,
+      view(node, via === -1 ? null : via, "active"),
+    );
+    for (const [neighbor, w, k] of adj[node]) {
+      rec.ops++;
+      if (!visited[neighbor]) {
+        pq.push([w, neighbor, node]);
+        rec.push(9, `Node ${neighbor} is still outside the tree. ${node}-${neighbor} of weight ${w} joins the queue.`, view(node, k, "active"));
+      } else {
+        rec.push(9, `Node ${neighbor} is already in the tree, so ${node}-${neighbor} of weight ${w} would close a cycle. Leave it out.`, view(node, k, "compare"));
+      }
+    }
+  }
+  rec.push(10, `All ${n} nodes are connected, with no cycle. The total weight is ${mstWeight}.`, view(null, null, "idle"));
+  return { steps: rec.steps };
+}
+
+function kruskalRun(input: MstInput) {
+  const { n, edges } = input;
+  const rec = new Recorder();
+  const order = edges.map((_, i) => i).sort((i, j) => edges[i][2] - edges[j][2] || i - j);
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (x: number) => {
+    let r = x;
+    while (parent[r] !== r) r = parent[r];
+    return r;
+  };
+  let mstWeight = 0;
+  const inTree: number[] = [];
+  const groups = () => {
+    const byRoot = new Map<number, number[]>();
+    for (let i = 0; i < n; i++) {
+      const r = find(i);
+      byRoot.set(r, [...(byRoot.get(r) ?? []), i]);
+    }
+    return [...byRoot.values()];
+  };
+  const view = (hot: number | null, hotTone: Tone, ends: number[]) => {
+    const parts = groups();
+    const size = new Map(parts.map((g) => [find(g[0]), g.length]));
+    return mstView(
+      input,
+      (i) => (ends.includes(i) ? (hotTone === "compare" ? "compare" : "active") : (size.get(find(i)) ?? 1) > 1 ? "good" : "idle"),
+      (k) => (k === hot ? hotTone : inTree.includes(k) ? "good" : "idle"),
+      [{ label: "total", value: String(mstWeight), tone: inTree.length === n - 1 ? "good" : undefined }],
+      { label: "Components", items: parts.map((g) => `{${g.join(", ")}}`) },
+      inTree.length ? { label: "MST edges", items: inTree.map((k) => edgeLabel(input, k)) } : undefined,
+    );
+  };
+
+  rec.push(1, `Sort the edges cheapest first: ${order.map((k) => edgeLabel(input, k)).join(", ")}. Each node starts as its own component.`, view(null, "idle", []));
+  for (const k of order) {
+    rec.ops++;
+    const [u, v, w] = edges[k];
+    const ru = find(u);
+    const rv = find(v);
+    if (ru === rv) {
+      rec.push(4, `${u} and ${v} are already in the same component, so ${u}-${v} of weight ${w} would close a cycle. Leave it out. The total stays ${mstWeight}.`, view(k, "compare", [u, v]));
+      continue;
+    }
+    parent[ru] = rv;
+    mstWeight += w;
+    inTree.push(k);
+    rec.push(6, `${u}-${v} of weight ${w} joins two separate pieces. The total is now ${mstWeight}.`, view(k, "active", [u, v]));
+  }
+  rec.push(7, `One component covers every node, and nothing was added that could have been skipped for something cheaper. The total weight is ${mstWeight}.`, view(null, "idle", []));
+  return { steps: rec.steps };
+}
+
+const mstShared = {
+  opsLabel: ["edge check", "edge checks"] as [string, string],
+  raceHint: "Each tick is one edge check for both. Prim's can queue the same node twice; Kruskal's looks at each edge once, after sorting.",
+  presets: mstPresets,
+  inputHint: "n ; undirected edges, e.g. 3 ; 0-1:5, 0-2:1, 1-2:3",
+  parse: parseMst,
+  format: fmtMst,
+  legend: mstLegend,
+};
+
+const prims = defineProblem<MstInput>({
+  ...mstShared,
+  slug: "prims",
+  name: "Prim's Algorithm",
+  code: primCode,
+  solve: primRun,
+  rivals: [{ id: "kruskals", label: "Kruskal's algorithm", code: kruskalCode, run: kruskalRun }],
+});
+
+const kruskals = defineProblem<MstInput>({
+  ...mstShared,
+  slug: "kruskals",
+  name: "Kruskal's Algorithm",
+  code: kruskalCode,
+  solve: kruskalRun,
+  rivals: [{ id: "prims", label: "Prim's algorithm", code: primCode, run: primRun }],
+});
+
 export const graphProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [courseSchedule, networkDelay, wordLadder, connectedComponents].map((p) => [p.slug, p]),
+  [courseSchedule, networkDelay, wordLadder, connectedComponents, prims, kruskals].map((p) => [p.slug, p]),
 );
