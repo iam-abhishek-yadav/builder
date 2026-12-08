@@ -10,6 +10,8 @@ import { bookmark, comment, project, vote } from "@/db/schema";
 import { githubRepoOf, listProjectRepo } from "@/lib/contribute/launchpad";
 import { syncRepos } from "@/lib/contribute/sync";
 import { contributeTags } from "@/lib/contribute/tags";
+import { isAdmin } from "@/lib/admin";
+import { COMMENTS_PER_HOUR, consumeRate } from "@/lib/rate-limit";
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { tags } from "./tags";
@@ -119,8 +121,32 @@ export async function addComment(
     .limit(1);
   if (!target) return { error: "Project not found", body };
 
+  if (!(await consumeRate(`comment:${user.id}`, COMMENTS_PER_HOUR))) {
+    return { error: `You can post up to ${COMMENTS_PER_HOUR} comments an hour.`, body };
+  }
+
   await db.insert(comment).values({ projectId, userId: user.id, body: parsed.data.body });
   updateTag(tags.comments(projectId));
+  updateTag(tags.projects);
+  return { ok: true };
+}
+
+/** The author or an admin removes a comment. */
+export async function deleteComment(commentId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in first" };
+  if (!z.uuid().safeParse(commentId).success) return { ok: false, error: "Comment not found" };
+
+  const [row] = await db
+    .select({ id: comment.id, userId: comment.userId, projectId: comment.projectId })
+    .from(comment)
+    .where(eq(comment.id, commentId))
+    .limit(1);
+  if (!row) return { ok: false, error: "Comment not found" };
+  if (row.userId !== user.id && !(await isAdmin())) return { ok: false, error: "You can't delete this comment" };
+
+  await db.delete(comment).where(eq(comment.id, commentId));
+  updateTag(tags.comments(row.projectId));
   updateTag(tags.projects);
   return { ok: true };
 }

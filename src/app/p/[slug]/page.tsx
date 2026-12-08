@@ -11,12 +11,14 @@ import { SkeletonText } from "@/components/ui/skeleton-text";
 import { SignedInGate } from "@/components/auth/signed-in-gate";
 import { BookmarkButton } from "@/components/launchpad/bookmark-button";
 import { CommentForm, CommentFormPlaceholder } from "@/components/launchpad/comment-form";
+import { DeleteCommentButton } from "@/components/launchpad/delete-comment-button";
 import { UpvoteButton } from "@/components/launchpad/upvote-button";
 import { ListingToggle } from "@/components/contribute/listing-toggle";
 import { getProjectListing, githubRepoOf } from "@/lib/contribute/launchpad";
 import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
 import { getComments, getProjectBySlug, getViewerState } from "@/lib/launchpad/queries";
+import { isAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/session";
 import { JsonLd } from "@/components/seo/json-ld";
 import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
@@ -131,7 +133,10 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
         <Suspense fallback={<CommentFormPlaceholder />}>
           <ViewerCommentForm projectId={project.id} />
         </Suspense>
-        <Comments projectId={project.id} />
+        {/* The list itself is cached. Delete buttons need the viewer, so they stream in after. */}
+        <Suspense fallback={<Comments projectId={project.id} />}>
+          <Comments projectId={project.id} moderated />
+        </Suspense>
       </section>
     </article>
   );
@@ -173,11 +178,14 @@ async function ViewerCommentForm({ projectId }: { projectId: string }) {
   );
 }
 
-async function Comments({ projectId }: { projectId: string }) {
+async function Comments({ projectId, moderated = false }: { projectId: string; moderated?: boolean }) {
   const comments = await getComments(projectId);
   if (comments.length === 0) {
     return <p className="text-sm text-muted-foreground">No comments yet. Start the conversation.</p>;
   }
+  const user = moderated ? await getCurrentUser() : null;
+  // Admins can remove other people's comments. Skip the Clerk lookup when every comment is the viewer's.
+  const admin = user && comments.some((c) => c.author.id !== user.id) ? await isAdmin() : false;
   return (
     <ul className="space-y-5">
       {comments.map((c) => (
@@ -186,11 +194,14 @@ async function Comments({ projectId }: { projectId: string }) {
             <UserAvatar name={c.author.name} image={c.author.image} />
           </Link>
           <div className="min-w-0 flex-1">
-            <div className="text-sm">
-              <Link href={profilePath(c.author)} className="font-medium hover:text-brand">
-                {c.author.name}
-              </Link>{" "}
-              <span className="text-muted-foreground">{dateFormat.format(c.createdAt)}</span>
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <div>
+                <Link href={profilePath(c.author)} className="font-medium hover:text-brand">
+                  {c.author.name}
+                </Link>{" "}
+                <span className="text-muted-foreground">{dateFormat.format(c.createdAt)}</span>
+              </div>
+              {user && (c.author.id === user.id || admin) ? <DeleteCommentButton commentId={c.id} /> : null}
             </div>
             <p className="mt-0.5 whitespace-pre-line text-sm leading-6">{c.body}</p>
           </div>
