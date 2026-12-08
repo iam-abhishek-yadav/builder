@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { RoadmapBodySkeleton, DetailSkeleton } from "@/components/detail-skeleton";
+import { WasThisUseful } from "@/components/feedback/was-this-useful";
 import { RoadmapView } from "@/components/roadmaps/roadmap-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getPublishedRoadmap, getRoadmapProgress } from "@/lib/roadmaps/queries";
@@ -101,6 +102,7 @@ async function RoadmapDetail({ params }: { params: Promise<{ slug: string }> }) 
           </nav>
         </aside>
       </div>
+      <WasThisUseful path={path} kind="roadmap" />
     </Container>
   );
 }

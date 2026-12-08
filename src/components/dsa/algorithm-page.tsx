@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import type { AlgorithmInfo } from "@/lib/dsa/types";
 import { breadcrumbs, learningResource } from "@/lib/seo/schema";
 import { JsonLd } from "@/components/seo/json-ld";
+import { WasThisUseful } from "@/components/feedback/was-this-useful";
 import { PracticeInSheets } from "./practice-in-sheets";
 
 /**
@@ -146,7 +147,9 @@ export function AlgorithmPage({
         </aside>
       </div>
 
-      <nav aria-label={`More ${category.toLowerCase()} algorithms`} className="mt-14 grid gap-4 border-t pt-8 sm:grid-cols-2">
+      <WasThisUseful path={path} kind="dsa" />
+
+      <nav aria-label={`More ${category.toLowerCase()} algorithms`} className="mt-8 grid gap-4 sm:grid-cols-2">
         {prev ? (
           <Link href={`${basePath}/${prev.slug}`} className="rounded-xl border p-4 hover:border-foreground/30">
             <span className="flex items-center gap-1 text-xs text-muted-foreground">

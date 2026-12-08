@@ -6,6 +6,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { DetailSkeleton } from "@/components/detail-skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
+import { WasThisUseful } from "@/components/feedback/was-this-useful";
 import { Markdown } from "@/components/learn/markdown";
 import { TableOfContents } from "@/components/learn/table-of-contents";
 import { Badge } from "@/components/ui/badge";
@@ -120,6 +121,7 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
             </a>
           ) : null}
           <Markdown>{article.body}</Markdown>
+          <WasThisUseful path={path} kind="article" />
         </div>
         {toc.length > 1 ? (
           <aside className="hidden lg:block">

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { SheetBodySkeleton, DetailSkeleton } from "@/components/detail-skeleton";
+import { WasThisUseful } from "@/components/feedback/was-this-useful";
 import { SheetView } from "@/components/practice/sheet-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getProblemStates, getPublishedSheet } from "@/lib/practice/queries";
@@ -90,6 +91,7 @@ async function Sheet({ params }: { params: Promise<{ slug: string }> }) {
           <SheetProgress sheet={s} />
         </Suspense>
       </div>
+      <WasThisUseful path={path} kind="sheet" />
     </Container>
   );
 }
