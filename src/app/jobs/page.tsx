@@ -6,6 +6,7 @@ import { ChevronDown, PenLine, SlidersHorizontal, X } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { JobSearch } from "@/components/jobs/job-search";
+import { SortToggle } from "@/components/sort-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
@@ -117,9 +118,10 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
           </div>
         </details>
 
-        <JobSearch q={filters.q} hidden={{ level: filters.level, where: filters.where, role: filters.role }} />
+        <JobSearch q={filters.q} hidden={{ level: filters.level, where: filters.where, role: filters.role, sort: filters.sort }} />
 
-        <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2" role="status">
           <span className="mr-1 text-muted-foreground">
             {total ? (
               <>
@@ -131,6 +133,13 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
             )}
           </span>
           <ActiveChips filters={filters} />
+          </div>
+          <SortToggle
+            sort={filters.sort}
+            topHref={jobsHref({ ...filters, sort: undefined, page: 1 })}
+            newHref={jobsHref({ ...filters, sort: "new", page: 1 })}
+            topHint="Featured first, then newest, at most 3 roles per company before the rest"
+          />
         </div>
 
         {jobs.length === 0 ? (
@@ -153,7 +162,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
           <nav className="flex items-center justify-between pt-2 text-sm" aria-label="Pages">
             {page > 1 ? (
               <Link href={jobsHref({ ...filters, page: page - 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                ← Newer
+                {filters.sort ? "← Newer" : "← Previous"}
               </Link>
             ) : (
               <span />
@@ -163,7 +172,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
             </span>
             {page < pages ? (
               <Link href={jobsHref({ ...filters, page: page + 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                Older →
+                {filters.sort ? "Older →" : "Next →"}
               </Link>
             ) : (
               <span />

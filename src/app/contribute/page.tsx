@@ -9,6 +9,7 @@ import { SavedBadge } from "@/components/contribute/saved-badge";
 import { IssueListSkeleton, IssueRow } from "@/components/contribute/issue-row";
 import { SavedReposProvider } from "@/components/contribute/save-repo";
 import { JobSearch } from "@/components/jobs/job-search";
+import { SortToggle } from "@/components/sort-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
@@ -168,10 +169,11 @@ async function IssueBoard({ searchParams }: { searchParams: PageProps<"/contribu
           action="/contribute"
           placeholder="Search issues or repos, e.g. docs, react, cli"
           label="Search issues"
-          hidden={{ lang: filters.lang, kind: filters.kind, fresh: filters.fresh ? "1" : undefined, taken: filters.taken ? "1" : undefined }}
+          hidden={{ lang: filters.lang, kind: filters.kind, fresh: filters.fresh ? "1" : undefined, taken: filters.taken ? "1" : undefined, sort: filters.sort }}
         />
 
-        <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2" role="status">
           <span className="mr-1 text-muted-foreground">
             {total ? (
               <>
@@ -183,6 +185,13 @@ async function IssueBoard({ searchParams }: { searchParams: PageProps<"/contribu
             )}
           </span>
           <ActiveChips filters={filters} languages={facets.languages} />
+          </div>
+          <SortToggle
+            sort={filters.sort}
+            topHref={contributeHref({ ...filters, sort: undefined, page: 1 })}
+            newHref={contributeHref({ ...filters, sort: "new", page: 1 })}
+            topHint="Newest first, at most 2 issues per repo before the rest"
+          />
         </div>
 
         {issues.length === 0 ? (
@@ -207,7 +216,7 @@ async function IssueBoard({ searchParams }: { searchParams: PageProps<"/contribu
           <nav className="flex items-center justify-between pt-2 text-sm" aria-label="Pages">
             {page > 1 ? (
               <Link href={contributeHref({ ...filters, page: page - 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                ← Newer
+                {filters.sort ? "← Newer" : "← Previous"}
               </Link>
             ) : (
               <span />
@@ -217,7 +226,7 @@ async function IssueBoard({ searchParams }: { searchParams: PageProps<"/contribu
             </span>
             {page < pages ? (
               <Link href={contributeHref({ ...filters, page: page + 1 })} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                Older →
+                {filters.sort ? "Older →" : "Next →"}
               </Link>
             ) : (
               <span />

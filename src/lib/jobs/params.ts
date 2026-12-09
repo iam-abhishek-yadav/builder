@@ -17,6 +17,7 @@ export function parseJobFilters(params: RawParams): JobFilters {
     level: jobLevels.some((l) => l.key === level) ? (level as JobLevel) : undefined,
     where: where === "remote" || jobCities.some((c) => c.key === where) ? where : undefined,
     q: q || undefined,
+    sort: one(params.sort) === "new" ? "new" : undefined,
     page,
   };
 }
@@ -28,6 +29,7 @@ export function jobsHref(filters: Partial<JobFilters>) {
   if (filters.where) sp.set("where", filters.where);
   if (filters.role) sp.set("role", filters.role);
   if (filters.level) sp.set("level", filters.level);
+  if (filters.sort) sp.set("sort", filters.sort);
   if (filters.page && filters.page > 1) sp.set("page", String(filters.page));
   const qs = sp.toString();
   return qs ? `/jobs?${qs}` : "/jobs";

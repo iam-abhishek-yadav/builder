@@ -8,6 +8,8 @@ import { contributeTags } from "./tags";
 
 export const ISSUES_PAGE_SIZE = 30;
 const FRESH_DAYS = 7;
+/** Top picks shows at most this many issues per repo in each round. */
+const PICKS_PER_REPO = 2;
 
 const listFields = {
   id: ossIssue.id,
@@ -56,7 +58,18 @@ function issueWhere(filters: Omit<IssueFilters, "page">, omit?: FacetKey) {
   return and(...conditions);
 }
 
-/** One page of issues matching the filters, newest first. */
+/**
+ * Newest first. Top picks (the default) sorts by round first: each repo's 2 newest issues,
+ * then its next 2, and so on, so one busy repo can't fill a page. Nothing is hidden.
+ */
+function issueOrder(sort: IssueFilters["sort"]) {
+  const newest = [desc(ossIssue.openedAt), ossIssue.id];
+  if (sort === "new") return newest;
+  const round = sql`(row_number() over (partition by ${ossIssue.repoId} order by ${ossIssue.openedAt} desc, ${ossIssue.id}) - 1) / ${sql.raw(String(PICKS_PER_REPO))}`;
+  return [round, ...newest];
+}
+
+/** One page of issues matching the filters, in the chosen order. */
 export async function getIssues(filters: IssueFilters) {
   "use cache";
   cacheTag(contributeTags.feed);
@@ -69,7 +82,7 @@ export async function getIssues(filters: IssueFilters) {
       .from(ossIssue)
       .innerJoin(ossRepo, eq(ossIssue.repoId, ossRepo.id))
       .where(where)
-      .orderBy(desc(ossIssue.openedAt), ossIssue.id)
+      .orderBy(...issueOrder(filters.sort))
       .limit(ISSUES_PAGE_SIZE)
       .offset((filters.page - 1) * ISSUES_PAGE_SIZE),
     db.select({ total: count() }).from(ossIssue).innerJoin(ossRepo, eq(ossIssue.repoId, ossRepo.id)).where(where),

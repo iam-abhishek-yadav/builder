@@ -9,6 +9,8 @@ export type IssueFilters = {
   /** Include issues someone is assigned to or has a PR for. */
   taken?: boolean;
   q?: string;
+  /** "new" is pure newest-first. Unset is Top picks: newest first, with each repo's issues spread out. */
+  sort?: "new";
   page: number;
 };
 
@@ -27,6 +29,7 @@ export function parseIssueFilters(params: RawParams): IssueFilters {
     fresh: one(params.fresh) === "1" || undefined,
     taken: one(params.taken) === "1" || undefined,
     q: q || undefined,
+    sort: one(params.sort) === "new" ? "new" : undefined,
     page,
   };
 }
@@ -39,6 +42,7 @@ export function contributeHref(filters: Partial<IssueFilters>) {
   if (filters.kind) sp.set("kind", filters.kind);
   if (filters.fresh) sp.set("fresh", "1");
   if (filters.taken) sp.set("taken", "1");
+  if (filters.sort) sp.set("sort", filters.sort);
   if (filters.page && filters.page > 1) sp.set("page", String(filters.page));
   const qs = sp.toString();
   return qs ? `/contribute?${qs}` : "/contribute";

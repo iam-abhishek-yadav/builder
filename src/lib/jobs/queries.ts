@@ -17,6 +17,8 @@ import { job, jobSource, type JobLevel, type JobRole } from "@/db/schema";
 import { jobsTags } from "./tags";
 
 export const JOBS_PAGE_SIZE = 30;
+/** Top picks shows at most this many roles per company in each round. */
+const PICKS_PER_COMPANY = 3;
 
 export type JobFilters = {
   role?: JobRole;
@@ -24,6 +26,8 @@ export type JobFilters = {
   /** A city key from jobCities, or "remote". */
   where?: string;
   q?: string;
+  /** "new" is pure newest-first. Unset is Top picks: newest first, with each company's roles spread out. */
+  sort?: "new";
   page: number;
 };
 
@@ -70,7 +74,18 @@ function jobWhere(filters: Omit<JobFilters, "page">, omit?: FacetKey) {
   return and(...conditions);
 }
 
-/** One page of open jobs matching the filters, featured first, newest first. */
+/**
+ * Featured first, then newest. Top picks (the default) adds rounds: each company's 3 newest
+ * roles, then its next 3, and so on, so one big employer can't fill a page. Nothing is hidden.
+ */
+function jobOrder(sort: JobFilters["sort"]) {
+  const newest = [desc(job.featured), desc(job.postedAt), job.id];
+  if (sort === "new") return newest;
+  const round = sql`(row_number() over (partition by lower(${job.company}) order by ${job.postedAt} desc, ${job.id}) - 1) / ${sql.raw(String(PICKS_PER_COMPANY))}`;
+  return [desc(job.featured), round, desc(job.postedAt), job.id];
+}
+
+/** One page of open jobs matching the filters, in the chosen order. */
 export async function getJobs(filters: JobFilters) {
   "use cache";
   cacheTag(jobsTags.feed);
@@ -83,7 +98,7 @@ export async function getJobs(filters: JobFilters) {
       .select(listFields)
       .from(job)
       .where(where)
-      .orderBy(desc(job.featured), desc(job.postedAt), job.id)
+      .orderBy(...jobOrder(filters.sort))
       .limit(JOBS_PAGE_SIZE)
       .offset((filters.page - 1) * JOBS_PAGE_SIZE),
     db.select({ total: count() }).from(job).where(where),
