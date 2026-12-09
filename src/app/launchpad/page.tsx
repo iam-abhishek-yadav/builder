@@ -9,8 +9,8 @@ import { WeekNav } from "@/components/launchpad/week-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
-import { getEarliestWeekKey, getLeaderboard, getViewerState } from "@/lib/launchpad/queries";
-import { launchpadHref, weekDays, weekFromKey } from "@/lib/launchpad/weeks";
+import { getEarliestWeekKey, getLeaderboard, getRecentPastLaunches, getViewerState, type ProjectSummary } from "@/lib/launchpad/queries";
+import { currentWeek, formatLaunchDay, isoDate, launchpadHref, weekDays, weekFromKey } from "@/lib/launchpad/weeks";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { getCurrentUser } from "@/lib/session";
 
@@ -67,7 +67,9 @@ async function Board({ searchParams }: { searchParams: PageProps<"/launchpad">["
   const countByDay = new Map(board.days.map((d) => [d.day, d.projects.length]));
   const counts = dates.map((day) => countByDay.get(day) ?? 0);
   const ids = board.days.flatMap((d) => d.projects.map((p) => p.id));
-  const viewer = user ? await getViewerState(user.id, ids) : { voted: [], bookmarked: [] };
+  const isCurrent = board.weekKey === board.currentKey;
+  const past = ids.length === 0 && isCurrent ? await getRecentPastLaunches() : [];
+  const viewer = user ? await getViewerState(user.id, [...ids, ...past.map((p) => p.id)]) : { voted: [], bookmarked: [] };
   const voted = new Set(viewer.voted);
 
   return (
@@ -80,7 +82,12 @@ async function Board({ searchParams }: { searchParams: PageProps<"/launchpad">["
         counts={counts}
       />
       {ids.length === 0 ? (
-        <EmptyWeek weekKey={board.weekKey} currentKey={board.currentKey} todayKey={board.todayKey} />
+        <>
+          <EmptyWeek weekKey={board.weekKey} currentKey={board.currentKey} todayKey={board.todayKey} />
+          {past.length > 0 ? (
+            <RecentLaunches projects={past} currentKey={board.currentKey} voted={voted} signedIn={Boolean(user)} />
+          ) : null}
+        </>
       ) : (
         <div className="space-y-10">
           {board.days.map(({ day, label, projects }) => (
@@ -98,6 +105,57 @@ async function Board({ searchParams }: { searchParams: PageProps<"/launchpad">["
         </div>
       )}
     </div>
+  );
+}
+
+/** Past launches under an empty current week, newest day first. Each day links to its week. */
+function RecentLaunches({
+  projects,
+  currentKey,
+  voted,
+  signedIn,
+}: {
+  projects: ProjectSummary[];
+  currentKey: string;
+  voted: Set<string>;
+  signedIn: boolean;
+}) {
+  const days = new Map<string, { label: string; weekKey: string; projects: ProjectSummary[] }>();
+  for (const project of projects) {
+    const day = isoDate(project.launchedAt);
+    const group = days.get(day);
+    if (group) group.projects.push(project);
+    else {
+      days.set(day, {
+        label: formatLaunchDay(project.launchedAt),
+        weekKey: currentWeek(project.launchedAt).key,
+        projects: [project],
+      });
+    }
+  }
+
+  return (
+    <section className="space-y-8">
+      <h2 className="px-3 font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">Recent launches</h2>
+      {[...days.values()].map((group) => (
+        <div key={group.weekKey + group.label} className="space-y-2">
+          <h3 className="px-3 font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">
+            <Link
+              href={launchpadHref(group.weekKey, currentKey)}
+              prefetch={true}
+              className="hover:text-foreground"
+            >
+              {group.label}
+            </Link>
+          </h3>
+          <ol className="space-y-1">
+            {group.projects.map((project) => (
+              <ProjectRow key={project.id} project={project} voted={voted.has(project.id)} signedIn={signedIn} />
+            ))}
+          </ol>
+        </div>
+      ))}
+    </section>
   );
 }
 

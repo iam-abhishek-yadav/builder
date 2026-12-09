@@ -117,6 +117,21 @@ export function formatDayLong(iso: string) {
   });
 }
 
+/** "Thursday, Nov 26" for a launch that is no longer "today". */
+export function formatLaunchDay(date: Date) {
+  return date.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** "Nov 26", for a compact card. */
+export function formatLaunchDate(date: Date) {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 /** Up to six week keys around the selection, never past the current week or before the first launch. */
 export function visibleWeekKeys(selectedKey: string, currentKey: string, earliestKey: string | null) {
   const current = weekFromKey(currentKey);

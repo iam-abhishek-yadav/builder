@@ -69,6 +69,23 @@ export async function getLeaderboard(weekKey?: string) {
   };
 }
 
+const RECENT_PAST_LIMIT = 6;
+
+/** Newest launches from before the current week, so an empty week can still point at them. */
+export async function getRecentPastLaunches() {
+  "use cache";
+  cacheTag(tags.projects);
+  cacheLife("minutes");
+
+  const start = currentWeek(new Date()).start;
+  return db
+    .select(projectSummaryFields)
+    .from(project)
+    .where(lt(project.launchedAt, start))
+    .orderBy(desc(project.launchedAt))
+    .limit(RECENT_PAST_LIMIT);
+}
+
 /** Sunday of the earliest launch, or null when nothing has ever shipped. */
 export async function getEarliestWeekKey() {
   "use cache";

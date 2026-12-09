@@ -13,7 +13,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { getContributeStats, getIssues } from "@/lib/contribute/queries";
 import { programs } from "@/lib/contribute/programs";
 import { getJobs, getJobStats } from "@/lib/jobs/queries";
-import { getLeaderboard } from "@/lib/launchpad/queries";
+import { getLeaderboard, getRecentPastLaunches } from "@/lib/launchpad/queries";
+import { currentWeek, formatLaunchDate, launchpadHref } from "@/lib/launchpad/weeks";
 import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
 import { getPublishedRoadmaps } from "@/lib/roadmaps/queries";
 import { mazeAlgorithms } from "@/lib/dsa/maze/content";
@@ -566,18 +567,49 @@ async function RoadmapHighlights() {
 
 async function TrendingLaunches() {
   await connection();
-  const top = (await getLeaderboard()).days
+  const board = await getLeaderboard();
+  const top = board.days
     .flatMap((d) => d.projects)
     .sort((a, b) => b.voteCount - a.voteCount)
     .slice(0, 6);
 
   if (top.length === 0) {
+    const past = await getRecentPastLaunches();
     return (
-      <div className="mt-8 rounded-xl border border-dashed p-8 text-center text-sm">
-        <p className="text-muted-foreground">No launches yet this week.</p>
-        <Link href="/launch" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4" })}>
-          Be the first to launch
-        </Link>
+      <div className="mt-8 space-y-8">
+        <div className="rounded-xl border border-dashed p-8 text-center text-sm">
+          <p className="text-muted-foreground">No launches yet this week.</p>
+          <Link href="/launch" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4" })}>
+            Be the first to launch
+          </Link>
+        </div>
+        {past.length > 0 ? (
+          <div>
+            <h3 className="font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">Recent launches</h3>
+            <ol className={cn("mt-4 grid grid-cols-1 gap-3", past.length > 1 && "md:grid-cols-2")}>
+              {past.map((p) => (
+                <li key={p.id} className="relative flex items-center gap-4 rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={launchpadHref(currentWeek(p.launchedAt).key, board.currentKey)}
+                      prefetch={true}
+                      className="relative z-10 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      {formatLaunchDate(p.launchedAt)}
+                    </Link>
+                    <Link href={`/p/${p.slug}`} prefetch className="block font-medium after:absolute after:inset-0">
+                      {p.name}
+                    </Link>
+                    <p className="truncate text-sm text-muted-foreground">{p.tagline}</p>
+                  </div>
+                  <span className="flex items-center gap-0.5 rounded-md border px-2 py-1 font-mono text-xs tabular-nums">
+                    <ChevronUp className="size-3.5" /> {p.voteCount}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
       </div>
     );
   }
