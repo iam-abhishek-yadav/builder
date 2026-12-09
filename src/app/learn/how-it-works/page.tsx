@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
   title: ["How It Works: Interactive Explainers of What Runs Under the Hood", "How It Works: Interactive Explainers"],
   socialTitle: "How it works",
   description:
-    "Interactive simulations that show what really happens when code runs. Step through the JavaScript event loop, or build your own program and watch it execute.",
+    "Interactive simulations that show what really happens when code runs. Step through the JavaScript event loop or Kafka's partitions and consumer groups, one action at a time.",
   path: HOW_IT_WORKS_PATH,
 });
 

@@ -18,6 +18,14 @@ export const concepts: Concept[] = [
       "Watch the call stack, Web APIs, microtask queue, task queue and rendering work together as your code runs. Build your own program from blocks.",
     facts: ["call stack", "Web APIs", "microtasks", "tasks", "rAF"],
   },
+  {
+    slug: "kafka",
+    name: "Kafka: partitions, offsets and consumer groups",
+    topic: "Distributed systems",
+    summary:
+      "Watch records land in partitions by key, consumer groups split the work, rebalances hand partitions over, and a crash before a commit replay records.",
+    facts: ["partitions", "offsets", "consumer groups", "rebalance", "at-least-once"],
+  },
 ];
 
 export const getConcept = (slug: string) => concepts.find((c) => c.slug === slug);
@@ -81,6 +89,75 @@ export const eventLoop = {
     {
       q: "Does Node.js have the same event loop?",
       a: "The core idea is the same: one thread, a call stack, and microtasks drained between tasks. Node's loop has extra phases (timers, poll, check for setImmediate) and process.nextTick, which runs even before promise microtasks. There is no rendering step.",
+    },
+  ],
+};
+
+/** Explanation shown under the Kafka playground. Plain text, one paragraph per entry. */
+export const kafka = {
+  intro: [
+    "Kafka is a log, not a queue. A producer appends records to the end of a topic, and the records stay there whether anyone reads them or not, until a retention limit (time or size) removes old ones. Reading a record does not delete it. Each reader just remembers how far it has got.",
+    "That one idea explains most of Kafka's behavior. Many services can read the same stream at their own pace, a slow reader does not block a fast one, and a reader that crashes can go back and read again from where it last saved its place.",
+  ],
+  parts: [
+    {
+      name: "Topic and partitions",
+      text: "A topic is a named stream, like \"orders\". It is split into partitions so it can be spread across machines and read in parallel. Each partition is its own append-only log. Order is guaranteed inside a partition, never across partitions.",
+    },
+    {
+      name: "Offsets",
+      text: "Every record gets an offset: its position in its partition, starting at 0. Offsets never change and are never reused. A reader's progress is just one offset per partition.",
+    },
+    {
+      name: "Keys and the partitioner",
+      text: "A producer can attach a key, such as a user id. The partition is hash(key) % number of partitions, so every record with the same key lands in the same partition and stays in order. Records with no key can go anywhere.",
+    },
+    {
+      name: "Consumer groups",
+      text: "Consumers that share a group id split a topic between them. Each partition is assigned to exactly one consumer in the group, so the group processes each record once. Different groups are independent: each one gets every record and keeps its own offsets.",
+    },
+    {
+      name: "Committed offsets",
+      text: "A consumer saves its progress by committing an offset for each partition it owns. Kafka stores these in an internal topic. When a partition changes owner, the new owner starts reading from the group's last committed offset.",
+    },
+    {
+      name: "Brokers and replicas",
+      text: "Partitions live on servers called brokers. Each partition has one leader that takes reads and writes, and followers on other brokers that copy it. If the leader's broker dies, an up-to-date follower takes over. (Not drawn in the simulation above.)",
+    },
+  ],
+  rules: [
+    "Order is per partition. If two events must stay in order, give them the same key.",
+    "A partition is read by at most one consumer in a group. More consumers than partitions leaves the extra consumers idle.",
+    "The number of partitions caps a group's parallelism, and adding partitions later changes which partition a key maps to.",
+    "Process, then commit: a crash in between replays records (at-least-once). Commit, then process: a crash in between skips records (at-most-once).",
+    "With at-least-once delivery your handler will see some records twice, so make it idempotent: a unique id, an upsert, or a processed-ids table.",
+    "Reading does not delete. Records leave when retention runs out, not when they are consumed.",
+    "A rebalance pauses the group's reading. Frequent joins, crashes and slow handlers that miss heartbeats all cause rebalances.",
+  ],
+  faq: [
+    {
+      q: "Is Kafka a message queue?",
+      a: "Not exactly. In a classic queue, a message is removed once one consumer takes it. Kafka keeps records in a log for a retention period, and each consumer group tracks its own position. Within one group, it behaves like a queue (each record is handled once). Across groups, it behaves like publish/subscribe (every group gets every record).",
+    },
+    {
+      q: "Why does Kafka only guarantee order within a partition?",
+      a: "Each partition is an independent log, often on a different broker, read by a different consumer. Keeping a global order would force everything through one log and one reader, which removes the parallelism. Use a key so that the records that must stay in order share a partition.",
+    },
+    {
+      q: "How many partitions should a topic have?",
+      a: "Enough for the most consumers you will want reading in parallel, plus headroom, because a group can't have more active consumers than partitions. Adding partitions later is possible but remaps keys, so records for one key can end up split across two partitions. Too many partitions costs memory, open files and slower recovery on brokers.",
+    },
+    {
+      q: "What happens when a consumer crashes?",
+      a: "Its heartbeats stop, the group coordinator removes it, and the group rebalances: its partitions are given to the remaining consumers. They start from the last committed offset, so anything the crashed consumer processed but did not commit is read again.",
+    },
+    {
+      q: "What is the difference between at-least-once and exactly-once?",
+      a: "At-least-once means no record is lost, but some may be processed twice after a failure. That is the default when you process and then commit. Exactly-once in Kafka uses an idempotent producer plus transactions, so that consuming, producing the results and committing the offset happen together. It covers pipelines that read from and write to Kafka. Side effects in outside systems, such as sending an email, still need idempotent handling.",
+    },
+    {
+      q: "What is a rebalance, and why does it pause consumers?",
+      a: "A rebalance reassigns partitions when the group changes: a consumer joins, leaves, crashes, or the topic gets new partitions. With the classic (eager) protocol every consumer gives up its partitions and waits for the new plan, so reading pauses. Newer cooperative rebalancing only moves the partitions that have to change, which shortens the pause.",
     },
   ],
 };

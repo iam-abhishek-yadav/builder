@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, Code2, Cog, GitPullRequest, Rocket, Route, Star } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
 import { RoadmapCard, RoadmapCardSkeleton } from "@/components/roadmaps/roadmap-card";
 import { compact } from "@/components/contribute/issue-row";
 import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
+import { StagePicker } from "@/components/stage-picker";
 import { buttonVariants } from "@/components/ui/button";
+import { contributeHref } from "@/lib/contribute/params";
 import { getContributeStats, getIssues } from "@/lib/contribute/queries";
+import { jobsHref } from "@/lib/jobs/params";
 import { programs } from "@/lib/contribute/programs";
 import { getJobs, getJobStats } from "@/lib/jobs/queries";
 import { getLeaderboard, getRecentPastLaunches } from "@/lib/launchpad/queries";
@@ -24,6 +28,7 @@ import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
 import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
+import { getStage, homeSections, type HomeSection, type Stage } from "@/lib/stage";
 import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -42,7 +47,7 @@ export default function LandingPage() {
     <>
       <Hero />
 
-      <Container className="pb-20">
+      <Container>
         <Eyebrow>What&apos;s here</Eyebrow>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Pillar
@@ -55,7 +60,7 @@ export default function LandingPage() {
           <Pillar
             icon={Cog}
             title="How it works"
-            body="Interactive explainers of what runs under the hood, starting with the JavaScript event loop. Build your own examples."
+            body="Interactive explainers of what runs under the hood: the JavaScript event loop and Kafka. Step through them or build your own."
             href={HOW_IT_WORKS_PATH}
             cta="See it under the hood"
           />
@@ -104,61 +109,10 @@ export default function LandingPage() {
         </div>
       </Container>
 
-      <SeeItRun />
-
-      <section className="mt-20 border-y bg-muted/30">
-        <Container className="py-20">
-          <SectionHeading
-            eyebrow="Learn"
-            title="Start reading"
-            description="In-depth write-ups on how real software is designed, built and scaled."
-            href="/learn"
-            linkLabel="All articles"
-          />
-          <Suspense fallback={<LearnSkeleton />}>
-            <LearnHighlights />
-          </Suspense>
-        </Container>
-      </section>
-
-      <Suspense fallback={<RoadmapHighlightsSkeleton />}>
-        <RoadmapHighlights />
+      {/* Ordered by the reader's stage (a cookie), so this part renders per request. */}
+      <Suspense fallback={<HomeSectionsFallback />}>
+        <PersonalizedSections />
       </Suspense>
-
-      <section className="mt-20 border-y bg-muted/30">
-        <Container className="py-20">
-          <SectionHeading
-            eyebrow="Contribute"
-            title="Make your first open source PR"
-            description="Beginner issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden."
-            href="/contribute"
-            linkLabel="All good first issues"
-          />
-          <Suspense fallback={<ContributeSkeleton />}>
-            <ContributeHighlights />
-          </Suspense>
-        </Container>
-      </section>
-
-      <Container className="pt-20">
-        <SectionHeading
-          eyebrow="Jobs"
-          title="Fresh roles, updated daily"
-          description="Engineering, data, design and product roles in India and remote. Apply directly on each company's site."
-          href="/jobs"
-          linkLabel="All jobs"
-        />
-        <Suspense fallback={<div className="mt-8"><JobListSkeleton rows={5} /></div>}>
-          <LatestJobs />
-        </Suspense>
-      </Container>
-
-      <Container className="pt-20">
-        <SectionHeading eyebrow="Launchpad" title="Trending this week" href="/launchpad" linkLabel="All launches" />
-        <Suspense fallback={<TrendingSkeleton />}>
-          <TrendingLaunches />
-        </Suspense>
-      </Container>
 
       <Container className="pt-20">
         <div className="relative overflow-hidden rounded-2xl border bg-foreground px-6 py-14 text-background sm:px-12">
@@ -178,6 +132,138 @@ export default function LandingPage() {
         </div>
       </Container>
     </>
+  );
+}
+
+/** The stage picker, then every section in the order that fits the reader's stage. */
+async function PersonalizedSections() {
+  const stage = await getStage();
+  return (
+    <>
+      <Container className="pt-10">
+        <StagePicker stage={stage} />
+      </Container>
+      {homeSections(stage).map((key, i) => (
+        <Band key={key} tinted={i % 2 === 1}>
+          <HomeSectionContent section={key} stage={stage} />
+        </Band>
+      ))}
+    </>
+  );
+}
+
+const stageRoles: Record<Stage, string> = {
+  intern: "internships",
+  entry: "fresher roles",
+  mid: "mid-level roles",
+  senior: "senior roles",
+};
+
+/** Sections alternate plain and tinted by position, so any order keeps the rhythm. */
+function Band({ tinted, children }: { tinted: boolean; children: ReactNode }) {
+  if (!tinted) return <Container className="pt-20">{children}</Container>;
+  return (
+    <section className="mt-20 border-y bg-muted/30">
+      <Container className="py-20">{children}</Container>
+    </section>
+  );
+}
+
+function HomeSectionContent({ section, stage }: { section: HomeSection; stage: Stage | null }) {
+  switch (section) {
+    case "visualize":
+      return <SeeItRun />;
+    case "learn":
+      return (
+        <>
+          <SectionHeading
+            eyebrow="Learn"
+            title={stage === "mid" || stage === "senior" ? "How real systems are built" : "Start reading"}
+            description="In-depth write-ups on how real software is designed, built and scaled."
+            href="/learn"
+            linkLabel="All articles"
+          />
+          <Suspense fallback={<LearnSkeleton />}>
+            <LearnHighlights />
+          </Suspense>
+        </>
+      );
+    case "roadmaps":
+      return (
+        <>
+          <SectionHeading
+            eyebrow="Roadmaps"
+            title="Know what to learn next"
+            description="Step-by-step paths from fundamentals to production."
+            href="/roadmaps"
+            linkLabel="All roadmaps"
+          />
+          <Suspense fallback={<RoadmapHighlightsSkeleton />}>
+            <RoadmapHighlights />
+          </Suspense>
+        </>
+      );
+    case "contribute": {
+      // Experienced readers get issues where maintainers want real help, not first-timer tasks.
+      const help = stage === "mid" || stage === "senior";
+      return (
+        <>
+          <SectionHeading
+            eyebrow="Contribute"
+            title={help ? "Open source that needs real help" : "Make your first open source PR"}
+            description={
+              help
+                ? "Help-wanted issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden."
+                : "Beginner issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden."
+            }
+            href={contributeHref({ kind: help ? "help" : "first" })}
+            linkLabel={help ? "All help-wanted issues" : "All good first issues"}
+          />
+          <Suspense fallback={<ContributeSkeleton />}>
+            <ContributeHighlights kind={help ? "help" : "first"} />
+          </Suspense>
+        </>
+      );
+    }
+    case "jobs": {
+      const roles = stage ? stageRoles[stage] : "roles";
+      return (
+        <>
+          <SectionHeading
+            eyebrow="Jobs"
+            title={`${stage ? roles[0].toUpperCase() + roles.slice(1) : "Fresh roles"}, updated daily`}
+            description="Engineering, data, design and product roles in India and remote. Apply directly on each company's site."
+            href={stage ? jobsHref({ level: stage }) : "/jobs"}
+            linkLabel={stage ? `All ${roles}` : "All jobs"}
+          />
+          <Suspense fallback={<div className="mt-8"><JobListSkeleton rows={5} /></div>}>
+            <LatestJobs level={stage ?? undefined} />
+          </Suspense>
+        </>
+      );
+    }
+    case "launchpad":
+      return (
+        <>
+          <SectionHeading eyebrow="Launchpad" title="Trending this week" href="/launchpad" linkLabel="All launches" />
+          <Suspense fallback={<TrendingSkeleton />}>
+            <TrendingLaunches />
+          </Suspense>
+        </>
+      );
+  }
+}
+
+/** Shown for the instant it takes to read the stage cookie. */
+function HomeSectionsFallback() {
+  return (
+    <Container className="pt-10" aria-busy>
+      <Skeleton className="h-14 rounded-xl" />
+      <div className="mt-20 space-y-4">
+        <SkeletonText className="text-3xl font-semibold" width="18rem" />
+        <Skeleton className="h-72 rounded-2xl" />
+      </div>
+    </Container>
   );
 }
 
@@ -255,7 +341,7 @@ const BAR_HEIGHTS = [38, 72, 21, 55, 30, 64, 45, 80, 26, 50, 84, 88];
 function SeeItRun() {
   const eventLoop = concepts[0];
   return (
-    <Container>
+    <>
       <SectionHeading
         eyebrow="Interactive"
         title="Don't just read it. Watch it run."
@@ -327,7 +413,7 @@ function SeeItRun() {
           </Link>
         ) : null}
       </div>
-    </Container>
+    </>
   );
 }
 
@@ -503,20 +589,11 @@ function LearnSkeleton() {
 
 function RoadmapHighlightsSkeleton() {
   return (
-    <Container className="pt-20" aria-busy>
-      <SectionHeading
-        eyebrow="Roadmaps"
-        title="Know what to learn next"
-        description="Step-by-step paths from fundamentals to production."
-        href="/roadmaps"
-        linkLabel="All roadmaps"
-      />
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <RoadmapCardSkeleton key={i} />
-        ))}
-      </div>
-    </Container>
+    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
+      {[0, 1, 2].map((i) => (
+        <RoadmapCardSkeleton key={i} />
+      ))}
+    </div>
   );
 }
 
@@ -546,22 +623,13 @@ async function RoadmapHighlights() {
   const roadmaps = await getPublishedRoadmaps(6);
   if (roadmaps.length === 0) return null;
   return (
-    <Container className="pt-20">
-      <SectionHeading
-        eyebrow="Roadmaps"
-        title="Know what to learn next"
-        description="Step-by-step paths from fundamentals to production."
-        href="/roadmaps"
-        linkLabel="All roadmaps"
-      />
-      <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", roadmaps.length > 2 && "lg:grid-cols-3")}>
-        {roadmaps.map((r) => (
-          <li key={r.id}>
-            <RoadmapCard roadmap={r} />
-          </li>
-        ))}
-      </ul>
-    </Container>
+    <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", roadmaps.length > 2 && "lg:grid-cols-3")}>
+      {roadmaps.map((r) => (
+        <li key={r.id}>
+          <RoadmapCard roadmap={r} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -674,9 +742,9 @@ function HeroStatsSkeleton() {
 }
 
 /** A handful of good first issues, one per repo so a single busy project can't fill the section. */
-async function ContributeHighlights() {
+async function ContributeHighlights({ kind }: { kind: "first" | "help" }) {
   await connection();
-  const { issues } = await getIssues({ kind: "first", page: 1 });
+  const { issues } = await getIssues({ kind, page: 1 });
   const seen = new Set<string>();
   const picks = issues.filter((i) => !seen.has(i.repoId) && seen.add(i.repoId)).slice(0, 4);
   const month = new Date().getMonth() + 1;
@@ -772,10 +840,12 @@ function ContributeSkeleton() {
 }
 
 /** The newest roles (featured first), same rows as /jobs. */
-async function LatestJobs() {
+async function LatestJobs({ level }: { level?: Stage }) {
   // Rows show relative times ("3d ago"), so render per request.
   await connection();
-  const { jobs } = await getJobs({ page: 1 });
+  const atLevel = level ? (await getJobs({ page: 1, level })).jobs : [];
+  // Never an empty preview: fall back to every level.
+  const jobs = atLevel.length ? atLevel : (await getJobs({ page: 1 })).jobs;
   if (!jobs.length) return null;
   return (
     <ul className="mt-8 divide-y overflow-hidden rounded-2xl border">

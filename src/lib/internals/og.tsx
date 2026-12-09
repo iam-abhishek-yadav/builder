@@ -30,3 +30,12 @@ export const loopArt = (
     {lane("Tasks", [chip("setTimeout", "#fef3c7", "#92400e"), chip("click", "#ede9fe", "#5b21b6")])}
   </div>
 );
+
+/** Share-card art for the Kafka explainer: three partition logs with keyed records. */
+export const kafkaArt = (
+  <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+    {lane("Partition 0", [chip("#0 user-2", "#fef3c7", "#92400e"), chip("#1 user-2", "#fef3c7", "#92400e")])}
+    {lane("Partition 1", [chip("#0 user-3", "#d1fae5", "#065f46")])}
+    {lane("Partition 2", [chip("#0 user-1", "#e0f2fe", "#075985"), chip("#1 user-1", "#e0f2fe", "#075985"), chip("#2 user-1", "#e0f2fe", "#075985")])}
+  </div>
+);
