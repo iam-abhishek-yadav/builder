@@ -178,6 +178,7 @@ Graphs scare people, but most interview graph problems are BFS, DFS or topologic
 - Shortest paths :: BFS for unweighted graphs, Dijkstra for non-negative weights
   - [Dijkstra visualizer](/learn/dsa/pathfinding/dijkstra)
   - [Network Delay Time](/learn/dsa/graphs/network-delay-time)
+  - [Minimum Weight Cycle](/learn/dsa/graphs/minimum-weight-cycle)
   - [Word Ladder (BFS on an implicit graph)](/learn/dsa/graphs/word-ladder)
 - (optional) Heuristic search :: A* and greedy best-first, as used in maps and games
   - [A* visualizer](/learn/dsa/pathfinding/a-star)

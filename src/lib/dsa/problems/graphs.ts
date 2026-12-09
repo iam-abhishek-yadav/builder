@@ -1,7 +1,8 @@
 /**
  * Node-and-edge graph problems: Course Schedule (topological sort), Network Delay Time
- * (Dijkstra vs Bellman-Ford), Prim's and Kruskal's minimum spanning trees,
- * Word Ladder (BFS vs bidirectional BFS) and Number of Connected Components (union-find).
+ * (Dijkstra vs Bellman-Ford), Minimum Weight Cycle (Dijkstra around each hidden edge),
+ * Prim's and Kruskal's minimum spanning trees, Word Ladder (BFS vs bidirectional BFS)
+ * and Number of Connected Components (union-find).
  * Client-safe.
  */
 
@@ -12,7 +13,7 @@ type GraphInput = { n: number; edges: Edges };
 type WeightedInput = { source: number; n: number; edges: [number, number, number][] };
 
 /** Parses "0>1, 1>2" (or "0-1" with sep "-"); weighted edges add ":w". */
-function parseEdgeList(text: string, sep: ">" | "-", weighted: boolean, maxNode: number) {
+function parseEdgeList(text: string, sep: ">" | "-", weighted: boolean, maxNode: number, minWeight = 1) {
   const parts = text.split(",").map((x) => x.trim()).filter(Boolean);
   if (parts.length > 16) return "Use at most 16 edges.";
   const re = weighted ? new RegExp(`^(\\d+)\\s*${sep}\\s*(\\d+)\\s*:\\s*(\\d+)$`) : new RegExp(`^(\\d+)\\s*${sep}\\s*(\\d+)$`);
@@ -23,7 +24,7 @@ function parseEdgeList(text: string, sep: ">" | "-", weighted: boolean, maxNode:
     const nums = m.slice(1).map(Number);
     if (nums[0] > maxNode || nums[1] > maxNode) return `Nodes are numbered 0 to ${maxNode}.`;
     if (nums[0] === nums[1]) return "An edge needs two different nodes.";
-    if (weighted && (nums[2] < 1 || nums[2] > 9)) return "Weights must be 1 to 9.";
+    if (weighted && (nums[2] < minWeight || nums[2] > 9)) return `Weights must be ${minWeight} to 9.`;
     out.push(nums);
   }
   return out;
@@ -804,7 +805,7 @@ const connectedComponents = defineProblem<GraphInput>({
 
 type MstInput = { n: number; edges: [number, number, number][] };
 
-function mstAdj(input: MstInput): [number, number, number][][] {
+function mstAdj(input: { n: number; edges: [number, number, number][] }): [number, number, number][][] {
   const adj: [number, number, number][][] = Array.from({ length: input.n }, () => []);
   input.edges.forEach(([u, v, w], k) => {
     adj[u].push([v, w, k]);
@@ -1067,6 +1068,499 @@ const kruskals = defineProblem<MstInput>({
   rivals: [{ id: "prims", label: "Prim's algorithm", code: primCode, run: primRun }],
 });
 
+/* ---------- Minimum weight cycle ---------- */
+
+const CYCLE_BRUTE_LIMIT = 4000;
+
+type CycleInput = MstInput;
+
+function cycleView(
+  input: CycleInput,
+  tone: (i: number) => Tone,
+  edgeTone: (k: number) => Tone,
+  extra: { badge?: (i: number) => string | undefined; dashed?: number | null; vars: Var[]; list?: GraphView["list"] },
+): GraphView {
+  return {
+    kind: "graph",
+    nodes: Array.from({ length: input.n }, (_, i) => ({ label: String(i), tone: tone(i), badge: extra.badge?.(i) })),
+    edges: input.edges.map(([a, b, w], k) => ({
+      from: a,
+      to: b,
+      label: String(w),
+      tone: edgeTone(k),
+      dashed: extra.dashed === k,
+    })),
+    vars: extra.vars,
+    list: extra.list,
+  };
+}
+
+function hasCycle(n: number, edges: [number, number, number][]) {
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (x: number): number => (parent[x] === x ? x : find(parent[x]));
+  for (const [a, b] of edges) {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb) return true;
+    parent[ra] = rb;
+  }
+  return false;
+}
+
+function parseCycle(text: string): CycleInput | string {
+  const parts = splitTwo(text, "n ; undirected edges, e.g. 5 ; 0-1:2, 0-4:3, 1-4:1");
+  if (typeof parts === "string") return parts;
+  const n = Number(parts[0]);
+  if (!Number.isInteger(n) || n < 3 || n > 8) return "n must be a whole number from 3 to 8.";
+  const raw = parseEdgeList(parts[1], "-", true, n - 1, 0);
+  if (typeof raw === "string") return raw;
+  const seen = new Set<string>();
+  const edges: [number, number, number][] = [];
+  for (const [a, b, w] of raw) {
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (seen.has(key)) return `Edge ${key} is listed twice.`;
+    seen.add(key);
+    edges.push([Math.min(a, b), Math.max(a, b), w]);
+  }
+  if (edges.length < 3) return "A cycle needs at least 3 edges.";
+  if (!hasCycle(n, edges)) return "These edges don't close a cycle, so there is no weight to find.";
+  return { n, edges };
+}
+
+/** Nodes and weights of the simple cycle formed by `path` (u … v) plus the hidden edge. */
+function cycleFromPath(edges: [number, number, number][], adj: [number, number, number][][], path: number[], closeEdge: number) {
+  const edgeIds: number[] = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const found = adj[path[i]].find(([to]) => to === path[i + 1]);
+    if (!found) return null;
+    edgeIds.push(found[2]);
+  }
+  edgeIds.push(closeEdge);
+  const weights = edgeIds.map((k) => edges[k][2]);
+  const sum = weights.reduce((s, w) => s + w, 0);
+  const route = `${[...path, path[0]].join(" → ")}`;
+  return { edgeIds, sum, route, text: `${route} weighs ${weights.join(" + ")} = ${sum}` };
+}
+
+function cycleFromParents(edges: [number, number, number][], parent: number[], parentEdge: number[], u: number, v: number, closeEdge: number, adj: [number, number, number][][]) {
+  const back: number[] = [];
+  let x = v;
+  const guard = new Set<number>();
+  while (x !== u) {
+    if (parent[x] < 0 || guard.has(x)) return null;
+    guard.add(x);
+    back.push(x);
+    x = parent[x];
+  }
+  back.reverse();
+  return cycleFromPath(edges, adj, [u, ...back], closeEdge);
+}
+
+const cycleCode = [
+  "procedure minWeightCycle(n, edges)",
+  "  best ← ∞",
+  "  for each edge (u, v) of weight w",
+  "    hide (u, v)",
+  "    dist[u] ← 0; dist[others] ← ∞; pq ← {u: 0}",
+  "    while pq is not empty and v is not done",
+  "      (d, x) ← pq.popMin()",
+  "      if x is done: continue",
+  "      mark x done",
+  "      if x == v: stop   // dist[v] is final",
+  "      for each edge x — y of weight wy, except the hidden one",
+  "        if d + wy < dist[y]",
+  "          dist[y] ← d + wy; pq.push(y, dist[y])",
+  "    if v was reached: best ← min(best, dist[v] + w)",
+  "  return best",
+];
+
+const pathCode = [
+  "procedure everySimplePath(n, edges)",
+  "  best ← ∞",
+  "  for each edge (u, v) of weight w",
+  "    hide (u, v)",
+  "    search(u, 0)",
+  "  return best",
+  "",
+  "procedure search(x, soFar)",
+  "  if x == v",
+  "    best ← min(best, soFar + w)",
+  "    return",
+  "  for each edge x — y of weight wy",
+  "    if y is on the path, or the edge is hidden: skip",
+  "    search(y, soFar + wy)",
+];
+
+const cycleLegend = [
+  { label: "Settled, or on the lightest cycle", className: "border border-emerald-500 bg-emerald-500/20" },
+  { label: "Reached, still in the queue", className: "border border-sky-500 bg-sky-500/20" },
+  { label: "Current node or edge", className: "border border-brand bg-brand/15" },
+  { label: "Hidden edge (dashed), or a cycle that doesn't win", className: "border border-amber-500 bg-amber-400/25" },
+];
+
+const cyclePresets: { label: string; input: CycleInput }[] = [
+  {
+    label: "0 → 1 → 4 → 0 weighs 6",
+    input: {
+      n: 5,
+      edges: [
+        [0, 1, 2],
+        [0, 4, 3],
+        [1, 2, 2],
+        [1, 3, 1],
+        [1, 4, 1],
+        [2, 3, 4],
+      ],
+    },
+  },
+  {
+    label: "1 → 3 → 4 → 1 weighs 5",
+    input: {
+      n: 5,
+      edges: [
+        [0, 1, 3],
+        [0, 4, 1],
+        [1, 2, 2],
+        [1, 3, 1],
+        [1, 4, 2],
+        [2, 3, 3],
+        [3, 4, 2],
+      ],
+    },
+  },
+  {
+    label: "Triangle of 3, plus a bridge",
+    input: { n: 4, edges: [[0, 1, 1], [1, 2, 1], [0, 2, 1], [2, 3, 5]] },
+  },
+  {
+    label: "Every pair linked, cycle weighs 3",
+    input: {
+      n: 5,
+      edges: [
+        [0, 1, 1],
+        [0, 2, 1],
+        [0, 3, 1],
+        [0, 4, 1],
+        [1, 2, 1],
+        [1, 3, 1],
+        [1, 4, 1],
+        [2, 3, 1],
+        [2, 4, 1],
+        [3, 4, 1],
+      ],
+    },
+  },
+];
+
+/** Neighbour inspections of the every-simple-path search, capped so a dense graph can't hang the page. */
+function countPathChecks(input: CycleInput) {
+  const adj = mstAdj(input);
+  let checks = 0;
+  for (let k = 0; k < input.edges.length; k++) {
+    const [u, v] = input.edges[k];
+    const path = new Set([u]);
+    const dfs = (x: number) => {
+      if (x === v || checks > CYCLE_BRUTE_LIMIT) return;
+      for (const [y, , ek] of adj[x]) {
+        checks++;
+        if (checks > CYCLE_BRUTE_LIMIT) return;
+        if (ek === k || path.has(y)) continue;
+        path.add(y);
+        dfs(y);
+        path.delete(y);
+      }
+    };
+    dfs(u);
+    if (checks > CYCLE_BRUTE_LIMIT) break;
+  }
+  return checks;
+}
+
+function cycleRun(input: CycleInput) {
+  const { n, edges } = input;
+  const rec = new Recorder();
+  const adj = mstAdj(input);
+  let best = Infinity;
+  let bestEdges: number[] = [];
+  let bestRoute = "–";
+  let hidden: number | null = null;
+  let current: number | null = null;
+  let hot: number | null = null;
+  let scoring: number[] | null = null;
+  let scoringWon = false;
+  const dist = Array(n).fill(Infinity);
+  const done = Array(n).fill(false);
+  const parent = Array(n).fill(-1);
+  const parentEdge = Array(n).fill(-1);
+  let pq: [number, number][] = [];
+  let showDist = false;
+
+  const vars = (edge: string): Var[] => [
+    { label: "best", value: best === Infinity ? "–" : String(best), tone: best < Infinity ? "good" : undefined },
+    { label: "edge", value: edge },
+    { label: "cycle", value: bestRoute },
+  ];
+  const onCycle = (ids: number[], i: number) => ids.some((k) => edges[k][0] === i || edges[k][1] === i);
+  const view = (edge: string) =>
+    cycleView(
+      input,
+      (i) => {
+        if (i === current) return "active";
+        if (scoring) return onCycle(scoring, i) ? (scoringWon ? "good" : "compare") : bestEdges.length && onCycle(bestEdges, i) ? "good" : "idle";
+        if (done[i]) return "good";
+        if (showDist && dist[i] < Infinity) return "write";
+        if (bestEdges.length && onCycle(bestEdges, i)) return "good";
+        return "idle";
+      },
+      (k) => {
+        if (k === hot) return "active";
+        if (scoring?.includes(k)) return scoringWon ? "good" : "compare";
+        if (k === hidden && !scoring) return "compare";
+        if (bestEdges.includes(k)) return "good";
+        return "idle";
+      },
+      {
+        badge: (i) => (showDist && dist[i] < Infinity ? String(dist[i]) : undefined),
+        dashed: scoring ? null : hidden,
+        vars: vars(edge),
+        list: showDist ? { label: "Priority queue (distance, node)", items: [...pq].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([d, node]) => `${d}:${node}`) } : undefined,
+      },
+    );
+
+  const resetSearch = () => {
+    dist.fill(Infinity);
+    done.fill(false);
+    parent.fill(-1);
+    parentEdge.fill(-1);
+    pq = [];
+    current = null;
+    hot = null;
+    scoring = null;
+    showDist = false;
+  };
+
+  rec.push(1, `A cycle is one edge plus another path between its ends. Hide each of the ${plural(edges.length, "edge")} in turn, and add its weight to the cheapest path that avoids it.`, view("–"));
+
+  for (let k = 0; k < edges.length; k++) {
+    const [u, v, w] = edges[k];
+    const edge = `${u}-${v} (${w})`;
+    resetSearch();
+    hidden = k;
+    showDist = true;
+    dist[u] = 0;
+    pq = [[0, u]];
+    rec.push(3, `Hide ${u}-${v}, weight ${w}. Search for another route from ${u} to ${v}. Node ${u} starts at distance 0.`, view(edge));
+
+    let reached = false;
+    while (pq.length) {
+      pq.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const [d, x] = pq.shift()!;
+      if (done[x]) {
+        current = x;
+        hot = null;
+        rec.push(7, `Node ${x} comes out again at distance ${d}. A cheaper entry already settled it, so skip this one.`, view(edge));
+        continue;
+      }
+      done[x] = true;
+      current = x;
+      hot = null;
+      if (x === v) {
+        reached = true;
+        rec.push(9, `Node ${v} comes out at distance ${d}. That is the cheapest route from ${u} that avoids ${u}-${v}.`, view(edge));
+        break;
+      }
+      rec.push(8, x === u ? `Settle the start, node ${u}. Check the edges that leave it.` : `Settle node ${x} at distance ${d}. Check the edges that leave it.`, view(edge));
+      for (const [y, wy, ek] of adj[x]) {
+        rec.ops++;
+        hot = ek;
+        if (ek === k) {
+          rec.push(10, `${x}-${y} is the hidden edge. Leave it out of this search.`, view(edge));
+          continue;
+        }
+        if (done[y]) {
+          rec.push(10, `Node ${y} is already settled, so ${x}-${y} of weight ${wy} can't improve it.`, view(edge));
+          continue;
+        }
+        if (d + wy < dist[y]) {
+          dist[y] = d + wy;
+          parent[y] = x;
+          parentEdge[y] = ek;
+          pq.push([dist[y], y]);
+          rec.push(12, `${x}-${y} of weight ${wy} reaches ${y} at ${d} + ${wy} = ${dist[y]}.`, view(edge));
+        } else {
+          rec.push(11, `${x}-${y} of weight ${wy} would reach ${y} at ${d + wy}, no better than ${dist[y]}.`, view(edge));
+        }
+      }
+    }
+
+    showDist = false;
+    current = null;
+    hot = null;
+    if (!reached) {
+      rec.push(13, `No path from ${u} to ${v} survives hiding ${u}-${v}, so that edge sits on no cycle. The best stays ${best === Infinity ? "unset" : best}.`, view("–"));
+      hidden = null;
+      continue;
+    }
+    const found = cycleFromParents(edges, parent, parentEdge, u, v, k, adj);
+    hidden = null;
+    if (!found) {
+      rec.push(13, `Node ${v} was reached, but the path back to ${u} could not be read off. The best stays ${best === Infinity ? "unset" : best}.`, view("–"));
+      continue;
+    }
+    scoring = found.edgeIds;
+    scoringWon = found.sum < best;
+    if (scoringWon) {
+      best = found.sum;
+      bestEdges = found.edgeIds;
+      bestRoute = found.route;
+      rec.push(13, `${found.text}. That's the lightest cycle so far.`, view("–"));
+    } else {
+      rec.push(13, `${found.text}. The lightest so far is still ${best}, ${bestRoute}.`, view("–"));
+    }
+  }
+
+  hidden = null;
+  scoring = null;
+  current = null;
+  hot = null;
+  rec.push(14, `Every edge has been tried. The lightest cycle weighs ${best}: ${bestRoute}.`, view("done"));
+  return { steps: rec.steps };
+}
+
+function pathRun(input: CycleInput) {
+  const { edges } = input;
+  const rec = new Recorder();
+  const adj = mstAdj(input);
+  let best = Infinity;
+  let bestEdges: number[] = [];
+  let bestRoute = "–";
+  let hidden: number | null = null;
+  let hot: number | null = null;
+  let scoring: number[] | null = null;
+  let scoringWon = false;
+  let path: number[] = [];
+  let stopped = false;
+
+  const onCycle = (ids: number[], i: number) => ids.some((k) => edges[k][0] === i || edges[k][1] === i);
+  const view = (edge: string) =>
+    cycleView(
+      input,
+      (i) => {
+        if (path.at(-1) === i) return "active";
+        if (scoring) return onCycle(scoring, i) ? (scoringWon ? "good" : "compare") : bestEdges.length && onCycle(bestEdges, i) ? "good" : "idle";
+        if (path.includes(i)) return "write";
+        if (bestEdges.length && onCycle(bestEdges, i)) return "good";
+        return "idle";
+      },
+      (k) => {
+        if (k === hot) return "active";
+        if (scoring?.includes(k)) return scoringWon ? "good" : "compare";
+        if (k === hidden && !scoring) return "compare";
+        if (bestEdges.includes(k)) return "good";
+        const at = path.indexOf(edges[k][0]);
+        const bt = path.indexOf(edges[k][1]);
+        if (at >= 0 && bt >= 0 && Math.abs(at - bt) === 1) return "write";
+        return "idle";
+      },
+      {
+        dashed: scoring ? null : hidden,
+        vars: [
+          { label: "best", value: best === Infinity ? "–" : String(best), tone: best < Infinity ? "good" : undefined },
+          { label: "edge", value: edge },
+          { label: "cycle", value: bestRoute },
+        ],
+        list: { label: "Path", items: path.map(String) },
+      },
+    );
+
+  rec.push(1, "Same question for each edge: hide it, then walk every simple path between its ends and keep the lightest one that gets there.", view("–"));
+
+  for (let k = 0; k < edges.length && !stopped; k++) {
+    const [u, v, w] = edges[k];
+    const edge = `${u}-${v} (${w})`;
+    hidden = k;
+    scoring = null;
+    hot = null;
+    path = [u];
+    rec.push(3, `Hide ${u}-${v}, weight ${w}. Walk every simple path from ${u} to ${v}.`, view(edge));
+
+    const search = (x: number, soFar: number) => {
+      if (stopped) return;
+      if (x === v) {
+        const found = cycleFromPath(edges, adj, path, k);
+        if (!found) return;
+        scoring = found.edgeIds;
+        scoringWon = found.sum < best;
+        hot = null;
+        if (scoringWon) {
+          best = found.sum;
+          bestEdges = found.edgeIds;
+          bestRoute = found.route;
+          rec.push(9, `${found.text}. That's the lightest cycle so far.`, view(edge));
+        } else {
+          rec.push(9, `${found.text}. The lightest so far is still ${best}, ${bestRoute}.`, view(edge));
+        }
+        scoring = null;
+        return;
+      }
+      for (const [y, wy, ek] of adj[x]) {
+        if (stopped) return;
+        rec.ops++;
+        hot = ek;
+        if (rec.ops > CYCLE_BRUTE_LIMIT) {
+          stopped = true;
+          rec.push(11, "Too many paths to keep drawing. The lightest cycle found before stopping is kept.", view(edge));
+          return;
+        }
+        if (ek === k || path.includes(y)) {
+          rec.push(12, ek === k ? `${x}-${y} is the hidden edge. Skip it.` : `${y} is already on this path. Skip it.`, view(edge));
+          continue;
+        }
+        path.push(y);
+        rec.push(13, `Walk ${x}-${y} of weight ${wy}. The path from ${u} now weighs ${soFar + wy}.`, view(edge));
+        search(y, soFar + wy);
+        path.pop();
+      }
+    };
+    search(u, 0);
+  }
+
+  hidden = null;
+  scoring = null;
+  hot = null;
+  path = [];
+  rec.push(5, stopped ? `Stopped early. The lightest cycle found weighs ${best === Infinity ? "nothing yet" : best}${bestRoute === "–" ? "" : `: ${bestRoute}`}.` : `Every simple path has been walked. The lightest cycle weighs ${best}: ${bestRoute}.`, view("done"));
+  return { steps: rec.steps };
+}
+
+const minimumWeightCycle = defineProblem<CycleInput>({
+  slug: "minimum-weight-cycle",
+  name: "Minimum Weight Cycle",
+  code: cycleCode,
+  opsLabel: ["neighbour check", "neighbour checks"],
+  raceHint: "Each tick is one neighbour check. Dijkstra stops at the far end of the hidden edge. The other search follows every simple path.",
+  presets: cyclePresets,
+  inputHint: "n ; undirected edges, e.g. 5 ; 0-1:2, 0-4:3, 1-4:1",
+  parse: parseCycle,
+  format: fmtMst,
+  solve: cycleRun,
+  rivals: [
+    {
+      id: "paths",
+      label: "Every simple path",
+      code: pathCode,
+      unavailable: (input) => {
+        const checks = countPathChecks(input);
+        return checks > CYCLE_BRUTE_LIMIT
+          ? `Trying every simple path checks more than ${CYCLE_BRUTE_LIMIT.toLocaleString("en-US")} neighbours, which is too many to animate. Dijkstra still runs.`
+          : null;
+      },
+      run: pathRun,
+    },
+  ],
+  legend: cycleLegend,
+});
+
 export const graphProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [courseSchedule, networkDelay, wordLadder, connectedComponents, prims, kruskals].map((p) => [p.slug, p]),
+  [courseSchedule, networkDelay, minimumWeightCycle, wordLadder, connectedComponents, prims, kruskals].map((p) => [p.slug, p]),
 );

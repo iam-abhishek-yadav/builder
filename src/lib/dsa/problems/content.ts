@@ -607,7 +607,7 @@ export const problemCategories: ProblemCategory[] = [
     name: "Graphs: topological sort, shortest paths & union-find",
     short: "Graphs",
     technique: "Graph Algorithms",
-    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, grow a minimum spanning tree with Prim's or Kruskal's, climb a word ladder with BFS and merge components with union-find.",
+    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, weigh the lightest cycle by hiding one edge at a time, grow a minimum spanning tree with Prim's or Kruskal's, climb a word ladder with BFS and merge components with union-find.",
     problems: [
       {
         slug: "course-schedule",
@@ -645,6 +645,25 @@ export const problemCategories: ProblemCategory[] = [
           "Shortest paths from one source with non-negative weights: latency, travel time, cost.",
           "Path With Minimum Effort, Cheapest Flights (with a stop limit, Bellman-Ford fits better) and Swim in Rising Water are Dijkstra variants.",
           "The same algorithm on a grid is in the pathfinding visualizer, next to A*.",
+        ],
+      },
+      {
+        slug: "minimum-weight-cycle",
+        technique: "Dijkstra's Algorithm",
+        name: name(graphProblems, "minimum-weight-cycle"),
+        summary: "Find the lightest cycle in an undirected weighted graph by hiding each edge and running Dijkstra between its ends.",
+        complexity: { best: "O(E·(V + E) log V)", average: "O(E·(V + E) log V)", worst: "O(E·(V + E) log V)", space: "O(V)" },
+        brute: "exponential",
+        practice: { label: "GeeksforGeeks", href: "https://www.geeksforgeeks.org/problems/minimum-weight-cycle/1" },
+        howItWorks: [
+          "A cycle is an edge plus some other path between that edge's two ends. Hide the edge and the cheapest remaining path, plus the edge's own weight, is the lightest cycle through it. The minimum over every edge is the answer.",
+          "Weights here are never negative, so Dijkstra finds that path. It grows distances from one end and stops when the other end leaves the priority queue, because that distance is final. Putting the hidden edge back closes the cycle.",
+          "Race it against a search that walks every simple path between the same two ends. Both score the same kind of candidate. Dijkstra drops a route once a cheaper one has settled the node; the other search keeps walking. On a sparse graph the two stay close. Add more edges and the path search pulls away.",
+        ],
+        whenToUse: [
+          "The lightest loop in a road or network map, when every cost is zero or positive.",
+          "The same hide-an-edge step proves an edge is a bridge: if Dijkstra cannot reconnect its ends, no cycle uses it.",
+          "Negative edge weights need Bellman-Ford from each vertex, or Floyd-Warshall. A settled Dijkstra distance is final only when every weight is zero or positive.",
         ],
       },
       {
