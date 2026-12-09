@@ -5,7 +5,16 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 const isProtectedRoute = createRouteMatcher(["/launch", "/launch/(.*)", "/bookmarks(.*)", "/studio(.*)", "/settings(.*)", "/me"]);
 
 export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) await auth.protect();
+  if (!isProtectedRoute(req)) return;
+  // Server Actions keep Clerk's 401. Everything else redirects to sign-in: auth.protect()
+  // answers a signed-out <Link> prefetch or client navigation (no text/html Accept,
+  // no Next-Url header) with a 404, which the router caches and shows on click.
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    await auth.protect();
+    return;
+  }
+  const { userId, redirectToSignIn } = await auth();
+  if (!userId) return redirectToSignIn({ returnBackUrl: req.url });
 });
 
 export const config = {
