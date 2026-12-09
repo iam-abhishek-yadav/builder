@@ -89,7 +89,7 @@ export default function LandingPage() {
           <Pillar
             icon={Rocket}
             title="Launchpad"
-            body="Ship a project and get upvotes and real feedback from other engineers. Every day has its own leaderboard."
+            body="Ship a project and get upvotes and real feedback from other engineers. Each week, Sunday through Saturday, has its own board."
             href="/launchpad"
             cta="See this week's launches"
           />
@@ -566,7 +566,7 @@ async function RoadmapHighlights() {
 
 async function TrendingLaunches() {
   await connection();
-  const top = (await getLeaderboard())
+  const top = (await getLeaderboard()).days
     .flatMap((d) => d.projects)
     .sort((a, b) => b.voteCount - a.voteCount)
     .slice(0, 6);

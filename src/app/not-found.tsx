@@ -7,7 +7,7 @@ import { learnSections } from "@/lib/learn/sections";
 export const metadata: Metadata = { title: "Not found", robots: { index: false } };
 
 const destinations = [
-  { href: "/launchpad", label: "Launchpad", description: "What builders shipped today" },
+  { href: "/launchpad", label: "Launchpad", description: "What builders shipped this week" },
   ...learnSections.map(({ href, label, description }) => ({ href, label, description })),
 ];
 

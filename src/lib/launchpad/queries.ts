@@ -1,12 +1,11 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { bookmark, comment, project, user, vote } from "@/db/schema";
 import { profileTags } from "@/lib/profiles/tags";
 import { tags } from "./tags";
-
-const LEADERBOARD_DAYS = 7;
+import { currentWeek, isoDate, weekFromKey } from "./weeks";
 
 // Correlated subqueries are written with explicit qualifiers: Drizzle omits table
 // names in single-table selects, which would make `"id"` resolve to the inner table.
@@ -24,22 +23,31 @@ const projectSummaryFields = {
   commentCount,
 };
 
-export type ProjectSummary = Awaited<ReturnType<typeof getLeaderboard>>[number]["projects"][number];
+export type ProjectSummary = Awaited<ReturnType<typeof getLeaderboard>>["days"][number]["projects"][number];
 
-/** Projects from the last week, grouped by UTC launch day and ranked by votes. */
-export async function getLeaderboard() {
+/**
+ * One Sunday–Saturday week, grouped by UTC launch day and ranked by votes.
+ * Omit `weekKey` for the current week. A future or invalid key falls back to the current week.
+ * "Today" and the current-week flag are read here, inside the cache, so they can lag by the
+ * cache lifetime around UTC midnight.
+ */
+export async function getLeaderboard(weekKey?: string) {
   "use cache";
   cacheTag(tags.projects);
   cacheLife("minutes");
 
-  const since = new Date();
-  since.setUTCHours(0, 0, 0, 0);
-  since.setUTCDate(since.getUTCDate() - (LEADERBOARD_DAYS - 1));
+  const now = new Date();
+  const current = currentWeek(now);
+  const requested = weekKey ? weekFromKey(weekKey) : null;
+  const week =
+    requested && requested.key === weekKey && requested.start.getTime() <= current.start.getTime()
+      ? requested
+      : current;
 
   const rows = await db
     .select(projectSummaryFields)
     .from(project)
-    .where(gte(project.launchedAt, since))
+    .where(and(gte(project.launchedAt, week.start), lt(project.launchedAt, week.end)))
     .orderBy(desc(voteCount), desc(project.launchedAt))
     .limit(300);
 
@@ -51,9 +59,28 @@ export async function getLeaderboard() {
   // Labels are computed here, inside the cache scope: reading the current time
   // during render is not allowed with Cache Components. They may lag by up to the
   // cache lifetime (minutes) around UTC midnight.
-  return [...days.entries()]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([day, projects]) => ({ day, label: dayLabel(day), projects }));
+  return {
+    weekKey: week.key,
+    currentKey: current.key,
+    todayKey: isoDate(now),
+    days: [...days.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([day, projects]) => ({ day, label: dayLabel(day), projects })),
+  };
+}
+
+/** Sunday of the earliest launch, or null when nothing has ever shipped. */
+export async function getEarliestWeekKey() {
+  "use cache";
+  cacheTag(tags.projects);
+  cacheLife("minutes");
+
+  const [row] = await db
+    .select({ launchedAt: project.launchedAt })
+    .from(project)
+    .orderBy(asc(project.launchedAt))
+    .limit(1);
+  return row ? currentWeek(row.launchedAt).key : null;
 }
 
 function dayLabel(day: string) {
