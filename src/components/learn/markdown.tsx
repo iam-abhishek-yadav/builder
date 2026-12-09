@@ -4,6 +4,7 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
+import { interactives } from "./interactives";
 import { MermaidDiagram } from "./mermaid-diagram";
 
 // Shared by article pages (server) and the Studio live preview (client).
@@ -23,6 +24,12 @@ const components: Components = {
       const el = code as ReactElement<{ className?: string; children?: ReactNode }>;
       if (el.props.className?.includes("language-mermaid")) {
         return <MermaidDiagram chart={textOf(el.props.children).trim()} />;
+      }
+      if (el.props.className?.includes("language-interactive")) {
+        const name = textOf(el.props.children).trim();
+        const Interactive = interactives[name];
+        if (Interactive) return <Interactive />;
+        return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Unknown interactive: {name}</p>;
       }
     }
     return <pre {...props}>{children}</pre>;
@@ -74,7 +81,7 @@ export function Markdown({ children, className }: { children: string; className?
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSlug, [rehypeHighlight, { detect: false, plainText: ["mermaid", "text", "txt"] }]]}
+        rehypePlugins={[rehypeSlug, [rehypeHighlight, { detect: false, plainText: ["mermaid", "interactive", "text", "txt"] }]]}
         components={components}
       >
         {children}

@@ -20,6 +20,12 @@ flowchart TD
 
 A link is written once and read hundreds or thousands of times. The create path can be careful. The open path has to be short.
 
+Step through both paths below, or skip it and read on. Every box and rule in it is explained in the sections that follow.
+
+```interactive
+url-shortener
+```
+
 ## Where the pieces sit
 
 The browser talks only to the app. Redis answers the opens that have been seen before, and it hands out the next id. Postgres is the record of every link. Empty Redis can be rebuilt from Postgres. Empty Postgres means the links are gone.
@@ -121,7 +127,7 @@ A counter is an integer that only goes up. If the step is atomic, two requests c
 ```mermaid
 flowchart LR
   n["Next number, say 125000"] --> enc[Write it in base62]
-  enc --> out["Short code, like w8k"]
+  enc --> out["Short code: ww8"]
 ```
 
 Base62 is `0-9`, `a-z`, and `A-Z`. Base64 also uses `+` and `/`, and `/` already separates path segments.
