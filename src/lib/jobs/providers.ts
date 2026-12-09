@@ -1,5 +1,6 @@
 import "server-only";
 import type { JobSourceKind } from "@/db/schema";
+import { htmlToMarkdown } from "./description";
 
 /** One posting from a provider, before classification. */
 export type RawJob = {
@@ -13,6 +14,8 @@ export type RawJob = {
   applyUrl: string;
   postedAt: Date;
   salary: string | null;
+  /** The posting's text as Markdown, when the provider sends it. */
+  description: string | null;
 };
 
 const TIMEOUT_MS = 20_000;
@@ -50,10 +53,19 @@ function date(value: unknown, fallback = new Date()) {
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 // ---- Greenhouse: https://developers.greenhouse.io/job-board.html ----
-type GreenhouseJob = { id: number; title: string; absolute_url: string; location?: { name?: string }; first_published?: string; updated_at?: string };
+type GreenhouseJob = {
+  id: number;
+  title: string;
+  absolute_url: string;
+  location?: { name?: string };
+  first_published?: string;
+  updated_at?: string;
+  /** Entity-escaped HTML, sent with ?content=true. */
+  content?: string;
+};
 
 async function greenhouse(token: string): Promise<RawJob[]> {
-  const data = (await getJson(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs`)) as { jobs?: GreenhouseJob[] };
+  const data = (await getJson(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}/jobs?content=true`)) as { jobs?: GreenhouseJob[] };
   if (!Array.isArray(data.jobs)) throw new Error("Unexpected response from Greenhouse");
   return data.jobs.map((j) => ({
     externalId: String(j.id),
@@ -65,6 +77,7 @@ async function greenhouse(token: string): Promise<RawJob[]> {
     applyUrl: str(j.absolute_url),
     postedAt: date(j.first_published ?? j.updated_at),
     salary: null,
+    description: htmlToMarkdown(j.content),
   }));
 }
 
@@ -77,7 +90,38 @@ type LeverJob = {
   country?: string;
   workplaceType?: string;
   categories?: { location?: string; allLocations?: string[]; commitment?: string };
+  description?: string;
+  lists?: { text?: string; content?: string }[];
+  additional?: string;
+  salaryRange?: { min?: number; max?: number; currency?: string; interval?: string };
 };
+
+const INTERVAL: Record<string, string> = {
+  "per-year-salary": "/year",
+  "per-month-salary": "/month",
+  "per-hour-wage": "/hour",
+  "per-week-salary": "/week",
+  "per-day-wage": "/day",
+};
+
+/** "₹12L–₹18L /year" style text from Lever's structured salary range. */
+function leverSalary(r: LeverJob["salaryRange"]): string | null {
+  if (!r || (!r.min && !r.max) || !r.currency) return null;
+  const fmt = new Intl.NumberFormat(r.currency === "INR" ? "en-IN" : "en-US", {
+    style: "currency",
+    currency: r.currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const range = r.min && r.max && r.min !== r.max ? `${fmt.format(r.min)}–${fmt.format(r.max)}` : fmt.format((r.min || r.max)!);
+  return `${range}${INTERVAL[r.interval ?? ""] ? ` ${INTERVAL[r.interval ?? ""]}` : ""}`;
+}
+
+/** Lever splits a posting into an intro, titled lists, and a closing section. */
+function leverHtml(j: LeverJob) {
+  const lists = (j.lists ?? []).map((l) => `<h3>${l.text ?? ""}</h3><ul>${l.content ?? ""}</ul>`).join("");
+  return `${j.description ?? ""}${lists}${j.additional ?? ""}`;
+}
 
 async function lever(token: string): Promise<RawJob[]> {
   const data = await getJson(`https://api.lever.co/v0/postings/${encodeURIComponent(token)}?mode=json`);
@@ -91,7 +135,8 @@ async function lever(token: string): Promise<RawJob[]> {
     employmentType: str(j.categories?.commitment),
     applyUrl: str(j.hostedUrl),
     postedAt: date(j.createdAt),
-    salary: null,
+    salary: leverSalary(j.salaryRange),
+    description: htmlToMarkdown(leverHtml(j)),
   }));
 }
 
@@ -111,6 +156,7 @@ type AshbyJob = {
   publishedAt?: string;
   shouldDisplayCompensationOnJobPostings?: boolean;
   compensation?: { scrapeableCompensationSalarySummary?: string | null };
+  descriptionHtml?: string;
 };
 
 async function ashby(token: string): Promise<RawJob[]> {
@@ -132,6 +178,7 @@ async function ashby(token: string): Promise<RawJob[]> {
         applyUrl: str(j.jobUrl),
         postedAt: date(j.publishedAt),
         salary: j.shouldDisplayCompensationOnJobPostings ? str(j.compensation?.scrapeableCompensationSalarySummary) || null : null,
+        description: htmlToMarkdown(j.descriptionHtml),
       };
     });
 }
@@ -162,7 +209,15 @@ type AmazonJob = {
   posted_date?: string;
   is_intern?: boolean | null;
   job_schedule_type?: string;
+  description?: string;
+  basic_qualifications?: string;
+  preferred_qualifications?: string;
 };
+
+function amazonHtml(j: AmazonJob) {
+  const part = (title: string, html?: string) => (html?.trim() ? `<h3>${title}</h3><p>${html}</p>` : "");
+  return `${j.description ?? ""}${part("Basic qualifications", j.basic_qualifications)}${part("Preferred qualifications", j.preferred_qualifications)}`;
+}
 type AmazonPage = { hits?: number; jobs?: AmazonJob[] };
 
 /** amazon.jobs categories that can hold tech roles; the title classifier does the rest. */
@@ -200,6 +255,7 @@ async function amazon(token: string): Promise<RawJob[]> {
         applyUrl: `https://www.amazon.jobs${j.job_path}`,
         postedAt: date(j.posted_date),
         salary: null,
+        description: htmlToMarkdown(amazonHtml(j)),
       });
     }
     if (page.jobs.length < 100 || offset + 100 >= (page.hits ?? 0)) break;
@@ -217,6 +273,7 @@ type EightfoldJob = {
   work_location_option?: string;
   t_create?: number;
   canonicalPositionUrl?: string;
+  job_description?: string;
 };
 type EightfoldPage = { count?: number; positions?: EightfoldJob[] };
 
@@ -267,6 +324,8 @@ async function eightfoldSearch(host: string, domain: string): Promise<RawJob[] |
         applyUrl: `https://${host}${j.positionUrl ?? `/careers/job/${j.id}`}`,
         postedAt: date(ts ? ts * 1000 : undefined),
         salary: null,
+        // The search API doesn't include the posting's text.
+        description: null,
       });
     }
     start += positions.length;
@@ -301,6 +360,7 @@ async function eightfold(token: string): Promise<RawJob[]> {
         applyUrl: str(j.canonicalPositionUrl) || `https://${host}/careers/job/${j.id}`,
         postedAt: date(j.t_create ? j.t_create * 1000 : undefined),
         salary: null,
+        description: htmlToMarkdown(j.job_description),
       });
     }
     if (page.positions.length < 10 || start + 10 >= (page.count ?? 0)) break;

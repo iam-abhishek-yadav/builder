@@ -1,13 +1,12 @@
+import Link from "next/link";
 import { ArrowUpRight, MapPin, Star } from "lucide-react";
-import { jobLevels, jobRoles } from "@/lib/jobs/classify";
+import { jobPath, levelLabel, roleLabel } from "@/lib/jobs/pages";
 import type { JobListItem } from "@/lib/jobs/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { cn } from "@/lib/utils";
 
-const roleLabel = Object.fromEntries(jobRoles.map((r) => [r.key, r.label]));
-const levelLabel = Object.fromEntries(jobLevels.map((l) => [l.key, l.label]));
-const deadlineFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+export const deadlineFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 function daysSince(iso: string) {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -40,14 +39,34 @@ export function CompanyTile({ name, className }: { name: string; className?: str
   );
 }
 
-const levelTone: Record<string, string> = {
+export const levelTone: Record<string, string> = {
   intern: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
   entry: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
   mid: "bg-muted text-foreground/80",
   senior: "bg-muted text-foreground/80",
 };
 
-/** One listing. The whole row opens the company's own posting in a new tab. */
+/**
+ * An "Asks for N+ yrs" chip. It turns amber when an internship or entry-level role asks for 3+
+ * years, which usually means the title undersells the bar.
+ */
+export function ExperienceChip({ years, level }: { years: number | null; level: string }) {
+  if (years === null) return null;
+  const mismatch = (level === "intern" || level === "entry") && years >= 3;
+  return (
+    <span
+      className={cn(
+        "rounded-md px-2 py-0.5",
+        mismatch ? "bg-amber-500/15 font-medium text-amber-800 dark:text-amber-400" : "border text-muted-foreground",
+      )}
+      title={mismatch ? "Listed as early-career, but the description asks for this much experience" : "Experience the description asks for"}
+    >
+      {years === 0 ? "No experience needed" : `Asks for ${years}+ yrs`}
+    </span>
+  );
+}
+
+/** One listing. The row opens the job's page; Apply goes straight to the company's posting. */
 export function JobRow({ job }: { job: JobListItem }) {
   const days = daysSince(job.postedAt);
   return (
@@ -61,15 +80,14 @@ export function JobRow({ job }: { job: JobListItem }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-medium leading-snug text-pretty">
-            <a
-              href={job.applyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href={jobPath(job)}
+              prefetch
               className="outline-none after:absolute after:inset-0 group-hover:text-brand focus-visible:underline"
             >
               {job.title}
-              <span className="sr-only"> at {job.company} (opens the company&apos;s site)</span>
-            </a>
+              <span className="sr-only"> at {job.company}</span>
+            </Link>
           </h2>
           <span className="flex shrink-0 items-center gap-2 pt-0.5 text-xs text-muted-foreground">
             {days <= 3 ? (
@@ -99,15 +117,22 @@ export function JobRow({ job }: { job: JobListItem }) {
           ) : null}
           <span className={cn("rounded-md px-2 py-0.5 font-medium", levelTone[job.level])}>{levelLabel[job.level]}</span>
           <span className="rounded-md border px-2 py-0.5 text-muted-foreground">{roleLabel[job.role]}</span>
+          <ExperienceChip years={job.experienceYears} level={job.level} />
           {job.salary ? <span className="rounded-md border px-2 py-0.5 text-muted-foreground">{job.salary}</span> : null}
           {job.deadline ? (
             <span className="rounded-md bg-amber-500/10 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-400">
               Apply by {deadlineFormat.format(new Date(job.deadline))}
             </span>
           ) : null}
-          <span className="ml-auto hidden items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors group-hover:border-foreground group-hover:bg-foreground group-hover:text-background sm:inline-flex">
+          <a
+            href={job.applyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative z-10 ml-auto hidden items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background focus-visible:border-foreground sm:inline-flex"
+          >
             Apply <ArrowUpRight className="size-3.5" aria-hidden />
-          </span>
+            <span className="sr-only"> for {job.title} at {job.company} (opens the company&apos;s site)</span>
+          </a>
         </div>
         {job.note ? <p className="mt-2 text-sm text-pretty text-muted-foreground">{job.note}</p> : null}
       </div>

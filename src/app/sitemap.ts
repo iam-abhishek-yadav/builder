@@ -5,6 +5,9 @@ import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
 import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
+import { landingCount, MIN_INDEXED_JOBS } from "@/lib/jobs/landing";
+import { companyPath, jobPath, landingFacets, landingPath, landingPlaces } from "@/lib/jobs/pages";
+import { getCompanies, getLandingCounts, getSitemapJobs } from "@/lib/jobs/queries";
 import { SITE_URL } from "@/lib/seo/site";
 import { getSitemapEntries } from "@/lib/seo/sitemap-queries";
 
@@ -16,7 +19,18 @@ const page = (path: string, extra: Omit<Entry, "url"> = {}): Entry => ({
 });
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { articles, roadmaps, sheets, projects } = await getSitemapEntries();
+  const [{ articles, roadmaps, sheets, projects }, jobs, companies, counts] = await Promise.all([
+    getSitemapEntries(),
+    getSitemapJobs(),
+    getCompanies(),
+    getLandingCounts(),
+  ]);
+  // Landing pages with enough open jobs to be worth a search result.
+  const landings = landingPlaces.flatMap((p) =>
+    [undefined, ...landingFacets.map((f) => f.key)]
+      .filter((f) => landingCount(counts, p.key, f) >= MIN_INDEXED_JOBS)
+      .map((f) => landingPath(p.key, f)),
+  );
   // A list page changes when anything in it does.
   const latest = (rows: { updatedAt: Date }[]) =>
     rows.length ? new Date(Math.max(...rows.map((r) => r.updatedAt.getTime()))) : undefined;
@@ -31,6 +45,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/roadmaps", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(roadmaps) }),
     page("/practice", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(sheets) }),
     page("/jobs", { changeFrequency: "daily", priority: 0.7 }),
+    ...landings.map((path) => page(path, { changeFrequency: "daily", priority: 0.6 })),
+    ...companies.filter((c) => c.n >= MIN_INDEXED_JOBS).map((c) => page(companyPath(c.company), { changeFrequency: "daily", priority: 0.5 })),
+    ...jobs.map((j) => page(jobPath(j), { lastModified: j.updatedAt, changeFrequency: "weekly", priority: 0.5 })),
     page("/contribute", { changeFrequency: "daily", priority: 0.6 }),
     page("/contribute/programs", { changeFrequency: "monthly", priority: 0.4 }),
     ...sortingAlgorithms.map((a) =>

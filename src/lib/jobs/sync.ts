@@ -3,6 +3,7 @@ import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { job, jobSource, type JobSource } from "@/db/schema";
 import { classifyLevel, classifyLocation, classifyRole } from "./classify";
+import { experienceYears } from "./description";
 import { providers } from "./providers";
 import { JOB_MAX_AGE_DAYS } from "./queries";
 
@@ -40,6 +41,7 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
     const where = classifyLocation({ text: r.location, remote: r.remote, countries: r.countries });
     if (!where.eligible) continue;
     seen.add(r.externalId);
+    const years = experienceYears(r.description);
     rows.push({
       sourceId: source.id,
       externalId: r.externalId,
@@ -49,8 +51,10 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
       cities: where.cities,
       remote: where.remote,
       role,
-      level: classifyLevel(r.title, r.employmentType),
+      level: classifyLevel(r.title, r.employmentType, years),
       salary: r.salary?.slice(0, 120) ?? null,
+      description: r.description,
+      experienceYears: years,
       applyUrl: r.applyUrl,
       postedAt: r.postedAt,
       status: "open" as const,
@@ -75,6 +79,8 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
           role: excluded("role"),
           level: excluded("level"),
           salary: excluded("salary"),
+          description: excluded("description"),
+          experienceYears: excluded("experience_years"),
           applyUrl: excluded("apply_url"),
           postedAt: excluded("posted_at"),
           status: excluded("status"),

@@ -47,6 +47,7 @@ async function EditJob({
         level: j.level,
         salary: j.salary ?? "",
         note: j.note ?? "",
+        description: j.description ?? "",
         deadline: j.deadline ? istDate.format(j.deadline) : "",
         featured: j.featured,
         status: j.status,

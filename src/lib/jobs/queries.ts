@@ -6,6 +6,7 @@ import {
   desc,
   eq,
   ilike,
+  isNotNull,
   isNull,
   or,
   sql,
@@ -26,6 +27,8 @@ export type JobFilters = {
   /** A city key from jobCities, or "remote". */
   where?: string;
   q?: string;
+  /** Exact company name (any case), for company pages. */
+  company?: string;
   /** "new" is pure newest-first. Unset is Top picks: newest first, with each company's roles spread out. */
   sort?: "new";
   page: number;
@@ -45,6 +48,7 @@ const listFields = {
   postedAt: job.postedAt,
   deadline: job.deadline,
   featured: job.featured,
+  experienceYears: job.experienceYears,
 };
 
 type FacetKey = "role" | "level" | "where";
@@ -65,6 +69,7 @@ function jobWhere(filters: Omit<JobFilters, "page">, omit?: FacetKey) {
     else if (filters.where)
       conditions.push(arrayContains(job.cities, [filters.where]));
   }
+  if (filters.company) conditions.push(sql`lower(${job.company}) = lower(${filters.company})`);
   if (filters.q) {
     const pattern = `%${filters.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     conditions.push(
@@ -176,6 +181,89 @@ export async function getJobStats() {
     .from(job)
     .where(and(eq(job.status, "open"), fresh));
   return row;
+}
+
+/** One job for its page, open or closed. Null when it was deleted (or never existed). */
+export async function getJob(id: string) {
+  "use cache";
+  cacheTag(jobsTags.feed);
+  cacheLife("hours");
+
+  const [row] = await db
+    .select({
+      ...listFields,
+      sourceId: job.sourceId,
+      externalId: job.externalId,
+      cities: job.cities,
+      description: job.description,
+      status: job.status,
+      lastSeenAt: job.lastSeenAt,
+      updatedAt: job.updatedAt,
+      // Closed, or past the listing window: the page says it's no longer open.
+      listed: sql<boolean>`(${job.status} = 'open' and ${fresh})`,
+    })
+    .from(job)
+    .where(eq(job.id, id))
+    .limit(1);
+  return row ?? null;
+}
+
+export type JobDetail = NonNullable<Awaited<ReturnType<typeof getJob>>>;
+
+/** Companies with open jobs: name and count, biggest first. */
+export async function getCompanies() {
+  "use cache";
+  cacheTag(jobsTags.feed);
+  cacheLife("hours");
+
+  const rows = await db
+    .select({ company: sql<string>`min(${job.company})`, n: count() })
+    .from(job)
+    .where(and(eq(job.status, "open"), fresh))
+    .groupBy(sql`lower(${job.company})`)
+    .orderBy(desc(count()));
+  return rows.map((r) => ({ company: r.company, n: Number(r.n) }));
+}
+
+/**
+ * Open jobs per place, by role and by level, for landing-page links and the sitemap. Places are
+ * "india" (everything), "remote", and each city key: counts[place][role or level].
+ */
+export async function getLandingCounts() {
+  "use cache";
+  cacheTag(jobsTags.feed);
+  cacheLife("hours");
+
+  const rows = await db
+    .select({ remote: job.remote, cities: job.cities, role: job.role, level: job.level, n: count() })
+    .from(job)
+    .where(and(eq(job.status, "open"), fresh))
+    .groupBy(job.remote, job.cities, job.role, job.level);
+  const counts: Record<string, Record<string, number>> = {};
+  for (const r of rows) {
+    const places = new Set(["india", ...(r.remote ? ["remote"] : []), ...r.cities]);
+    for (const place of places) {
+      const c = (counts[place] ??= {});
+      c[r.role] = (c[r.role] ?? 0) + Number(r.n);
+      c[r.level] = (c[r.level] ?? 0) + Number(r.n);
+      c.all = (c.all ?? 0) + Number(r.n);
+    }
+  }
+  return counts;
+}
+
+/** Open jobs with a description (the ones search engines can use), for the sitemap. */
+export async function getSitemapJobs() {
+  "use cache";
+  cacheTag(jobsTags.feed);
+  cacheLife("hours");
+
+  return db
+    .select({ id: job.id, title: job.title, company: job.company, updatedAt: job.updatedAt })
+    .from(job)
+    .where(and(eq(job.status, "open"), fresh, isNotNull(job.description)))
+    .orderBy(desc(job.postedAt))
+    .limit(40_000);
 }
 
 // ---- Studio (admin only; callers must check requireAdmin first). Uncached. ----

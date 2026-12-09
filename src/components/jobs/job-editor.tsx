@@ -24,6 +24,8 @@ export type EditableJob = {
   level: string;
   salary: string;
   note: string;
+  /** Markdown. */
+  description: string;
   /** yyyy-mm-dd or "" */
   deadline: string;
   featured: boolean;
@@ -137,6 +139,14 @@ export function JobEditor({ job, justCreated = false }: { job: EditableJob | nul
         </div>
         <Field id="note" label="Note (optional)" hint="Eligibility, batch, process. Up to 280 characters." error={err.note}>
           <Textarea id="note" name="note" rows={3} maxLength={280} defaultValue={job?.note} placeholder="2026 & 2027 grads. Online test, then 2 interviews." />
+        </Field>
+        <Field
+          id="description"
+          label="Description (optional)"
+          hint="Markdown. Paste the role's full text: the job's page shows it, and Google only lists jobs that have one."
+          error={err.description}
+        >
+          <Textarea id="description" name="description" rows={10} maxLength={20000} defaultValue={job?.description} placeholder={"### What you'll do\n- Build…\n\n### What we look for\n- …"} />
         </Field>
 
         <div className="flex flex-wrap items-center gap-6">

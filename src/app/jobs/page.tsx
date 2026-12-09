@@ -13,7 +13,9 @@ import { SkeletonText } from "@/components/ui/skeleton-text";
 import { isAdmin } from "@/lib/admin";
 import { jobCities, jobLevels, jobRoles } from "@/lib/jobs/classify";
 import { jobsHref, parseJobFilters } from "@/lib/jobs/params";
-import { getJobFacets, getJobs, getJobStats, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/jobs/queries";
+import { landingCount, MIN_INDEXED_JOBS } from "@/lib/jobs/landing";
+import { companyPath, landingFacets, landingPath, landingPlaces, parseLanding } from "@/lib/jobs/pages";
+import { getCompanies, getJobFacets, getJobs, getJobStats, getLandingCounts, JOBS_PAGE_SIZE, type JobFilters } from "@/lib/jobs/queries";
 import { cn } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -48,6 +50,10 @@ export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
       <Suspense fallback={<BoardSkeleton />}>
         <JobBoard searchParams={searchParams} />
       </Suspense>
+
+      <Suspense>
+        <PopularSearches />
+      </Suspense>
     </Container>
   );
 }
@@ -67,9 +73,64 @@ async function Stats() {
         </li>
       ))}
       <li className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-muted-foreground">
-        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Updated daily
+        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Checked daily on company sites
       </li>
     </ul>
+  );
+}
+
+/** Links to the busiest landing and company pages, so people and crawlers can find them. */
+async function PopularSearches() {
+  const [counts, companies] = await Promise.all([getLandingCounts(), getCompanies()]);
+  const pick = (links: { href: string; label: string; n: number }[], max: number) =>
+    links.filter((l) => l.n >= MIN_INDEXED_JOBS).sort((a, b) => b.n - a.n).slice(0, max);
+  const groups = [
+    {
+      title: "By city",
+      links: pick(
+        landingPlaces.filter((p) => p.key !== "india").map((p) => ({ href: landingPath(p.key), label: parseLanding(p.key)!.heading, n: landingCount(counts, p.key) })),
+        9,
+      ),
+    },
+    {
+      title: "By role",
+      links: pick(
+        landingFacets.map((f) => ({ href: landingPath("india", f.key), label: parseLanding("india", f.key)!.heading, n: landingCount(counts, "india", f.key) })),
+        15,
+      ),
+    },
+    {
+      title: "Popular in cities",
+      links: pick(
+        landingPlaces
+          .filter((p) => p.key !== "india")
+          .flatMap((p) => landingFacets.map((f) => ({ href: landingPath(p.key, f.key), label: parseLanding(p.key, f.key)!.heading, n: landingCount(counts, p.key, f.key) }))),
+        15,
+      ),
+    },
+    {
+      title: "Companies hiring",
+      links: pick(companies.map((c) => ({ href: companyPath(c.company), label: `Jobs at ${c.company}`, n: c.n })), 15),
+    },
+  ].filter((g) => g.links.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <nav aria-label="Popular job searches" className="mt-16 grid gap-8 border-t pt-10 sm:grid-cols-2 lg:grid-cols-4">
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h2 className="mb-3 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">{g.title}</h2>
+          <ul className="space-y-1.5 text-sm">
+            {g.links.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-muted-foreground hover:text-foreground">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
   );
 }
 

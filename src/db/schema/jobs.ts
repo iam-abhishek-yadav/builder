@@ -63,6 +63,10 @@ export const job = pgTable(
     salary: text(),
     /** Short admin note for hand-picked jobs (eligibility, batch, etc.). */
     note: text(),
+    /** The posting's full text as Markdown (converted from the provider's HTML), or null when it gave none. */
+    description: text(),
+    /** Fewest years of experience the description asks for, when it says. */
+    experienceYears: integer(),
     applyUrl: text().notNull(),
     postedAt: timestamp({ withTimezone: true }).notNull(),
     deadline: timestamp({ withTimezone: true }),

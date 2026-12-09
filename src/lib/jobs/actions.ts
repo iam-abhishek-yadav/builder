@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { job, jobSource, jobSourceKind } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { jobCities, jobLevels, jobRoles } from "./classify";
+import { experienceYears } from "./description";
 import { providers } from "./providers";
 import { syncAllSources, syncSource } from "./sync";
 import { jobsTags } from "./tags";
@@ -127,6 +128,7 @@ const jobSchema = z.object({
   level: z.enum(levelKeys, { error: "Pick a level" }),
   salary: optional(120),
   note: optional(280),
+  description: optional(20_000),
   deadline: z
     .union([z.literal(""), z.iso.date({ error: "Pick a date" })])
     .transform((v) => (v ? new Date(`${v}T23:59:59+05:30`) : null)),
@@ -150,6 +152,7 @@ export async function saveJob(jobId: string | null, _prev: JobFormState, formDat
     level: text("level"),
     salary: text("salary"),
     note: text("note"),
+    description: text("description"),
     deadline: text("deadline"),
     featured: formData.get("featured") === "on",
     status: text("status") || "open",
@@ -170,6 +173,8 @@ export async function saveJob(jobId: string | null, _prev: JobFormState, formDat
     level: d.level as (typeof jobLevels)[number]["key"],
     salary: d.salary,
     note: d.note,
+    description: d.description,
+    experienceYears: experienceYears(d.description),
     deadline: d.deadline,
     featured: d.featured,
     status: d.status,

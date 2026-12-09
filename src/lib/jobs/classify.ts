@@ -69,8 +69,22 @@ export function classifyRole(title: string): JobRole | null {
   return null;
 }
 
-/** Seniority from the title, with the provider's employment type as a hint for internships. */
-export function classifyLevel(title: string, employmentType = ""): JobLevel {
+/**
+ * Seniority from the title, with the provider's employment type as a hint for internships. When the
+ * title says nothing about seniority, the years of experience the description asks for decide it.
+ */
+export function classifyLevel(title: string, employmentType = "", years: number | null = null): JobLevel {
+  const level = levelFromTitle(title, employmentType);
+  if (level !== "mid" || years === null || MID_WORDS.test(title)) return level;
+  if (years <= 1) return "entry";
+  if (years >= 6) return "senior";
+  return "mid";
+}
+
+/** Titles that say mid level outright, so experience shouldn't move them. */
+const MID_WORDS = /\b(mid|intermediate|(engineer|developer|sde|swe)[\s-]?(ii|2))\b/i;
+
+function levelFromTitle(title: string, employmentType: string): JobLevel {
   if (/\b(intern(ship)?|trainee|apprentice(ship)?)\b/i.test(title) || /intern/i.test(employmentType)) return "intern";
   // Explicit early-career wording wins…
   if (/\b(new grad(uate)?|graduate|fresher|freshers|entry[\s-]?level|junior|jr\.?|campus|early career|university|associate (software|engineer|developer))\b/i.test(title)) {
