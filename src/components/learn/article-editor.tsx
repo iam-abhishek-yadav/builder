@@ -79,10 +79,12 @@ export function ArticleEditor({
   const slug = state.slug ?? article?.slug;
 
   const [body, setBody] = useState(article?.body ?? STARTER);
+  const [topicId, setTopicId] = useState(article?.topicId ?? topics[0]?.id ?? "");
+  const caseStudy = topics.find((t) => t.id === topicId)?.slug === LINK_TOPIC_SLUG;
   const [format, setFormat] = useState<ArticleFormat>(
     article && !article.body.trim() && article.sourceUrl ? "link" : "article",
   );
-  const isLink = format === "link";
+  const isLink = format === "link" && !caseStudy;
   const preview = useDeferredValue(body);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [dirty, setDirty] = useState(false);
@@ -165,37 +167,41 @@ export function ArticleEditor({
         <div className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
           {/* Metadata */}
           <div className="space-y-4">
-            <input type="hidden" name="format" value={format} />
+            <input type="hidden" name="format" value={isLink ? "link" : "article"} />
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex rounded-lg border p-0.5" role="radiogroup" aria-label="Format">
-                {(
-                  [
-                    ["article", "Full article"],
-                    ["link", "Link to original"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={format === value}
-                    onClick={() => {
-                      setFormat(value);
-                      setDirty(true);
-                    }}
-                    className={cn(
-                      "rounded-md px-3 py-1 text-sm",
-                      format === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {caseStudy ? null : (
+                <div className="inline-flex rounded-lg border p-0.5" role="radiogroup" aria-label="Format">
+                  {(
+                    [
+                      ["article", "Full article"],
+                      ["link", "Link to original"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={format === value}
+                      onClick={() => {
+                        setFormat(value);
+                        setDirty(true);
+                      }}
+                      className={cn(
+                        "rounded-md px-3 py-1 text-sm",
+                        format === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <span className="text-xs text-muted-foreground">
-                {isLink
-                  ? "Only the name, company, tags and link are kept. Readers go straight to the original."
-                  : "Your own write-up, hosted here."}
+                {caseStudy
+                  ? "Your write-up stays on this site. Company and the original URL are required."
+                  : isLink
+                    ? "Only the name, company, tags and link are kept. Readers go straight to the original."
+                    : "Your own write-up, hosted here."}
               </span>
             </div>
             <div className="space-y-1">
@@ -238,12 +244,16 @@ export function ArticleEditor({
                   </Link>
                 </div>
                 <select
-                  {...field("topicId")}
-                  defaultValue={(v?.topicId as string | undefined) ?? topics[0]?.id ?? ""}
+                  id="topicId"
+                  name="topicId"
+                  value={topicId}
                   required
+                  aria-invalid={errors.topicId ? true : undefined}
                   onChange={(e) => {
-                    const picked = topics.find((t) => t.id === e.target.value);
-                    if (!article && body === STARTER && picked?.slug === LINK_TOPIC_SLUG) setFormat("link");
+                    const next = e.target.value;
+                    setTopicId(next);
+                    setDirty(true);
+                    if (topics.find((t) => t.id === next)?.slug === LINK_TOPIC_SLUG) setFormat("article");
                   }}
                   className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
@@ -268,13 +278,13 @@ export function ArticleEditor({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label htmlFor="sourceName">{isLink ? "Company" : "Source"}</Label>
-                  <Input {...field("sourceName")} required={isLink} placeholder={isLink ? "Discord" : "Anthropic Eng."} />
+                  <Label htmlFor="sourceName">{isLink || caseStudy ? "Company" : "Source"}</Label>
+                  <Input {...field("sourceName")} required={isLink || caseStudy} placeholder={isLink || caseStudy ? "Discord" : "Anthropic Eng."} />
                   {err("sourceName")}
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="sourceUrl">{isLink ? "Original URL" : "Source URL"}</Label>
-                  <Input {...field("sourceUrl")} required={isLink} type="url" placeholder="https://" />
+                  <Label htmlFor="sourceUrl">{isLink || caseStudy ? "Original URL" : "Source URL"}</Label>
+                  <Input {...field("sourceUrl")} required={isLink || caseStudy} type="url" placeholder="https://" />
                   {err("sourceUrl")}
                 </div>
               </div>

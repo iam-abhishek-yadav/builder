@@ -33,10 +33,12 @@ export function ArticleLink({
   );
 }
 
-/** "12 min read" for our articles; the company (or site) for link-only entries. */
+/** "Discord · 8 min read" when we name a source. Link-only entries show the company, since they have no page. */
 export function articleByline(article: Pick<ArticleSummary, "isLink" | "sourceName" | "sourceUrl" | "readingMinutes">) {
-  if (!article.isLink) return `${article.readingMinutes} min read`;
-  return article.sourceName ?? (article.sourceUrl ? new URL(article.sourceUrl).hostname : "External");
+  const company = article.sourceName ?? (article.sourceUrl ? new URL(article.sourceUrl).hostname : null);
+  if (article.isLink) return company ?? "External";
+  if (company) return `${company} · ${article.readingMinutes} min read`;
+  return `${article.readingMinutes} min read`;
 }
 
 /** Tag chips that filter Learn by tag. They sit above a card's full-size title link. */

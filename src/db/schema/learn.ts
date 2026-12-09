@@ -32,10 +32,11 @@ export const article = pgTable(
     tags: text().array().notNull().default([]),
     /**
      * Markdown (GitHub-flavored). Rendered without raw HTML.
-     * Empty for link-only entries (e.g. case studies): those open `sourceUrl` directly.
+     * Empty for link-only entries: those open `sourceUrl` directly.
+     * Case studies are full write-ups and keep their body.
      */
     body: text().notNull().default(""),
-    /** Link to an original source, e.g. a company engineering blog post. Required for link-only entries. */
+    /** Link to an original source, e.g. a company engineering blog post. Required for link-only entries and case studies. */
     sourceUrl: text(),
     /** Source or company name, e.g. "Discord". */
     sourceName: text(),

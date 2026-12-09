@@ -106,21 +106,21 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
 
       <div className="mt-12 grid gap-12 border-t pt-10 lg:grid-cols-[minmax(0,1fr)_220px]">
         <div className="max-w-3xl min-w-0">
+          <Markdown>{article.body}</Markdown>
           {article.sourceUrl ? (
             <a
               href={article.sourceUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="mb-8 flex items-center justify-between gap-4 rounded-xl border bg-muted/40 p-4 text-sm hover:border-foreground/30"
+              className="mt-12 flex items-center justify-between gap-4 rounded-xl border bg-muted/40 p-4 text-sm hover:border-foreground/30"
             >
               <span>
-                <span className="text-muted-foreground">Based on </span>
+                <span className="text-muted-foreground">Read the original on </span>
                 <span className="font-medium">{article.sourceName ?? new URL(article.sourceUrl).hostname}</span>
               </span>
               <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
             </a>
           ) : null}
-          <Markdown>{article.body}</Markdown>
           <WasThisUseful path={path} kind="article" />
         </div>
         {toc.length > 1 ? (

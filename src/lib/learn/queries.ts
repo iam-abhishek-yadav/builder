@@ -16,7 +16,7 @@ const listFields = {
   publishedAt: article.publishedAt,
   sourceUrl: article.sourceUrl,
   sourceName: article.sourceName,
-  /** Link-only entry (no body): it opens `sourceUrl` instead of an article page. */
+  /** Link-only entry (no body): it opens `sourceUrl` instead of an article page. Case studies keep a body. */
   isLink: sql<boolean>`(${article.body} = '' and ${article.sourceUrl} is not null)`,
   topic: { slug: topic.slug, name: topic.name },
 };

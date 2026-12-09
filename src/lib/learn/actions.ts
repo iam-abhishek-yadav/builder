@@ -48,8 +48,18 @@ export async function saveArticle(
   if (articleId && !existing) return { error: "Article not found." };
 
   const data = parsed.data;
-  const [topicRow] = await db.select({ id: topic.id }).from(topic).where(eq(topic.id, data.topicId)).limit(1);
+  const [topicRow] = await db.select({ id: topic.id, slug: topic.slug }).from(topic).where(eq(topic.id, data.topicId)).limit(1);
   if (!topicRow) return { fieldErrors: { topicId: ["Pick a topic"] }, values, error: "Fix the highlighted fields." };
+  if (topicRow.slug === "case-study") {
+    const fieldErrors: ArticleFormState["fieldErrors"] = {};
+    if (!data.sourceUrl) fieldErrors.sourceUrl = ["Link to the original article"];
+    if (!data.sourceName) fieldErrors.sourceName = ["Name the company"];
+    if (data.summary.length < 20) fieldErrors.summary = ["At least 20 characters"];
+    if (data.body.length < 50) fieldErrors.body = ["Write the case study. Readers stay on this page."];
+    if (fieldErrors.sourceUrl || fieldErrors.sourceName || fieldErrors.summary || fieldErrors.body) {
+      return { fieldErrors, values, error: "A case study needs your write-up, the company, and the original URL." };
+    }
+  }
   const slug = await uniqueSlug(data.slug || slugify(data.title), articleId);
   const status =
     intent === "publish" ? "published" : intent === "unpublish" ? "draft" : (existing?.status ?? "draft");
