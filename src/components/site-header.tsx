@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { HeaderAuth } from "@/components/auth/header-auth";
@@ -6,7 +5,6 @@ import { Container } from "@/components/container";
 import { Logo } from "@/components/logo";
 import { NavLinks, NavLinksStatic } from "@/components/nav-links";
 import { ProfileNudge } from "@/components/profiles/profile-nudge";
-import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/session";
 
@@ -28,9 +26,6 @@ export function SiteHeader() {
         {/* Desktop: nav inline. Mobile: nav gets its own row below so actions always fit. */}
         <Nav className="hidden items-center gap-0.5 sm:flex" />
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/launch" className={buttonVariants({ size: "sm", variant: "outline" })}>
-            Launch
-          </Link>
           {/* Reading auth needs request data, so it sits behind Suspense (Cache Components). */}
           {/* Fixed slot: "Sign in · Sign up free" (just "Sign up" on phones) and the avatar both fit, so nothing beside it moves. */}
           <div className="flex h-8 w-[4.75rem] items-center justify-end sm:w-[11rem]">
