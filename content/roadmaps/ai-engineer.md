@@ -43,6 +43,7 @@ You don't need to train models, but you need a working mental model to debug the
 - Pre-training, fine-tuning and RLHF :: How a base model becomes an assistant
 - Reasoning models :: Models that think before answering, and when the extra latency and cost are worth it
 - Choosing a model :: Quality versus latency versus cost, hosted versus open-weight
+  - learn: anthropic-s-migration-of-messages-api-from-python-to-rust
 - (optional) Build a small language model from scratch :: Demystifies everything above
   - [Andrej Karpathy: Neural Networks, Zero to Hero](https://karpathy.ai/zero-to-hero.html)
 
@@ -115,6 +116,7 @@ Evaluation is what separates a demo from a product, and the skill hiring manager
 - Code-based graders :: Exact match, schema checks, regex, unit tests on generated code
 - LLM-as-judge :: Grade open-ended outputs with a model, and check the judge against human labels
 - Evals in CI :: Run them on every prompt or model change, like regression tests
+  - learn: how-uber-evals-1-million-agent-skill-invocations-a-month
 - Online evaluation :: User feedback, sampled reviews, monitoring quality in production
 - Learn from a real system :: How a large company evaluates agent behaviour at scale
   - learn: how-uber-evals-1-million-agent-skill-invocations-a-month

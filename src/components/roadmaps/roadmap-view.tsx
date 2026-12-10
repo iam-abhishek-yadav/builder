@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SignInButton } from "@clerk/nextjs";
+import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { useOptimistic, useState, useTransition } from "react";
 import { BookOpen, Check, ExternalLink, Sparkles } from "lucide-react";
 import { useSignedIn } from "@/components/auth/use-signed-in";
@@ -66,12 +66,18 @@ export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], server
             />
           ) : (
             <p className="text-sm text-muted-foreground">
+              <SignUpButton mode="modal">
+                <button type="button" className="font-medium text-foreground underline underline-offset-4">
+                  Sign up free
+                </button>
+              </SignUpButton>{" "}
+              or{" "}
               <SignInButton mode="modal">
                 <button type="button" className="font-medium text-foreground underline underline-offset-4">
-                  Sign in
+                  sign in
                 </button>
               </SignInButton>{" "}
-              to track your progress.
+              to tick off steps and keep your progress.
             </p>
           )
         ) : (

@@ -53,6 +53,8 @@ Your API is a contract other teams build on. Good API design is mostly consisten
 - Pagination, filtering and sorting :: Offset versus cursor pagination
   - Cursor pagination stays fast and correct on large, changing tables; offset pagination does neither.
 - Idempotency :: Make retries safe with idempotency keys
+  - learn: stripe-idempotency
+  - learn: airbnb-avoiding-double-payments
   - Essential for payments and anything a client may retry after a timeout.
   - [Stripe: designing robust APIs with idempotency](https://stripe.com/blog/idempotency)
 - Versioning and backward compatibility :: Add fields, don't change or remove them
@@ -63,6 +65,7 @@ Your API is a contract other teams build on. Good API design is mostly consisten
 - (optional) gRPC :: Protobuf contracts and fast service-to-service calls
   - [gRPC introduction](https://grpc.io/docs/what-is-grpc/introduction/)
 - (optional) Real-time APIs :: WebSockets and server-sent events
+  - learn: real-time-messaging-at-slack
 
 ## Databases, properly
 Most backend work is getting data in and out of a database correctly and quickly. PostgreSQL is the most used database among developers, so start there.
@@ -85,6 +88,7 @@ Most backend work is getting data in and out of a database correctly and quickly
   - MongoDB for flexible documents, DynamoDB or Cassandra for huge, predictable access patterns. Pick them for a reason, not by default.
   - [MongoDB data modelling](https://www.mongodb.com/docs/manual/data-modeling/)
 - (optional) Full-text search :: Postgres full-text search first, Elasticsearch or OpenSearch when you outgrow it
+  - learn: github-code-search
 
 ## Authentication and security
 Security mistakes are the most expensive ones a backend engineer can make. Learn the standard approaches and don't invent your own.
@@ -103,6 +107,7 @@ Security mistakes are the most expensive ones a backend engineer can make. Learn
   - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - Secrets management :: Keep keys out of code and logs, rotate them
 - Rate limiting and abuse prevention :: Protect login, signup and expensive endpoints
+  - learn: github-sharded-redis-rate-limiter
 - (optional) Managed auth providers :: Clerk, Auth0, Cognito or Firebase Auth when you would rather not run auth yourself
 
 ## Caching and performance
@@ -110,12 +115,14 @@ Measure first, then optimise. Caching is powerful and also the source of many su
 
 - Profile before optimising :: Find where time actually goes: database, network, CPU or locks
 - Cache patterns :: Cache-aside, write-through, TTLs, and invalidation
+  - learn: cache-made-consistent
   - Decide up front how stale data may be, and how a cache entry gets removed when the source changes.
 - Redis :: Caching, counters, rate limiters, locks and simple queues
   - [Redis documentation](https://redis.io/docs/latest/)
 - HTTP caching and CDNs :: Cache-Control, ETags, and serving static content from the edge
   - [MDN: HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
 - Cache stampedes and hot keys :: What happens when a popular entry expires under load
+  - learn: uber-40-million-reads-per-second
 
 ## Background work and messaging
 Anything slow, unreliable or not needed for the response should move out of the request path.
@@ -169,8 +176,10 @@ Writing the code is half the job. The other half is deploying it safely and know
 Learn these once your fundamentals are solid. They are the core of senior backend interviews and of the system design roadmap.
 
 - Horizontal scaling and load balancing :: Stateless services behind a load balancer
+  - learn: how-discord-scaled-elixir-to-5-million-users
 - Database replication :: Read replicas, replication lag, failover
 - Partitioning and sharding :: Splitting data when one database is not enough
+  - learn: sharding-postgres-at-notion
 - Consistency trade-offs :: CAP, eventual consistency, and what your users actually notice
 - Monolith versus microservices :: Start with a modular monolith, split when team or scale demands it
 - Go deeper :: The full design curriculum

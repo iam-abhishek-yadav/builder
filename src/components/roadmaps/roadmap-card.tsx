@@ -14,17 +14,8 @@ export function RoadmapCard({ roadmap, progress }: { roadmap: RoadmapSummary; pr
           {roadmap.title}
         </Link>
       </h3>
-      <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{roadmap.summary}</p>
-      <ol className="mt-4 flex flex-wrap gap-1.5">
-        {roadmap.stageTitles.slice(0, 5).map((t, i) => (
-          <li key={t} className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
-            <span className="font-mono">{i + 1}.</span> {t}
-          </li>
-        ))}
-        {roadmap.stageTitles.length > 5 ? (
-          <li className="px-1 text-xs text-muted-foreground">+{roadmap.stageTitles.length - 5} more</li>
-        ) : null}
-      </ol>
+      {/* Kept short for scanning: the full stage list lives on /roadmaps and the roadmap page. */}
+      <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{roadmap.summary}</p>
       <div className="mt-auto flex items-center justify-between gap-4 pt-5 text-xs text-muted-foreground">
         {typeof progress === "number" ? (
           <span className="flex flex-1 items-center gap-2">
@@ -103,14 +94,7 @@ export function RoadmapCardSkeleton() {
     <div aria-hidden className="flex h-full flex-col rounded-xl border bg-card p-5">
       <SkeletonText className="font-mono text-[11px]" width="11rem" />
       <SkeletonText className="mt-3 text-lg leading-snug font-semibold" width="65%" />
-      <SkeletonText className="mt-2 text-sm" lines={3} lastWidth="50%" />
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {["6rem", "8rem", "5rem", "7rem"].map((w) => (
-          <span key={w} className="rounded-full border px-2 py-0.5 text-xs">
-            <SkeletonText as="span" className="block" width={w} />
-          </span>
-        ))}
-      </div>
+      <SkeletonText className="mt-2 text-sm" lines={2} lastWidth="50%" />
     </div>
   );
 }

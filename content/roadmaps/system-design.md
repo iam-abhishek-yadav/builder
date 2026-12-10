@@ -25,11 +25,16 @@ Every large system is assembled from the same dozen components. Learn what each 
 - CDNs :: Serve static and cacheable content close to users
 - Caches :: In-process caches and distributed caches like Redis
   - The questions to answer: what to cache, how stale it may be, and how entries are invalidated.
+  - learn: cache-made-consistent
+  - learn: dropbox-chrono-metadata-cache
 - Relational databases :: Strong consistency, transactions, joins
 - NoSQL databases :: Key-value, document, wide-column and graph stores, and the access patterns they fit
 - Object storage :: Files, images and video in S3-style blob stores
+  - learn: inside-the-magic-pocket
 - Queues and event streams :: Decoupling producers from consumers
 - Search indexes :: Inverted indexes for text search, Elasticsearch or OpenSearch
+  - learn: github-code-search
+  - learn: how-discord-indexes-trillions-of-messages
 - (optional) Time-series and analytics stores :: Metrics, logs and OLAP databases
 
 ## Data at scale
@@ -41,6 +46,8 @@ Most hard design problems are data problems. This stage is the heart of the subj
   - Read-your-writes: after a user updates their profile, make sure they don't read a stale replica.
 - Partitioning and sharding :: By key range or by hash, and choosing a shard key
   - A bad shard key creates hot partitions. Think about the access pattern before the data size.
+  - learn: sharding-postgres-at-notion
+  - learn: how-discord-stores-trillions-of-messages
 - Consistent hashing :: Adding or removing nodes without reshuffling everything
 - Transactions and isolation :: ACID, isolation anomalies, and distributed transactions
 - SQL versus NoSQL :: Choose by access patterns, consistency needs and team familiarity
@@ -57,6 +64,7 @@ Once data lives on more than one machine, networks fail, clocks drift and messag
 - Quorums :: Why reading and writing to a majority gives consistency
   - [Amazon's Dynamo paper](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf)
 - Idempotency and delivery guarantees :: At-most-once, at-least-once, and why exactly-once is mostly an illusion
+  - learn: stripe-idempotency
 - Time and ordering :: Clock skew, logical clocks, and why timestamps can lie
 - (optional) Read the classic papers :: Google File System, MapReduce, Bigtable, Spanner
   - [Papers We Love](https://paperswelove.org/)
@@ -66,6 +74,8 @@ How services talk to each other determines coupling, latency and failure behavio
 
 - Synchronous APIs :: REST, gRPC and GraphQL, and when each fits
 - Real-time delivery :: Polling, long polling, server-sent events and WebSockets
+  - learn: real-time-messaging-at-slack
+  - learn: how-figma-multiplayer-works
 - Asynchronous messaging :: Work queues versus publish-subscribe
 - Event-driven architecture :: Events as the source of truth, and the complexity that comes with it
 - Sagas and the outbox pattern :: Business transactions that span services
@@ -79,6 +89,7 @@ Senior interviews now grade operational thinking explicitly: what breaks first, 
   - [AWS Builders' Library: timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 - Circuit breakers and bulkheads :: Stop one failing dependency from taking everything down
 - Rate limiting and load shedding :: Token bucket, leaky bucket, sliding window
+  - learn: github-sharded-redis-rate-limiter
 - Backpressure and graceful degradation :: Serve a reduced experience instead of failing completely
 - Redundancy and failover :: Multiple availability zones and regions, active-active versus active-passive
 - SLIs, SLOs and error budgets :: Define "reliable enough" in numbers
@@ -119,18 +130,26 @@ Work through these until you can drive the discussion yourself. Each one teaches
 - URL shortener :: ID generation, redirects at scale, analytics
   - learn: design-a-url-shortener
 - Rate limiter :: Algorithms, distributed counters, where to enforce it
+  - learn: github-sharded-redis-rate-limiter
 - News feed :: Fan-out on write versus fan-out on read, ranking, celebrities
 - Chat application :: WebSockets, presence, message ordering, delivery receipts, group chats
+  - learn: real-time-messaging-at-slack
+  - learn: how-discord-scaled-elixir-to-5-million-users
 - Notification system :: Multiple channels, priorities, retries, user preferences
+  - learn: phonepe-bullhorn
 - Ride-hailing :: Location updates, geospatial indexing, matching drivers to riders
   - Popular at Indian companies such as Ola, Uber and Rapido. Geohashes or quadtrees for "nearby drivers".
+  - learn: uber-h3-spatial-index
 - Payments and wallets :: Ledgers, idempotency, reconciliation, exactly-once money movement
   - Very common at Indian fintech companies (PhonePe, Razorpay, Paytm, Cred). Think about double-entry ledgers and what happens when the bank times out.
+  - learn: airbnb-avoiding-double-payments
+  - learn: stripe-idempotency
 - Search autocomplete :: Tries, top-k suggestions, precomputation
   - [Trie, step by step](/learn/dsa/trees/implement-trie-prefix-tree)
 - Video streaming :: Upload pipeline, transcoding, adaptive bitrate, CDN delivery
 - E-commerce flash sale :: Inventory under extreme concurrency, queues, preventing overselling
 - Distributed cache or key-value store :: Partitioning, replication, eviction
+  - learn: uber-40-million-reads-per-second
 - (optional) Web crawler and file storage service :: Politeness and deduplication; chunking and sync
 - Learn from public material :: An open collection of designs and building blocks
   - [The System Design Primer](https://github.com/donnemartin/system-design-primer)
@@ -145,6 +164,7 @@ LLM components are now common in design interviews at AI-first companies and for
 - Agents and tool use :: Tool permissions, loops, human approval, sandboxing
 - Caching and cost control :: Prompt caching, response caching, routing easy requests to cheaper models
 - Evaluation and monitoring :: Offline eval sets, online quality signals, regressions after a model change
+  - learn: how-uber-evals-1-million-agent-skill-invocations-a-month
 - Safety :: Prompt injection, data leakage, guardrails, audit logs
   - [OWASP Top 10 for LLM applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 - Go deeper :: The full AI engineering path

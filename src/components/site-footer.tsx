@@ -4,13 +4,6 @@ import { Logo } from "@/components/logo";
 
 const columns = [
   {
-    title: "Build",
-    links: [
-      { href: "/launchpad", label: "Launchpad" },
-      { href: "/launch", label: "Launch a project" },
-    ],
-  },
-  {
     title: "Learn",
     links: [
       { href: "/learn", label: "Articles" },
@@ -25,6 +18,13 @@ const columns = [
       { href: "/contribute", label: "Good first issues" },
       { href: "/contribute/programs", label: "OSS programs" },
       { href: "https://tools.builderonline.site", label: "Tools", external: true },
+    ],
+  },
+  {
+    title: "Build",
+    links: [
+      { href: "/launchpad", label: "Launchpad" },
+      { href: "/launch", label: "Launch a project" },
     ],
   },
 ];

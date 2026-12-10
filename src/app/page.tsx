@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, Code2, Cog, GitPullRequest, Rocket, Route, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, GitPullRequest, Rocket, Route, Star } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
 import { RoadmapCard, RoadmapCardSkeleton } from "@/components/roadmaps/roadmap-card";
@@ -53,56 +53,28 @@ export default function LandingPage() {
           <Pillar
             icon={ChartNoAxesColumnIncreasing}
             title="DSA visualizer"
-            body={`${VISUALIZER_COUNT} algorithms and interview problems you can watch run step by step, with synced pseudocode and race mode.`}
+            body={`Watch ${VISUALIZER_COUNT} algorithms and interview problems run, step by step.`}
             href="/learn/dsa"
-            cta="Watch an algorithm run"
-          />
-          <Pillar
-            icon={Cog}
-            title="How it works"
-            body="Interactive explainers of what runs under the hood: the JavaScript event loop and Kafka. Step through them or build your own."
-            href={HOW_IT_WORKS_PATH}
-            cta="See it under the hood"
-          />
-          <Pillar
-            icon={BookOpen}
-            title="Learn"
-            body="Fundamentals and production case studies, written for engineers who want the details."
-            href="/learn"
-            cta="Browse articles"
+            cta="Watch one run"
           />
           <Pillar
             icon={Route}
-            title="Roadmaps"
-            body="DSA, backend, frontend, system design and AI engineering paths, step by step, with progress you can tick off."
+            title="Roadmaps & sheets"
+            body="Step-by-step paths and DSA sheets like Blind 75, with progress you tick off."
             href="/roadmaps"
             cta="Pick a roadmap"
           />
           <Pillar
-            icon={Code2}
-            title="Practice"
-            body="Curated DSA sheets like Blind 75. Tick off what you've solved and star problems to revisit."
-            href="/practice"
-            cta="Start practising"
-          />
-          <Pillar
             icon={GitPullRequest}
-            title="Contribute"
-            body="Good first issues from open source projects that are actually maintained, plus GSoC, Outreachy and more."
+            title="Open source"
+            body="Good first issues from projects that are actually maintained."
             href="/contribute"
             cta="Find your first issue"
           />
           <Pillar
-            icon={Rocket}
-            title="Launchpad"
-            body="Ship a project and get upvotes and real feedback from other engineers. Each week, Sunday through Saturday, has its own board."
-            href="/launchpad"
-            cta="See this week's launches"
-          />
-          <Pillar
             icon={Briefcase}
             title="Jobs"
-            body="Tech roles in India and remote from top companies and startups, from internships to senior. Updated daily."
+            body="Tech roles in India and remote, checked daily on company sites."
             href="/jobs"
             cta="Browse open roles"
           />
@@ -121,8 +93,7 @@ export default function LandingPage() {
             <div className="space-y-2">
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Shipped something?</h2>
               <p className="max-w-xl text-background/70">
-                Launch it today. It takes two minutes, builders are waiting to try it, and open source projects can list their
-                good first issues to find contributors.
+                Launch it in two minutes and get feedback from other engineers.
               </p>
             </div>
             <Link href="/launch" className={cn(buttonVariants({ size: "lg" }), "bg-background text-foreground hover:bg-background/90")}>
@@ -278,8 +249,7 @@ function Hero() {
             Learn, build, contribute. <span className="text-brand">Get hired.</span>
           </h1>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            Watch algorithms run step by step, follow a roadmap, practise DSA, see how JavaScript works under the hood,
-            make your first open source contribution, launch your projects and find your next role. All in one place, free.
+            Watch algorithms run, follow a roadmap, ship open source and find your next role. Free.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href="/learn/dsa" className={buttonVariants({ size: "lg" })}>
@@ -531,7 +501,7 @@ function SpotlightCard({ article }: { article: ArticleSummary }) {
             {article.title}
           </ArticleLink>
         </h3>
-        {article.summary ? <p className="mt-4 max-w-2xl text-pretty text-muted-foreground">{article.summary}</p> : null}
+        {article.summary ? <p className="mt-4 line-clamp-3 max-w-2xl text-pretty text-muted-foreground">{article.summary}</p> : null}
         <ArticleTags tags={article.tags} className="mt-5" />
         <span className="mt-auto inline-flex items-center gap-1 pt-8 text-sm font-medium group-hover:text-brand">
           {article.isLink ? "Read the original" : "Read the article"} <ArrowUpRight className="size-4" />
@@ -552,9 +522,8 @@ function CompactArticle({ article, expanded = false }: { article: ArticleSummary
           {article.title}
         </ArticleLink>
       </h4>
-      {article.summary ? (
-        <p className={cn("mt-1 text-sm text-muted-foreground", expanded ? "mt-3 line-clamp-6 text-base" : "line-clamp-2")}>{article.summary}</p>
-      ) : null}
+      {/* In the list, titles alone scan faster; the lone expanded item keeps a short summary. */}
+      {article.summary && expanded ? <p className="mt-3 line-clamp-4 text-base text-muted-foreground">{article.summary}</p> : null}
       {expanded ? <ArticleTags tags={article.tags} className="mt-4" /> : null}
     </li>
   );
@@ -577,7 +546,6 @@ function LearnSkeleton() {
             <div key={i} className="px-5 py-4">
               <SkeletonText className="font-mono text-[11px]" width="10rem" />
               <SkeletonText className="mt-1.5 leading-snug font-medium" width="80%" />
-              <SkeletonText className="mt-1 text-sm" lines={2} lastWidth="60%" />
             </div>
           ))}
         </div>
@@ -644,17 +612,17 @@ async function TrendingLaunches() {
   if (top.length === 0) {
     const past = await getRecentPastLaunches();
     return (
-      <div className="mt-8 space-y-8">
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm">
-          <p className="text-muted-foreground">No launches yet this week.</p>
-          <Link href="/launch" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-4" })}>
-            Be the first to launch
+      <div className="mt-8 space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Nothing launched this week yet.{" "}
+          <Link href="/launch" className="font-medium text-foreground underline underline-offset-4 hover:text-brand">
+            Launch yours
           </Link>
-        </div>
+        </p>
         {past.length > 0 ? (
           <div>
-            <h3 className="font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">Recent launches</h3>
-            <ol className={cn("mt-4 grid grid-cols-1 gap-3", past.length > 1 && "md:grid-cols-2")}>
+            <h3 className="sr-only">Recent launches</h3>
+            <ol className={cn("grid grid-cols-1 gap-3", past.length > 1 && "md:grid-cols-2")}>
               {past.map((p) => (
                 <li key={p.id} className="relative flex items-center gap-4 rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
                   <div className="min-w-0 flex-1">
@@ -670,9 +638,7 @@ async function TrendingLaunches() {
                     </Link>
                     <p className="truncate text-sm text-muted-foreground">{p.tagline}</p>
                   </div>
-                  <span className="flex items-center gap-0.5 rounded-md border px-2 py-1 font-mono text-xs tabular-nums">
-                    <ChevronUp className="size-3.5" /> {p.voteCount}
-                  </span>
+                  <VoteCount count={p.voteCount} />
                 </li>
               ))}
             </ol>
@@ -692,12 +658,21 @@ async function TrendingLaunches() {
             </Link>
             <p className="truncate text-sm text-muted-foreground">{p.tagline}</p>
           </div>
-          <span className="flex items-center gap-0.5 rounded-md border px-2 py-1 font-mono text-xs tabular-nums">
-            <ChevronUp className="size-3.5" /> {p.voteCount}
-          </span>
+          <VoteCount count={p.voteCount} />
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Upvotes on a launch card. One or none reads as an empty board, so the chip waits for two. */
+function VoteCount({ count }: { count: number }) {
+  if (count < 2) return null;
+  return (
+    <span className="flex items-center gap-0.5 rounded-md border px-2 py-1 font-mono text-xs tabular-nums">
+      <ChevronUp className="size-3.5" aria-hidden /> {count}
+      <span className="sr-only">upvotes</span>
+    </span>
   );
 }
 

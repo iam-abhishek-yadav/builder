@@ -132,8 +132,12 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
           </div>
           {!signedIn && !pending ? (
             <p className="mt-3 text-sm text-muted-foreground">
+              <button type="button" onClick={() => clerk.openSignUp()} className="font-medium text-foreground underline underline-offset-4">
+                Sign up free
+              </button>{" "}
+              or{" "}
               <button type="button" onClick={() => clerk.openSignIn()} className="font-medium text-foreground underline underline-offset-4">
-                Sign in
+                sign in
               </button>{" "}
               to track solved problems and stars.
             </p>

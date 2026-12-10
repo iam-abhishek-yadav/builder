@@ -28,9 +28,13 @@ export function ProjectRow({
         </Link>
         <p className="truncate text-sm text-muted-foreground">{project.tagline}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <MessageSquare className="size-3.5" /> {project.commentCount}
-          </span>
+          {/* A row of "0" comments reads as a dead board; the count shows once there is one. */}
+          {project.commentCount > 0 ? (
+            <span className="flex items-center gap-1">
+              <MessageSquare className="size-3.5" aria-hidden /> {project.commentCount}
+              <span className="sr-only">{project.commentCount === 1 ? "comment" : "comments"}</span>
+            </span>
+          ) : null}
           {project.techStack.slice(0, 4).map((t) => (
             <Badge key={t} variant="secondary" className="font-normal">
               {t}

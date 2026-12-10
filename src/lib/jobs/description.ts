@@ -121,24 +121,56 @@ export function plainExcerpt(md: string, max = 300) {
 }
 
 const EXPERIENCE =
-  /\b(?:at\s+least\s+|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:\.\d)?\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:or\s+more\s+)?(?:years?|yrs?)\b['’]?(?:\s+(?:of|in))?(?:\s+[\w/&,+#.-]+){0,6}?\s+experience\b/gi;
+  /\b(?:at\s+least\s+|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?:\.\d)?\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:or\s+more\s+)?(?:years?|yrs?)\b['’]?(?:\s+(?:of|in))?(?:\s+[\w/&,+#.-]+){0,6}?\s+(?:experience|exposure)\b/gi;
 
 const WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
+/** Words that still describe overall experience: "6 years of professional software development experience". */
+const GENERAL =
+  /^(?:(?:of|in|total|overall|relevant|professional|non[\s-]?internship|industry|work(?:ing)?|full[\s-]?time|hands[\s-]?on|practical|proven|post[\s-]?graduat\w*|related|technical|tech|it|engineering|software|development|developer|programming|coding|commercial|combined|progressive|prior|previous|similar|equivalent|the|a|an|and|or|as|with|on|demonstrated|solid|strong|field|fields|domain|role|roles|position|software engineer\w*|engineer\w*|develop\w*|computer science|cs|this|space|area|years?)\s*)*$/i;
+/** Experience of leading people, which comes on top of the engineering years, not instead of them. */
+const MANAGING = /\b(manag\w*|leadership|leading|lead(?:ing)? (?:a )?teams?|supervis\w*|mentor\w*|people)\b/i;
+/** Lines that list nice-to-haves, not the bar. */
+const PREFERRED = /\b(prefer\w*|nice[\s-]to[\s-]have|bonus|ideal(?:ly)?|desir\w*|plus\b|advantage\w*|good to have)\b/i;
+
 /**
- * Fewest years of experience the posting asks for ("3+ years of experience", "2–4 yrs of backend
- * experience"), or null when it doesn't say. The smallest number wins, since postings list
- * "required" before "preferred".
+ * Years of experience the posting asks for ("3+ years of experience", "2–4 yrs of backend
+ * experience"), or null when it doesn't say. Overall experience wins over years with one tool or
+ * of managing people, since "3+ years with React" or "3 years of people management" sit on top
+ * of a longer bar. Lines of nice-to-haves are only used when nothing else says.
  */
 export function experienceYears(md: string | null): number | null {
   if (!md) return null;
-  let min: number | null = null;
-  for (const m of md.replace(/\*\*/g, "").matchAll(EXPERIENCE)) {
-    const n = /^\d/.test(m[1]) ? Number(m[1]) : WORDS.indexOf(m[1].toLowerCase()) + 1;
-    // "15 years of experience" usually describes the company, not the role.
-    if (n <= 15 && (min === null || n < min)) min = n;
+  const general: number[] = [];
+  const specific: number[] = [];
+  const managing: number[] = [];
+  const preferred: number[] = [];
+  // Under a "Preferred qualifications" heading, every line is a nice-to-have until the next heading.
+  let inPreferred = false;
+  for (const line of md.replace(/\*\*/g, "").split("\n")) {
+    const heading = line.startsWith("#") || (line.length < 80 && !line.startsWith("- ") && !EXPERIENCE.test(line));
+    EXPERIENCE.lastIndex = 0;
+    if (heading && line.trim()) inPreferred = PREFERRED.test(line);
+    for (const m of line.matchAll(EXPERIENCE)) {
+      const n = /^\d/.test(m[1]) ? Number(m[1]) : WORDS.indexOf(m[1].toLowerCase()) + 1;
+      // "15 years of experience" usually describes the company, not the role.
+      if (n > 15) continue;
+      const before = m[0].replace(/^.*?(?:years?|yrs?)\b['’]?/i, "").replace(/\s*(?:experience|exposure)$/i, "");
+      // "… experience in Java" / "… experience as a software engineer": the words after count too.
+      const after = line.slice((m.index ?? 0) + m[0].length).match(/^\s+(?:in|with|using|on|across|building|developing|as|of)\s+([^.,;:()]{0,60})/i)?.[1] ?? "";
+      const qualifier = `${before} ${after.split(/\s+/).slice(0, 4).join(" ")}`;
+      if (inPreferred || PREFERRED.test(line)) preferred.push(n);
+      else if (MANAGING.test(qualifier)) managing.push(n);
+      else if (GENERAL.test(qualifier.trim())) general.push(n);
+      else specific.push(n);
+    }
   }
-  return min;
+  // Postings state the main bar first; later figures are often alternatives ("or 8 years with a diploma").
+  if (general.length) return general[0];
+  // Years with one tool are a floor for the whole role, so the largest of them is the bar.
+  if (specific.length) return Math.max(...specific);
+  if (managing.length) return Math.max(...managing);
+  return preferred.length ? Math.min(...preferred) : null;
 }
 
 /** Markdown (as produced above) to simple HTML, for JobPosting structured data. */

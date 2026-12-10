@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
 import { Bookmark, Loader2, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -29,11 +29,20 @@ export function HeaderAuth({ serverSignedIn }: { serverSignedIn: boolean }) {
           </UserButton>
         </div>
       ) : (
-        <SignInButton mode="modal">
-          <Button variant="outline" size="sm">
-            Sign in
-          </Button>
-        </SignInButton>
+        // New visitors are the ones who need a nudge, so sign-up leads; sign-in stays one tap away
+        // (on phones, inside the sign-up modal, where the nav row has no room for both).
+        <div className="flex items-center gap-1">
+          <SignInButton mode="modal">
+            <Button variant="ghost" size="sm" className="max-sm:hidden">
+              Sign in
+            </Button>
+          </SignInButton>
+          <SignUpButton mode="modal">
+            <Button size="sm">
+              Sign up<span className="max-sm:hidden">&nbsp;free</span>
+            </Button>
+          </SignUpButton>
+        </div>
       )}
       {syncing ? <AuthSyncNotice signingIn={signedIn} /> : null}
     </>

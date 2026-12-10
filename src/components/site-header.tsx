@@ -28,12 +28,12 @@ export function SiteHeader() {
         {/* Desktop: nav inline. Mobile: nav gets its own row below so actions always fit. */}
         <Nav className="hidden items-center gap-0.5 sm:flex" />
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/launch" className={buttonVariants({ size: "sm" })}>
+          <Link href="/launch" className={buttonVariants({ size: "sm", variant: "outline" })}>
             Launch
           </Link>
           {/* Reading auth needs request data, so it sits behind Suspense (Cache Components). */}
-          {/* Fixed slot: the "Sign in" button and the avatar both fit, so nothing beside it moves. */}
-          <div className="flex h-8 w-[4.25rem] items-center justify-end">
+          {/* Fixed slot: "Sign in · Sign up free" (just "Sign up" on phones) and the avatar both fit, so nothing beside it moves. */}
+          <div className="flex h-8 w-[4.75rem] items-center justify-end sm:w-[11rem]">
             <Suspense fallback={<Skeleton className="h-7 w-full rounded-[min(var(--radius-md),12px)]" />}>
               <HeaderAuthServer />
             </Suspense>

@@ -36,15 +36,15 @@ export function NavLinks() {
   const contributeActive = isUnder(pathname, "/contribute");
   return (
     <>
-      <Link href="/launchpad" className={linkClass(launchpadActive)} aria-current={launchpadActive ? "page" : undefined}>
-        Launchpad
-      </Link>
       <LearnMenu active={learnActive} pathname={pathname} />
       <Link href="/jobs" className={linkClass(jobsActive)} aria-current={jobsActive ? "page" : undefined}>
         Jobs
       </Link>
       <Link href="/contribute" className={linkClass(contributeActive)} aria-current={contributeActive ? "page" : undefined}>
         Contribute
+      </Link>
+      <Link href="/launchpad" className={linkClass(launchpadActive)} aria-current={launchpadActive ? "page" : undefined}>
+        Launchpad
       </Link>
       <ToolsLink />
     </>
@@ -169,9 +169,6 @@ function LearnMenu({ active, pathname }: { active: boolean; pathname: string }) 
 export function NavLinksStatic() {
   return (
     <>
-      <Link href="/launchpad" className={linkClass(false)}>
-        Launchpad
-      </Link>
       <Link href="/learn" className={linkClass(false)}>
         Learn <ChevronDown className="size-3.5 opacity-60" aria-hidden />
       </Link>
@@ -180,6 +177,9 @@ export function NavLinksStatic() {
       </Link>
       <Link href="/contribute" className={linkClass(false)}>
         Contribute
+      </Link>
+      <Link href="/launchpad" className={linkClass(false)}>
+        Launchpad
       </Link>
       <ToolsLink />
     </>
