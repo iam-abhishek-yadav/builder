@@ -4,10 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, Code2, Hourglass, Pencil, RefreshCw } from "lucide-react";
 import { PlaybackControls, SpeedSlider, usePlayback } from "@/components/dsa/player";
 import { BlockEditor } from "@/components/internals/block-editor";
+import { PredictCard } from "@/components/predict/predict-card";
+import { PredictScore, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { countBlocks, type Block } from "@/lib/internals/event-loop/blocks";
 import { toCode } from "@/lib/internals/event-loop/code";
 import { simulate, type Area, type Chip, type Kind, type Move, type Phase, type Step } from "@/lib/internals/event-loop/engine";
 import { defaultPreset, presets } from "@/lib/internals/event-loop/presets";
+import { eventLoopCheckpoints, eventLoopPuzzle } from "@/lib/predict/event-loop";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,6 +24,7 @@ export function EventLoopVisualizer() {
   const [presetId, setPresetId] = useState<string | null>(defaultPreset.id);
   const [tab, setTab] = useState<"code" | "blocks">("code");
   const [hideOutput, setHideOutput] = useState(false);
+  const [predicting, setPredicting] = useState(false);
 
   const steps = useMemo(() => simulate(program), [program]);
   const code = useMemo(() => toCode(program), [program]);
@@ -27,14 +32,19 @@ export function EventLoopVisualizer() {
   const pb = usePlayback(steps.length - 1, 2);
   const step = steps[pb.at];
   const finished = pb.at >= pb.end;
+  const checkpoints = useMemo(() => eventLoopCheckpoints(steps), [steps]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: "how-it-works/javascript-event-loop", enabled: predicting });
+  const puzzle = predict.pending !== null ? eventLoopPuzzle(steps, predict.pending) : null;
   const role = (a: Area): Role => (step.move?.to === a ? "to" : step.move?.from === a ? "from" : !step.move && step.focus === a ? "to" : null);
   const lit = step.move?.chip.id;
-  const next = nextUp(step);
+  // While a prediction is open, don't point at the queue that runs next: that's the answer.
+  const next = puzzle ? null : nextUp(step);
 
   function load(nextProgram: Block[], id: string | null) {
     setProgram(nextProgram);
     setPresetId(id);
     pb.goTo(0);
+    predict.reset();
   }
 
   return (
@@ -72,10 +82,33 @@ export function EventLoopVisualizer() {
           {step.message}
         </p>
         <PlaybackControls pb={pb} racing={false} />
+        {predicting ? (
+          <div className="mt-4 space-y-3 border-t pt-4">
+            {puzzle ? (
+              <PredictCard
+                key={`${presetId}:${predict.pending}`}
+                puzzle={puzzle}
+                mono
+                onAnswer={predict.answer}
+                onContinue={pb.togglePlay}
+                continueLabel="Keep playing"
+              />
+            ) : null}
+            <PredictScore mode={predict} emptyText="This program has nothing to predict. Try another example with more output." />
+          </div>
+        ) : null}
         <div className="mt-3 flex flex-wrap items-end gap-4">
           <div className="w-48">
             <SpeedSlider pb={pb} />
           </div>
+          <PredictToggle
+            on={predicting}
+            onChange={(on) => {
+              setPredicting(on);
+              predict.reset();
+              if (on) pb.goTo(0);
+            }}
+          />
           {presetId ? (
             <button
               type="button"

@@ -24,6 +24,7 @@ type Initial = {
   workCity: string;
   showRoadmapProgress: boolean;
   showPracticeProgress: boolean;
+  showMastery: boolean;
   leetcodeUsername: string;
 };
 
@@ -197,6 +198,11 @@ export function ProfileForm({ initial }: { initial: Initial }) {
           label="Show my roadmap progress and finished-roadmap badges"
         />
         <Toggle name="showPracticeProgress" defaultChecked={initial.showPracticeProgress} label="Show my DSA sheet progress (problems solved)" />
+        <Toggle
+          name="showMastery"
+          defaultChecked={initial.showMastery}
+          label="Show my topic mastery and interview readiness scores (from daily review). Your streak always stays private."
+        />
       </Section>
 
       <div className="sticky bottom-0 -mx-4 flex items-center gap-4 border-t bg-background/95 px-4 py-4 backdrop-blur sm:mx-0 sm:px-0">

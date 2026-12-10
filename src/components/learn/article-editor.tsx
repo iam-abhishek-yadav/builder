@@ -144,6 +144,14 @@ export function ArticleEditor({
               {state.error && !pending ? <span className="text-destructive">{state.error}</span> : null}
             </span>
             <div className="ml-auto flex flex-wrap items-center gap-2">
+              {article ? (
+                <Link
+                  href={`/studio/questions?target=article:${article.id}`}
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
+                >
+                  Questions
+                </Link>
+              ) : null}
               {status === "published" && slug ? (
                 <Link href={`/learn/${slug}`} target="_blank" className={buttonVariants({ variant: "ghost", size: "sm" })}>
                   View <ExternalLink />

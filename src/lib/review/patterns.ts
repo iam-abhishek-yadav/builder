@@ -1,0 +1,181 @@
+/**
+ * "Which pattern solves this?" cards for sheet problems a builder has ticked. Each problem is
+ * mapped to the one pattern most interview guides file it under; problems without a clear
+ * single pattern are left out rather than guessed. Client-safe.
+ */
+
+export const patterns = [
+  "Hash map",
+  "Two pointers",
+  "Sliding window",
+  "Binary search",
+  "Stack",
+  "Linked list pointers",
+  "Tree DFS",
+  "Tree BFS",
+  "Graph BFS/DFS",
+  "Topological sort",
+  "Union-find",
+  "Heap",
+  "Intervals",
+  "Dynamic programming",
+  "Backtracking",
+  "Greedy",
+  "Bit manipulation",
+  "Trie",
+  "Matrix traversal",
+  "Prefix sums",
+] as const;
+
+export type Pattern = (typeof patterns)[number];
+
+/** Patterns that are easy to mistake for each other: used first as wrong choices. */
+const nearby: Record<Pattern, Pattern[]> = {
+  "Hash map": ["Two pointers", "Sliding window", "Prefix sums", "Heap"],
+  "Two pointers": ["Sliding window", "Hash map", "Binary search", "Greedy"],
+  "Sliding window": ["Two pointers", "Hash map", "Dynamic programming", "Prefix sums"],
+  "Binary search": ["Two pointers", "Heap", "Greedy", "Sliding window"],
+  Stack: ["Heap", "Two pointers", "Dynamic programming", "Linked list pointers"],
+  "Linked list pointers": ["Two pointers", "Stack", "Hash map", "Heap"],
+  "Tree DFS": ["Tree BFS", "Backtracking", "Dynamic programming", "Graph BFS/DFS"],
+  "Tree BFS": ["Tree DFS", "Graph BFS/DFS", "Heap", "Stack"],
+  "Graph BFS/DFS": ["Union-find", "Topological sort", "Dynamic programming", "Backtracking"],
+  "Topological sort": ["Graph BFS/DFS", "Union-find", "Heap", "Greedy"],
+  "Union-find": ["Graph BFS/DFS", "Topological sort", "Hash map", "Tree DFS"],
+  Heap: ["Binary search", "Greedy", "Intervals", "Hash map"],
+  Intervals: ["Greedy", "Heap", "Two pointers", "Binary search"],
+  "Dynamic programming": ["Backtracking", "Greedy", "Sliding window", "Graph BFS/DFS"],
+  Backtracking: ["Dynamic programming", "Tree DFS", "Graph BFS/DFS", "Greedy"],
+  Greedy: ["Dynamic programming", "Heap", "Intervals", "Two pointers"],
+  "Bit manipulation": ["Hash map", "Dynamic programming", "Two pointers", "Prefix sums"],
+  Trie: ["Hash map", "Backtracking", "Tree DFS", "Graph BFS/DFS"],
+  "Matrix traversal": ["Graph BFS/DFS", "Two pointers", "Hash map", "Dynamic programming"],
+  "Prefix sums": ["Hash map", "Two pointers", "Dynamic programming", "Sliding window"],
+};
+
+const byProblem: Record<string, Pattern> = {
+  "lc:01-matrix": "Graph BFS/DFS",
+  "lc:3sum": "Two pointers",
+  "lc:accounts-merge": "Union-find",
+  "lc:alien-dictionary": "Topological sort",
+  "lc:balanced-binary-tree": "Tree DFS",
+  "lc:basic-calculator": "Stack",
+  "lc:best-time-to-buy-and-sell-stock": "Sliding window",
+  "lc:binary-search": "Binary search",
+  "lc:binary-tree-level-order-traversal": "Tree BFS",
+  "lc:binary-tree-maximum-path-sum": "Tree DFS",
+  "lc:binary-tree-right-side-view": "Tree BFS",
+  "lc:climbing-stairs": "Dynamic programming",
+  "lc:clone-graph": "Graph BFS/DFS",
+  "lc:coin-change": "Dynamic programming",
+  "lc:combination-sum": "Backtracking",
+  "lc:construct-binary-tree-from-preorder-and-inorder-traversal": "Tree DFS",
+  "lc:container-with-most-water": "Two pointers",
+  "lc:contains-duplicate": "Hash map",
+  "lc:counting-bits": "Bit manipulation",
+  "lc:course-schedule": "Topological sort",
+  "lc:decode-ways": "Dynamic programming",
+  "lc:design-add-and-search-words-data-structure": "Trie",
+  "lc:diameter-of-binary-tree": "Tree DFS",
+  "lc:evaluate-reverse-polish-notation": "Stack",
+  "lc:find-all-anagrams-in-a-string": "Sliding window",
+  "lc:find-median-from-data-stream": "Heap",
+  "lc:find-minimum-in-rotated-sorted-array": "Binary search",
+  "lc:first-bad-version": "Binary search",
+  "lc:flood-fill": "Graph BFS/DFS",
+  "lc:graph-valid-tree": "Union-find",
+  "lc:group-anagrams": "Hash map",
+  "lc:house-robber": "Dynamic programming",
+  "lc:house-robber-ii": "Dynamic programming",
+  "lc:implement-queue-using-stacks": "Stack",
+  "lc:implement-trie-prefix-tree": "Trie",
+  "lc:insert-interval": "Intervals",
+  "lc:invert-binary-tree": "Tree DFS",
+  "lc:jump-game": "Greedy",
+  "lc:k-closest-points-to-origin": "Heap",
+  "lc:kth-smallest-element-in-a-bst": "Tree DFS",
+  "lc:largest-rectangle-in-histogram": "Stack",
+  "lc:letter-combinations-of-a-phone-number": "Backtracking",
+  "lc:linked-list-cycle": "Linked list pointers",
+  "lc:longest-common-subsequence": "Dynamic programming",
+  "lc:longest-consecutive-sequence": "Hash map",
+  "lc:longest-increasing-subsequence": "Dynamic programming",
+  "lc:longest-palindrome": "Hash map",
+  "lc:longest-palindromic-substring": "Two pointers",
+  "lc:longest-repeating-character-replacement": "Sliding window",
+  "lc:longest-substring-without-repeating-characters": "Sliding window",
+  "lc:lowest-common-ancestor-of-a-binary-search-tree": "Tree DFS",
+  "lc:lowest-common-ancestor-of-a-binary-tree": "Tree DFS",
+  "lc:majority-element": "Hash map",
+  "lc:maximum-depth-of-binary-tree": "Tree DFS",
+  "lc:maximum-product-subarray": "Dynamic programming",
+  "lc:maximum-profit-in-job-scheduling": "Dynamic programming",
+  "lc:maximum-subarray": "Dynamic programming",
+  "lc:meeting-rooms": "Intervals",
+  "lc:meeting-rooms-ii": "Intervals",
+  "lc:merge-intervals": "Intervals",
+  "lc:merge-k-sorted-lists": "Heap",
+  "lc:merge-two-sorted-lists": "Linked list pointers",
+  "lc:middle-of-the-linked-list": "Linked list pointers",
+  "lc:min-stack": "Stack",
+  "lc:minimum-height-trees": "Topological sort",
+  "lc:minimum-window-substring": "Sliding window",
+  "lc:missing-number": "Bit manipulation",
+  "lc:non-overlapping-intervals": "Intervals",
+  "lc:number-of-1-bits": "Bit manipulation",
+  "lc:number-of-connected-components-in-an-undirected-graph": "Union-find",
+  "lc:number-of-islands": "Graph BFS/DFS",
+  "lc:pacific-atlantic-water-flow": "Graph BFS/DFS",
+  "lc:palindromic-substrings": "Two pointers",
+  "lc:partition-equal-subset-sum": "Dynamic programming",
+  "lc:permutations": "Backtracking",
+  "lc:product-of-array-except-self": "Prefix sums",
+  "lc:ransom-note": "Hash map",
+  "lc:remove-nth-node-from-end-of-list": "Linked list pointers",
+  "lc:reorder-list": "Linked list pointers",
+  "lc:reverse-bits": "Bit manipulation",
+  "lc:reverse-linked-list": "Linked list pointers",
+  "lc:rotate-image": "Matrix traversal",
+  "lc:rotting-oranges": "Graph BFS/DFS",
+  "lc:same-tree": "Tree DFS",
+  "lc:search-in-rotated-sorted-array": "Binary search",
+  "lc:serialize-and-deserialize-binary-tree": "Tree DFS",
+  "lc:set-matrix-zeroes": "Matrix traversal",
+  "lc:sort-colors": "Two pointers",
+  "lc:spiral-matrix": "Matrix traversal",
+  "lc:subsets": "Backtracking",
+  "lc:subtree-of-another-tree": "Tree DFS",
+  "lc:sum-of-two-integers": "Bit manipulation",
+  "lc:task-scheduler": "Greedy",
+  "lc:time-based-key-value-store": "Binary search",
+  "lc:top-k-frequent-elements": "Heap",
+  "lc:trapping-rain-water": "Two pointers",
+  "lc:two-sum": "Hash map",
+  "lc:unique-paths": "Dynamic programming",
+  "lc:valid-anagram": "Hash map",
+  "lc:valid-palindrome": "Two pointers",
+  "lc:valid-parentheses": "Stack",
+  "lc:validate-binary-search-tree": "Tree DFS",
+  "lc:word-break": "Dynamic programming",
+  "lc:word-ladder": "Graph BFS/DFS",
+  "lc:word-search": "Backtracking",
+  "lc:word-search-ii": "Trie",
+};
+
+export const patternOf = (problemKey: string): Pattern | null => byProblem[problemKey] ?? null;
+
+/** How many mapped problems each pattern has: the most pattern cards a skill can hold. */
+export function patternCounts() {
+  const counts = new Map<string, number>();
+  for (const p of Object.values(byProblem)) counts.set(p, (counts.get(p) ?? 0) + 1);
+  return counts;
+}
+
+/** Four choices (the answer and three near misses), in an order fixed by `seed`. */
+export function patternChoices(answer: Pattern, seed: number): string[] {
+  const wrong = [...nearby[answer], ...patterns].filter((p, i, all) => p !== answer && all.indexOf(p) === i);
+  const picked = [answer, wrong[0], wrong[1], wrong[2 + (seed % Math.max(1, wrong.length - 2))]];
+  // Rotate by the seed so the answer isn't always first.
+  const shift = seed % picked.length;
+  return [...picked.slice(shift), ...picked.slice(0, shift)];
+}

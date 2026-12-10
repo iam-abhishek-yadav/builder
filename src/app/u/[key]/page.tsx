@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Award, Briefcase, ChevronUp, Code2, Link2, MapPin, MessageSquare, Pencil, Rocket, Trophy } from "lucide-react";
 import { Container } from "@/components/container";
+import { MasterySection } from "@/components/review/mastery-section";
 import { LeetCodeCard, LeetCodeCardSkeleton, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +14,7 @@ import { profilePath } from "@/lib/profiles/handle";
 import { getProfileByKey, getProfileRoadmaps, getProfileWork, type PublicProfile } from "@/lib/profiles/queries";
 import { getLeetCodeStats } from "@/lib/leetcode/stats";
 import { getSheetProgress } from "@/lib/practice/queries";
+import { getMastery, getStreak } from "@/lib/review/queries";
 import { getCurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +59,11 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
   ]);
   const isOwner = viewer?.id === profile.id;
   const finished = roadmaps.filter((r) => r.finished);
+  // Mastery is always visible to its owner; visitors see it only when the builder opted in.
+  const [mastery, streak] = await Promise.all([
+    isOwner || profile.showMastery ? getMastery(profile.id) : Promise.resolve(null),
+    isOwner ? getStreak(profile.id) : Promise.resolve(undefined),
+  ]);
 
   return (
     <Container className="py-12">
@@ -111,6 +118,8 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
         </section>
 
         <div className="space-y-12">
+          {mastery ? <MasterySection mastery={mastery} isOwner={isOwner} isPublic={profile.showMastery} streak={streak} /> : null}
+
           <section aria-labelledby="skills">
             <SectionTitle id="skills" icon={Briefcase} title="Skills from their work" />
             {work.skills.length ? (

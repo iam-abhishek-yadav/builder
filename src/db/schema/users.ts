@@ -33,6 +33,8 @@ export const user = pgTable("user", {
   showRoadmapProgress: boolean().notNull().default(false),
   /** Opt-in: show DSA sheet progress on the public profile. */
   showPracticeProgress: boolean().notNull().default(false),
+  /** Opt-in: show topic mastery and track readiness (from daily review) on the public profile. */
+  showMastery: boolean().notNull().default(false),
   /** LeetCode username, as LeetCode spells it (checked on save). Its public stats show on the profile and /practice. */
   leetcodeUsername: text(),
 

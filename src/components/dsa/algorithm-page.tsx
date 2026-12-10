@@ -7,6 +7,7 @@ import type { AlgorithmInfo } from "@/lib/dsa/types";
 import { breadcrumbs, learningResource } from "@/lib/seo/schema";
 import { JsonLd } from "@/components/seo/json-ld";
 import { WasThisUseful } from "@/components/feedback/was-this-useful";
+import { QuestionSet } from "@/components/questions/question-set";
 import { PracticeInSheets } from "./practice-in-sheets";
 
 /**
@@ -147,6 +148,11 @@ export function AlgorithmPage({
         </aside>
       </div>
 
+      <div className="max-w-3xl">
+        <Suspense fallback={null}>
+          <QuestionSet targetType="explainer" targetKey={path.replace(/^\/learn\//, "")} />
+        </Suspense>
+      </div>
       <WasThisUseful path={path} kind="dsa" />
 
       <nav aria-label={`More ${category.toLowerCase()} algorithms`} className="mt-8 grid gap-4 sm:grid-cols-2">

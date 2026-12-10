@@ -9,6 +9,7 @@ import { DetailSkeleton } from "@/components/detail-skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { WasThisUseful } from "@/components/feedback/was-this-useful";
 import { Markdown } from "@/components/learn/markdown";
+import { QuestionSet } from "@/components/questions/question-set";
 import { TableOfContents } from "@/components/learn/table-of-contents";
 import { Badge } from "@/components/ui/badge";
 import { extractToc } from "@/lib/learn/markdown";
@@ -122,6 +123,7 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
               <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
             </a>
           ) : null}
+          <QuestionSet targetType="article" targetKey={article.id} />
           <WasThisUseful path={path} kind="article" />
           <TrackView kind="article_read" path={path} />
         </div>

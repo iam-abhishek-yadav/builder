@@ -28,6 +28,7 @@ const profileSchema = z.object({
   workCity: z.string().trim().max(60, "At most 60 characters"),
   showRoadmapProgress: z.boolean(),
   showPracticeProgress: z.boolean(),
+  showMastery: z.boolean(),
   leetcodeUsername: z
     .string()
     .transform(parseLeetCodeUsername)
@@ -58,6 +59,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
     workCity: String(formData.get("workCity") ?? ""),
     showRoadmapProgress: formData.get("showRoadmapProgress") === "on",
     showPracticeProgress: formData.get("showPracticeProgress") === "on",
+    showMastery: formData.get("showMastery") === "on",
     leetcodeUsername: String(formData.get("leetcodeUsername") ?? ""),
   });
   if (!parsed.success) {
@@ -109,6 +111,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
         workCity: data.workCity || null,
         showRoadmapProgress: data.showRoadmapProgress,
         showPracticeProgress: data.showPracticeProgress,
+        showMastery: data.showMastery,
         leetcodeUsername,
       })
       .where(eq(user.id, me.id));

@@ -15,6 +15,8 @@ export type WeekMetrics = {
   returningVisitors: number;
   signUps: number;
   practiceDone: number;
+  /** Days someone answered in the daily review (one per person per UTC day). */
+  reviewDays: number;
   articlesRead: number;
   jobsOpened: number;
 };
@@ -29,6 +31,7 @@ export async function getWeeklyMetrics(weeks = 9): Promise<WeekMetrics[]> {
     returning_visitors: number;
     sign_ups: number;
     practice_done: number;
+    review_days: number;
     articles_read: number;
     jobs_opened: number;
   }>(sql`
@@ -62,6 +65,7 @@ export async function getWeeklyMetrics(weeks = 9): Promise<WeekMetrics[]> {
         where a.week = w.week)::int as returning_visitors,
       (select count(*) from ev where ev.week = w.week and kind = 'signed_up')::int as sign_ups,
       (select count(*) from ev where ev.week = w.week and kind = 'practice_done')::int as practice_done,
+      (select count(*) from ev where ev.week = w.week and kind = 'review_done')::int as review_days,
       (select count(*) from ev where ev.week = w.week and kind = 'article_read')::int as articles_read,
       (select count(*) from ev where ev.week = w.week and kind = 'job_opened')::int as jobs_opened
     from weeks w
@@ -75,6 +79,7 @@ export async function getWeeklyMetrics(weeks = 9): Promise<WeekMetrics[]> {
     returningVisitors: r.returning_visitors,
     signUps: r.sign_ups,
     practiceDone: r.practice_done,
+    reviewDays: r.review_days,
     articlesRead: r.articles_read,
     jobsOpened: r.jobs_opened,
   }));

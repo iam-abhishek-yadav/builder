@@ -16,9 +16,13 @@ import {
   Stats,
   usePlayback,
 } from "@/components/dsa/player";
+import { PredictCard } from "@/components/predict/predict-card";
+import { PredictScore, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { stepAtTick } from "@/lib/dsa/shared";
+import { sortingCheckpoints, sortingPuzzle } from "@/lib/predict/sorting";
 import {
   getSortingCode,
   makeInput,
@@ -38,6 +42,8 @@ import { cn } from "@/lib/utils";
 const INITIAL_SIZE = 16;
 /** Fixed seed so the first render matches on server and client, and every algorithm starts on the same array. */
 const INITIAL_SEED = 7;
+/** Predict mode uses a short array, so the choices are easy to read. */
+const PREDICT_SIZE = 8;
 
 const presets: { value: InputPreset; label: string }[] = [
   { value: "random", label: "Random" },
@@ -73,6 +79,7 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
   const [opponent, setOpponent] = useState<SortingSlug | null>(null);
   const [custom, setCustom] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
+  const [predicting, setPredicting] = useState(false);
 
   const scaleMax = Math.max(...input, 1);
   const main = useMemo(() => makeLane(slug, input), [slug, input]);
@@ -85,9 +92,22 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
   const stepOf = (lane: Lane) => (racing ? lane.steps[stepAtTick(lane.ops, at)] : lane.steps[at]);
   const step = stepOf(main);
 
+  const checkpoints = useMemo(() => (racing ? [] : sortingCheckpoints(main.steps)), [racing, main.steps]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: `dsa/sorting/${slug}`, enabled: predicting && !racing });
+  const puzzle = predict.pending !== null ? sortingPuzzle(main.steps, predict.pending) : null;
+
   function load(next: number[]) {
     setInput(next);
     pb.reset();
+    predict.reset();
+  }
+
+  function togglePredict(on: boolean) {
+    setPredicting(on);
+    if (on) {
+      setOpponent(null);
+      load(makeInput(preset, Math.min(input.length, PREDICT_SIZE)));
+    }
   }
 
   const sizeId = useId();
@@ -98,7 +118,9 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
   const lanes = racing ? [main, rival] : [main];
   const statusText = racing
     ? raceStatus(main, rival, at, "operations", `on the same ${input.length} values`)
-    : step.note;
+    : puzzle
+      ? "Paused. What happens next? Pick your answer below."
+      : step.note;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
@@ -106,14 +128,18 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
         <section aria-label="Visualization" className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium">{racing ? "Race" : sortingNames[slug]}</p>
-            <RacePicker
-              value={opponent}
-              options={sortingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: sortingNames[s] }))}
-              onChange={(v) => {
-                setOpponent(v);
-                pb.reset();
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <PredictToggle on={predicting && !racing} onChange={togglePredict} />
+              <RacePicker
+                value={opponent}
+                options={sortingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: sortingNames[s] }))}
+                onChange={(v) => {
+                  setOpponent(v);
+                  if (v) setPredicting(false);
+                  pb.reset();
+                }}
+              />
+            </div>
           </div>
 
           {racing ? (
@@ -150,6 +176,31 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
             racing={racing}
             hint={racing ? "Each tick is one comparison or one swap/write for both algorithms." : undefined}
           />
+          {predicting && !racing ? (
+            <div className="mt-4 space-y-3 border-t pt-4">
+              {puzzle ? (
+                <PredictCard
+                  key={predict.pending}
+                  puzzle={puzzle}
+                  mono
+                  onAnswer={predict.answer}
+                  onContinue={pb.togglePlay}
+                  continueLabel={at >= end ? "Done" : "Keep playing"}
+                />
+              ) : null}
+              <PredictScore
+                mode={predict}
+                emptyText={
+                  slug === "merge-sort"
+                    ? "Merge sort works through a buffer, so predict mode has nothing to ask here yet. Try it on another sort."
+                    : "No questions in this run. Shuffle for a new array."
+                }
+              />
+              {!puzzle && predict.score.total > 0 && at === 0 ? (
+                <p className="text-sm text-muted-foreground">Press Play. The run stops at {predict.score.total} moments for you to guess the next step.</p>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
         <section aria-label="Settings" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-3 sm:p-5">

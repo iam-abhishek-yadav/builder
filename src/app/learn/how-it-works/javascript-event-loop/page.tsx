@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { WasThisUseful } from "@/components/feedback/was-this-useful";
+import { QuestionSet } from "@/components/questions/question-set";
 import { EventLoopVisualizer } from "@/components/internals/event-loop-visualizer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Badge } from "@/components/ui/badge";
@@ -120,6 +122,11 @@ export default function EventLoopPage() {
             ))}
           </ol>
         </aside>
+      </div>
+      <div className="max-w-3xl">
+        <Suspense fallback={null}>
+          <QuestionSet targetType="explainer" targetKey="how-it-works/javascript-event-loop" />
+        </Suspense>
       </div>
       <WasThisUseful path={PATH} kind="internals" />
     </Container>

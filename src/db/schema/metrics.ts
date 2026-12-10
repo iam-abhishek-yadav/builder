@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { user } from "./users";
 
 /** What a usage event records. Studio → Metrics counts these per week. */
-export const usageEventKind = pgEnum("usage_event_kind", ["practice_done", "article_read", "job_opened", "signed_up"]);
+export const usageEventKind = pgEnum("usage_event_kind", ["practice_done", "article_read", "job_opened", "signed_up", "review_done"]);
 
 /**
  * One thing someone did. An actor is the signed-in user, or else the signed

@@ -105,6 +105,7 @@ async function MetricsReport() {
                 <th className="px-4 py-3 font-medium">Visitor return</th>
                 <th className="px-4 py-3 font-medium">Sign-ups</th>
                 <th className="px-4 py-3 font-medium">Practice done</th>
+                <th className="px-4 py-3 font-medium">Review days</th>
                 <th className="px-4 py-3 font-medium">Articles read</th>
                 <th className="px-4 py-3 font-medium">Jobs opened</th>
               </tr>
@@ -122,6 +123,7 @@ async function MetricsReport() {
                   <td className="px-4 py-3">{pct(rate(w, weeks[i + 1], false))}</td>
                   <td className="px-4 py-3">{w.signUps}</td>
                   <td className="px-4 py-3">{w.practiceDone}</td>
+                  <td className="px-4 py-3">{w.reviewDays}</td>
                   <td className="px-4 py-3">{w.articlesRead}</td>
                   <td className="px-4 py-3">{w.jobsOpened}</td>
                 </tr>
@@ -130,7 +132,7 @@ async function MetricsReport() {
           </table>
         </div>
         <p className="text-xs text-muted-foreground">
-          Counted events: practice problem solved, article read (15 seconds on the page), job page opened, sign-up.
+          Counted events: practice problem solved, a day with daily-review answers, article read (15 seconds on the page), job page opened, sign-up.
           Return rate is the share of the previous week&apos;s active people who were active again.
         </p>
       </section>
