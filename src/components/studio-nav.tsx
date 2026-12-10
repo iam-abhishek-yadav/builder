@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lockStudio } from "@/lib/studio/actions";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -9,6 +10,7 @@ const items = [
   { href: "/studio/jobs", label: "Jobs", key: "jobs" },
   { href: "/studio/contribute", label: "Contribute", key: "contribute" },
   { href: "/studio/feedback", label: "Feedback", key: "feedback" },
+  { href: "/studio/metrics", label: "Metrics", key: "metrics" },
 ] as const;
 
 export function StudioNav({ active }: { active: (typeof items)[number]["key"] }) {
@@ -27,6 +29,11 @@ export function StudioNav({ active }: { active: (typeof items)[number]["key"] })
           {i.label}
         </Link>
       ))}
+      <form action={lockStudio}>
+        <button type="submit" className="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">
+          Lock
+        </button>
+      </form>
     </nav>
   );
 }

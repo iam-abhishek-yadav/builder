@@ -2,11 +2,13 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
 import { problemProgress, sheet, type SheetProblem } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
+import { recordEvent } from "@/lib/metrics/track";
 import { profileTags } from "@/lib/profiles/tags";
 import { getCurrentUser } from "@/lib/session";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
@@ -39,6 +41,9 @@ export async function setProblemState(key: string, patch: { solved?: boolean; st
       .insert(problemProgress)
       .values({ userId: me.id, problemKey: key, solvedAt, starred })
       .onConflictDoUpdate({ target: [problemProgress.userId, problemProgress.problemKey], set: { solvedAt, starred } });
+  }
+  if (solvedAt && !current?.solvedAt) {
+    after(() => recordEvent({ kind: "practice_done", userId: me.id, target: key }));
   }
   updateTag(practiceTags.progress(me.id));
   updateTag(profileTags.profile(me.id));

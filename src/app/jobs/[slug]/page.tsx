@@ -7,6 +7,7 @@ import { ArrowUpRight, BadgeCheck, CalendarDays, CircleSlash, MapPin, Star } fro
 import { JobDescription } from "@/components/jobs/job-description";
 import { CompanyTile, ExperienceChip, JobListSkeleton, JobRow, levelTone } from "@/components/jobs/job-row";
 import { JsonLd } from "@/components/seo/json-ld";
+import { TrackView } from "@/components/track-view";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
@@ -76,6 +77,7 @@ async function JobView({ params }: { params: PageProps<"/jobs/[slug]">["params"]
 
   return (
     <article className="mx-auto w-full max-w-3xl space-y-8 px-4 py-12 sm:px-6">
+      <TrackView kind="job_opened" path={path} />
       <JsonLd
         data={[
           breadcrumbs([

@@ -51,7 +51,7 @@ export async function getVisitorId(): Promise<string | null> {
   return signaturesMatch(sig, expected) ? id : null;
 }
 
-/** Reuse the signed visitor cookie, or set a new one. Call only from the vote action. */
+/** Reuse the signed visitor cookie, or set a new one. Call only from the vote action and /api/track. */
 export async function getOrCreateVisitorId(): Promise<string> {
   const existing = await getVisitorId();
   if (existing) return existing;

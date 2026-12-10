@@ -4,6 +4,7 @@ import { eq, or } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { recordEvent } from "@/lib/metrics/track";
 import { randomPublicId } from "@/lib/profiles/handle";
 
 export type CurrentUser = {
@@ -105,5 +106,7 @@ async function ensureLocalUser(userId: string): Promise<CurrentUser | null> {
     .values({ id: clerkUser.id, ...display, publicId: await uniquePublicId() })
     .onConflictDoUpdate({ target: user.id, set: display })
     .returning(currentUserFields);
+  // First sight of this Clerk user here. The unique index drops a repeat from a race.
+  await recordEvent({ kind: "signed_up", userId: row.id });
   return row;
 }

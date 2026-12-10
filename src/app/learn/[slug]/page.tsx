@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TrackView } from "@/components/track-view";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -122,6 +123,7 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
             </a>
           ) : null}
           <WasThisUseful path={path} kind="article" />
+          <TrackView kind="article_read" path={path} />
         </div>
         {toc.length > 1 ? (
           <aside className="hidden lg:block">

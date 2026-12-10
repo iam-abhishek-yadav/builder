@@ -8,3 +8,4 @@ export * from "./contribute";
 export * from "./schedules";
 export * from "./feedback";
 export * from "./rate-limit";
+export * from "./metrics";
