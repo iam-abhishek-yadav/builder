@@ -1,10 +1,10 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { ossRepo, ossSavedRepo, project } from "@/db/schema";
+import { ossRepo, ossRepoStatus, ossSavedRepo, project } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/session";
 import { parseRepoRef } from "./labels";
@@ -57,6 +57,7 @@ export async function addRepo(_prev: ActionState, formData: FormData): Promise<A
   const r = await syncRepos([repo]);
   const [after] = await db.select().from(ossRepo).where(eq(ossRepo.id, repo.id)).limit(1);
   updateTag(contributeTags.feed);
+  if (r.rateLimited) return { ok: true, message: `Added ${ref.owner}/${ref.name}. ${r.rateLimited}; it syncs on the next scheduled run.` };
   if (r.failed) return { ok: true, message: `Added ${ref.owner}/${ref.name}, but the sync failed: ${after?.lastError ?? "unknown error"}` };
   if (after?.status === "not_found") {
     await db.delete(ossRepo).where(eq(ossRepo.id, repo.id));
@@ -105,8 +106,39 @@ export async function syncAllReposNow(): Promise<ActionState> {
   return {
     ok: r.failed === 0,
     message: `Synced ${r.repos} repos: ${r.active} active, ${r.issues} issues.${r.failed ? ` ${r.failed} failed.` : ""}${
-      r.skipped ? ` ${r.skipped} left for the next run (time limit).` : ""
+      r.skipped ? ` ${r.skipped} left for the next run (${r.rateLimited ?? "time limit"}).` : ""
     }`,
+  };
+}
+
+/**
+ * Syncs the repos in one Studio tab: "errors" retries every repo whose last sync failed, a status
+ * tab re-syncs the repos in it. Least recently synced first; what the time limit leaves goes
+ * first next run. Hidden repos are never synced.
+ */
+export async function syncReposInTab(tab: string): Promise<ActionState> {
+  await requireAdmin();
+  const status = ossRepoStatus.enumValues.find((s) => s === tab);
+  if (tab !== "errors" && !status) return { error: "Nothing to sync in this tab." };
+  const repos = await db
+    .select()
+    .from(ossRepo)
+    .where(and(eq(ossRepo.enabled, true), status ? eq(ossRepo.status, status) : isNotNull(ossRepo.lastError)))
+    .orderBy(sql`${ossRepo.lastSyncedAt} asc nulls first`, asc(ossRepo.fullName));
+  if (!repos.length) return { ok: true, message: "Nothing to sync here." };
+
+  const r = await syncRepos(repos);
+  updateTag(contributeTags.feed);
+  refresh();
+  const [{ stillFailing }] = await db
+    .select({ stillFailing: sql<number>`count(*)::int` })
+    .from(ossRepo)
+    .where(and(inArray(ossRepo.id, repos.map((x) => x.id)), isNotNull(ossRepo.lastError)));
+  return {
+    ok: stillFailing === 0,
+    message: `Synced ${r.repos} of ${repos.length} repos: ${r.active} active, ${r.issues} issues.${
+      stillFailing ? ` ${stillFailing} still failing (see Sync errors).` : ""
+    }${r.skipped ? ` ${r.skipped} left for later (${r.rateLimited ?? "time limit"}): run it again${r.rateLimited ? " after that" : ""}.` : ""}`,
   };
 }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
-import { AddRepoForm, RepoActions, SyncAllReposButton } from "@/components/contribute/repo-controls";
+import { AddRepoForm, RepoActions, SyncAllReposButton, SyncTabButton } from "@/components/contribute/repo-controls";
 import { TableSkeleton } from "@/components/page-skeletons";
 import { StudioNav } from "@/components/studio-nav";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +60,8 @@ async function Repos({ searchParams }: { searchParams: PageProps<"/studio/contri
     t === "hidden" ? !r.enabled : t === "errors" ? Boolean(r.lastError) : r.enabled && r.status === t;
   const counts = Object.fromEntries(statusTabs.map((t) => [t.key, all.filter((r) => inTab(r, t.key)).length]));
   const rows = all.filter((r) => inTab(r, tab) && (!q || r.fullName.includes(q)));
+  // Hidden repos are never synced; every other tab can re-sync its (enabled) repos.
+  const syncable = tab === "hidden" ? 0 : all.filter((r) => r.enabled && inTab(r, tab)).length;
   const issues = all.filter((r) => r.enabled && r.status === "active").reduce((n, r) => n + r.issueCount, 0);
 
   return (
@@ -100,6 +102,14 @@ async function Repos({ searchParams }: { searchParams: PageProps<"/studio/contri
           />
         </form>
       </div>
+
+      {syncable ? (
+        <SyncTabButton
+          key={tab}
+          tab={tab}
+          label={tab === "errors" ? `Retry ${syncable} failed` : `Sync these ${syncable}`}
+        />
+      ) : null}
 
       {rows.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">No repos here.</div>

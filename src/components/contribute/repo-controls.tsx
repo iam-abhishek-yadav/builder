@@ -6,7 +6,7 @@ import { Pause, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { addRepo, deleteRepo, syncAllReposNow, syncRepoNow, toggleRepo, type ActionState } from "@/lib/contribute/actions";
+import { addRepo, deleteRepo, syncAllReposNow, syncRepoNow, syncReposInTab, toggleRepo, type ActionState } from "@/lib/contribute/actions";
 import { cn } from "@/lib/utils";
 
 function Submit({ children, pendingText, disabled, ...props }: React.ComponentProps<typeof Button> & { pendingText: string }) {
@@ -56,6 +56,19 @@ export function SyncAllReposButton() {
     <form action={action} className="flex flex-wrap items-center gap-3">
       <Submit variant="outline" size="sm" pendingText="Syncing all (a few minutes)…">
         <RefreshCw /> Sync all now
+      </Submit>
+      <Message state={state} />
+    </form>
+  );
+}
+
+/** Re-syncs every repo in the current Studio tab, e.g. all the failed ones under Sync errors. */
+export function SyncTabButton({ tab, label }: { tab: string; label: string }) {
+  const [state, action] = useActionState<ActionState, FormData>(() => syncReposInTab(tab), {});
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <Submit variant="outline" size="sm" pendingText="Syncing (can take a few minutes)…">
+        <RefreshCw /> {label}
       </Submit>
       <Message state={state} />
     </form>

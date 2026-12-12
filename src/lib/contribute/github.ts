@@ -41,6 +41,26 @@ export { isValidRepoRef };
 /** GitHub gave up on the query (502/504): usually too heavy, so the caller retries smaller halves. */
 class GitHubTimeout extends Error {}
 
+/** GitHub is rate-limiting us. Not the repos' fault: the sync stops and leaves them for the next run. */
+export class GitHubRateLimited extends Error {
+  constructor(readonly waitMs: number) {
+    super(`GitHub rate limit: try again in ${Math.ceil(waitMs / 60_000)} min`);
+  }
+}
+
+/** The longest a rate-limited request waits before one retry; longer waits fail the batch instead. */
+const MAX_RATE_LIMIT_WAIT_MS = 75_000;
+
+function rateLimitWaitMs(headers: Headers) {
+  const retryAfter = Number(headers.get("retry-after"));
+  if (retryAfter > 0) return retryAfter * 1000;
+  if (headers.get("x-ratelimit-remaining") === "0") {
+    const reset = Number(headers.get("x-ratelimit-reset")) * 1000;
+    if (reset > Date.now()) return reset - Date.now() + 1000;
+  }
+  return 60_000;
+}
+
 async function graphql<T>(query: string): Promise<{ data: T; errors?: { type?: string; path?: string[]; message: string }[] }> {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new Error("GITHUB_TOKEN is not set");
@@ -53,8 +73,19 @@ async function graphql<T>(query: string): Promise<{ data: T; errors?: { type?: s
       cache: "no-store",
     });
     if (res.status === 502 || res.status === 504) throw new GitHubTimeout(`GitHub ${res.status}: query timed out`);
-    // Other server errors and secondary rate limits: wait and retry.
-    if ((res.status >= 500 || res.status === 403) && attempt < 2) {
+    // Rate limits (403/429): GitHub says how long to wait (retry-after, or the reset time when the
+    // hourly budget is spent); without either, its docs say wait at least a minute. Wait once,
+    // capped, so a sync run can't sit out its whole time limit on one batch.
+    if (res.status === 403 || res.status === 429) {
+      const wait = rateLimitWaitMs(res.headers);
+      if (attempt < 1 && wait <= MAX_RATE_LIMIT_WAIT_MS) {
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+      throw new GitHubRateLimited(wait);
+    }
+    // Other server errors: wait briefly and retry.
+    if (res.status >= 500 && attempt < 2) {
       await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
       continue;
     }
@@ -188,7 +219,7 @@ export async function fetchRepos(refs: RepoRef[], fetchIssuesFor: (meta: { archi
     if (labels.length && fetchIssuesFor({ archived: m.isArchived, lastHumanActivityAt: lastHumanActivity(m) })) issueRefs.push({ i, labels });
   });
 
-  const issues = await queryAliased<{ issues: { nodes: IssueNode[] } }>(
+  const issues = await queryAliased<{ issues: { nodes: (IssueNode | null)[] } }>(
     issueRefs.map(({ i, labels }) => repoQuery(`r${i}`, valid[i], issueFields(labels))),
   );
 
@@ -209,7 +240,11 @@ export async function fetchRepos(refs: RepoRef[], fetchIssuesFor: (meta: { archi
       topics: m.repositoryTopics.nodes.map((t) => t.topic.name),
       archived: m.isArchived,
       lastHumanActivityAt: lastHumanActivity(m),
-      issues: (issues[`r${i}`]?.issues.nodes ?? []).map(toIssue).filter((x) => x !== null),
+      // GitHub can return null for an issue it won't show (deleted, hidden as spam).
+      issues: (issues[`r${i}`]?.issues.nodes ?? [])
+        .filter((n): n is IssueNode => n !== null)
+        .map(toIssue)
+        .filter((x) => x !== null),
     });
   });
   return out;
