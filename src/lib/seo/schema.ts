@@ -40,7 +40,7 @@ export function breadcrumbs(trail: [name: string, path: string][]) {
   };
 }
 
-/** An interactive or structured learning page (visualizer, roadmap, problem sheet). */
+/** An interactive or structured learning page (visualizer, problem sheet). */
 export function learningResource({
   name,
   description,

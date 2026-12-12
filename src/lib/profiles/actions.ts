@@ -26,7 +26,6 @@ const profileSchema = z.object({
   workRoles: z.string().trim().max(100, "At most 100 characters"),
   workLocations: z.array(z.enum(WORK_LOCATIONS)),
   workCity: z.string().trim().max(60, "At most 60 characters"),
-  showRoadmapProgress: z.boolean(),
   showPracticeProgress: z.boolean(),
   showMastery: z.boolean(),
   leetcodeUsername: z
@@ -57,7 +56,6 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
     workRoles: String(formData.get("workRoles") ?? ""),
     workLocations: formData.getAll("workLocations").map(String),
     workCity: String(formData.get("workCity") ?? ""),
-    showRoadmapProgress: formData.get("showRoadmapProgress") === "on",
     showPracticeProgress: formData.get("showPracticeProgress") === "on",
     showMastery: formData.get("showMastery") === "on",
     leetcodeUsername: String(formData.get("leetcodeUsername") ?? ""),
@@ -109,7 +107,6 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
         workRoles: data.workRoles || null,
         workLocations: data.workLocations,
         workCity: data.workCity || null,
-        showRoadmapProgress: data.showRoadmapProgress,
         showPracticeProgress: data.showPracticeProgress,
         showMastery: data.showMastery,
         leetcodeUsername,

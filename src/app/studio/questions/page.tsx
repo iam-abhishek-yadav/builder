@@ -34,7 +34,7 @@ export default function StudioQuestionsPage({ searchParams }: PageProps<"/studio
           <Eyebrow>Studio</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight">Questions</h1>
           <p className="text-muted-foreground">
-            Questions on articles, roadmap steps, problems and explainers. They show under the content and feed the daily review.
+            Questions on articles, problems and explainers. They show under the content and feed the daily review.
           </p>
         </div>
         <StudioNav active="questions" />

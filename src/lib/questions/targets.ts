@@ -2,7 +2,6 @@
  * What a question can be attached to, and how each target's key is spelled. Client-safe.
  *
  *  - article:      the article's id (survives a slug change)
- *  - roadmap_step: `<roadmap id>:<step key>`
  *  - problem:      the sheet problem key, e.g. `lc:two-sum`
  *  - explainer:    the page path under /learn, e.g. `dsa/sorting/bubble-sort`
  */
@@ -23,7 +22,6 @@ export const kindHint: Record<QuestionKind, string> = {
 
 export const targetLabel: Record<QuestionTarget, string> = {
   article: "Article",
-  roadmap_step: "Roadmap step",
   problem: "Practice problem",
   explainer: "Explainer",
 };

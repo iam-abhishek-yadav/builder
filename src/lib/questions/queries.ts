@@ -2,10 +2,9 @@ import "server-only";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { article, question, roadmap, type QuestionTarget } from "@/db/schema";
+import { article, question, type QuestionTarget } from "@/db/schema";
 import { getSheetProblemIndex } from "@/lib/practice/queries";
 import { patternCounts } from "@/lib/review/patterns";
-import { parseOutline } from "@/lib/roadmaps/outline";
 import { explainers, getExplainer, predictExplainers } from "./explainers";
 import { questionTags } from "./tags";
 
@@ -67,12 +66,11 @@ export type TargetOption = { key: string; label: string; group: string; skill?: 
 
 /** Everything a question can be attached to, grouped for the editor's picker. */
 export async function getTargetOptions(): Promise<Record<QuestionTarget, TargetOption[]>> {
-  const [articles, roadmaps, sheets] = await Promise.all([
+  const [articles, sheets] = await Promise.all([
     db
       .select({ id: article.id, title: article.title, status: article.status, skills: article.skills })
       .from(article)
       .orderBy(desc(article.updatedAt)),
-    db.select({ id: roadmap.id, title: roadmap.title, outline: roadmap.outline }).from(roadmap).orderBy(desc(roadmap.updatedAt)),
     getSheetProblemIndex(),
   ]);
   const seen = new Set<string>();
@@ -83,11 +81,6 @@ export async function getTargetOptions(): Promise<Record<QuestionTarget, TargetO
       group: "Articles",
       skill: a.skills[0],
     })),
-    roadmap_step: roadmaps.flatMap((r) =>
-      parseOutline(r.outline).stages.flatMap((s) =>
-        s.steps.map((step) => ({ key: `${r.id}:${step.key}`, label: step.title, group: `${r.title} · ${s.title}`, skill: step.skill ?? undefined })),
-      ),
-    ),
     problem: sheets.flatMap((s) =>
       s.problems
         .filter((p) => !seen.has(p.key) && seen.add(p.key))
@@ -148,12 +141,6 @@ export async function targetHref(type: QuestionTarget, key: string): Promise<str
       if (!/^[0-9a-f-]{36}$/i.test(key)) return undefined;
       const [a] = await db.select({ slug: article.slug, status: article.status }).from(article).where(eq(article.id, key)).limit(1);
       return a?.status === "published" ? `/learn/${a.slug}` : undefined;
-    }
-    case "roadmap_step": {
-      const id = key.split(":")[0];
-      if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
-      const [r] = await db.select({ slug: roadmap.slug }).from(roadmap).where(eq(roadmap.id, id)).limit(1);
-      return r ? `/roadmaps/${r.slug}` : undefined;
     }
     case "problem":
       return key.startsWith("lc:") ? `https://leetcode.com/problems/${key.slice(3)}/` : undefined;

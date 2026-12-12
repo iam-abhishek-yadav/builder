@@ -369,7 +369,7 @@ export function ArticleEditor({
 
 const MAX_SKILLS = 4;
 
-/** Readiness skills the article teaches. Study plans and Studio → Coverage read these. */
+/** Readiness skills the article teaches. Studio → Coverage reads these. */
 function SkillPicker({ initial, error, onChange }: { initial: string[]; error?: string; onChange: () => void }) {
   const [skills, setSkills] = useState(initial);
   const update = (next: string[]) => {
@@ -416,7 +416,7 @@ function SkillPicker({ initial, error, onChange }: { initial: string[]; error?: 
       {error ? (
         <p className="text-xs text-destructive">{error}</p>
       ) : (
-        <p className="text-xs text-muted-foreground">Study plans schedule the article with these skills.</p>
+        <p className="text-xs text-muted-foreground">Studio → Coverage counts the article under these skills.</p>
       )}
     </div>
   );

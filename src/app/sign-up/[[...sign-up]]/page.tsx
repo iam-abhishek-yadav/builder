@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { SignUp } from "@clerk/nextjs";
 import { Suspense } from "react";
-import { Bookmark, CalendarCheck, Check, Code2, Rocket, UserRound } from "lucide-react";
+import { Bookmark, Check, Code2, Repeat, Rocket, UserRound } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Sign up",
-  description: "Create a free account to get a study plan, keep your DSA progress, save repos and launch your projects.",
+  description: "Create a free account to keep your DSA progress, review daily, save repos and launch your projects.",
 };
 
 /** What an account adds. Everything else on the site stays open without one. */
 const perks = [
-  { icon: CalendarCheck, title: "A study plan to your interview", body: "Set your interview date and get a day-by-day plan that adapts as you go." },
+  { icon: Repeat, title: "A five-minute daily review", body: "Questions on what you've read and solved, and a readiness score for each interview track." },
   { icon: Code2, title: "Track DSA sheets", body: "Mark problems solved on Blind 75 and other sheets, and star the ones to revisit." },
   { icon: Bookmark, title: "Save what you find", body: "Bookmark open source repos and launches to come back to." },
   { icon: Rocket, title: "Launch your projects", body: "Ship to the weekly board and get upvotes and feedback from other engineers." },

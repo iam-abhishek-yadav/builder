@@ -29,8 +29,6 @@ export const user = pgTable("user", {
   workLocations: text().array().$type<WorkLocation[]>().notNull().default([]),
   workCity: text(),
 
-  /** Opt-in: show roadmap progress and badges on the public profile. */
-  showRoadmapProgress: boolean().notNull().default(false),
   /** Opt-in: show DSA sheet progress on the public profile. */
   showPracticeProgress: boolean().notNull().default(false),
   /** Opt-in: show topic mastery and track readiness (from daily review) on the public profile. */

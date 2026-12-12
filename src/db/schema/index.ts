@@ -1,7 +1,6 @@
 export * from "./users";
 export * from "./launchpad";
 export * from "./learn";
-export * from "./roadmaps";
 export * from "./practice";
 export * from "./jobs";
 export * from "./contribute";
@@ -10,4 +9,3 @@ export * from "./feedback";
 export * from "./rate-limit";
 export * from "./metrics";
 export * from "./questions";
-export * from "./plans";

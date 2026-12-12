@@ -4,7 +4,7 @@ import { SkeletonText } from "@/components/ui/skeleton-text";
 import { cn } from "@/lib/utils";
 
 /**
- * Loading state for the detail pages (sheet, roadmap, article): the same back link,
+ * Loading state for the detail pages (sheet, article): the same back link,
  * header typography and spacing as the real page, so the content lands where the
  * placeholders were. `children` stands in for the page body.
  */
@@ -79,48 +79,6 @@ export function SheetBodySkeleton({ topics = 2, rows = 5 }: { topics?: number; r
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Mirrors RoadmapView: legend bar, then numbered stages with a grid of step cards. */
-export function RoadmapBodySkeleton({ stages = 2, steps = 6 }: { stages?: number; steps?: number }) {
-  return (
-    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_200px]" aria-hidden>
-      <div className="space-y-10">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4">
-          <SkeletonText className="text-xs" width="16rem" />
-          <Skeleton className="h-9 w-full max-w-sm rounded-md sm:w-72" />
-        </div>
-        <ol className="relative space-y-12 border-l pl-8 sm:pl-10">
-          {Array.from({ length: stages }, (_, i) => (
-            <li key={i} className="relative">
-              <span className="absolute top-0 -left-11.25 grid size-6.5 place-items-center rounded-full border bg-background font-mono text-xs text-muted-foreground sm:-left-13.25">
-                {i + 1}
-              </span>
-              <SkeletonText as="h2" className="text-xl font-semibold" width="12rem" />
-              <SkeletonText className="mt-1.5 max-w-2xl text-sm" width="70%" />
-              <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: steps }, (_, j) => (
-                  <div key={j} className="flex items-start gap-3 rounded-lg border p-3 text-sm">
-                    <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
-                    <span className="min-w-0 flex-1">
-                      <SkeletonText as="span" className="block font-medium" width={`${70 - (j % 3) * 12}%`} />
-                      <SkeletonText as="span" className="mt-0.5 block text-xs" lines={2} />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="hidden space-y-3 lg:block">
-        <SkeletonText className="font-mono text-xs" width="4rem" />
-        {Array.from({ length: 6 }, (_, i) => (
-          <SkeletonText key={i} className="text-sm" width={`${80 - (i % 3) * 15}%`} />
-        ))}
-      </div>
     </div>
   );
 }

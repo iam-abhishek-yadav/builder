@@ -16,7 +16,7 @@ export async function getMyFeedback(path: string, visitorId: string | null) {
 
 export type FeedbackPageSummary = {
   path: string;
-  kind: "article" | "roadmap" | "sheet" | "dsa" | "internals";
+  kind: "article" | "sheet" | "dsa" | "internals";
   yes: number;
   no: number;
 };

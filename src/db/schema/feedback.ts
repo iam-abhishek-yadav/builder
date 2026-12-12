@@ -4,7 +4,6 @@ import { user } from "./users";
 /** Which learning surface a vote belongs to. */
 export const pageFeedbackKind = pgEnum("page_feedback_kind", [
   "article",
-  "roadmap",
   "sheet",
   "dsa",
   "internals",

@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { article, roadmap, sheet } from "@/db/schema";
+import { article, sheet } from "@/db/schema";
 import { getMazeInfo } from "@/lib/dsa/maze/content";
 import { getPathfindingInfo } from "@/lib/dsa/pathfinding/content";
 import { getProblemCategory } from "@/lib/dsa/problems/content";
@@ -10,12 +10,11 @@ import { getSearchingInfo } from "@/lib/dsa/searching/content";
 import { getSortingInfo } from "@/lib/dsa/sorting/content";
 import { getConcept } from "@/lib/internals/content";
 
-export const feedbackKinds = ["article", "roadmap", "sheet", "dsa", "internals"] as const;
+export const feedbackKinds = ["article", "sheet", "dsa", "internals"] as const;
 export type FeedbackKind = (typeof feedbackKinds)[number];
 
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const articlePath = new RegExp(`^/learn/(${SLUG})$`);
-const roadmapPath = new RegExp(`^/roadmaps/(${SLUG})$`);
 const sheetPath = new RegExp(`^/practice/(${SLUG})$`);
 const dsaPath = new RegExp(`^/learn/dsa/(${SLUG})/(${SLUG})$`);
 const internalsPath = new RegExp(`^/learn/how-it-works/(${SLUG})$`);
@@ -35,17 +34,6 @@ export async function isFeedbackTarget(path: string, kind: FeedbackKind): Promis
       .select({ id: article.id })
       .from(article)
       .where(and(eq(article.slug, slug), eq(article.status, "published")))
-      .limit(1);
-    return Boolean(row);
-  }
-
-  if (kind === "roadmap") {
-    const slug = roadmapPath.exec(path)?.[1];
-    if (!slug) return false;
-    const [row] = await db
-      .select({ id: roadmap.id })
-      .from(roadmap)
-      .where(and(eq(roadmap.slug, slug), eq(roadmap.status, "published")))
       .limit(1);
     return Boolean(row);
   }

@@ -2,14 +2,13 @@ import "server-only";
 import { and, asc, eq, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { article, problemProgress, question, reviewAnswer, reviewCard, roadmap, roadmapProgress, usageEvent } from "@/db/schema";
+import { article, problemProgress, question, reviewAnswer, reviewCard, usageEvent } from "@/db/schema";
 import { getSheetProblemIndex } from "@/lib/practice/queries";
 import { practiceTags } from "@/lib/practice/tags";
 import { getExplainer, predictExplainers } from "@/lib/questions/explainers";
 import { getSkillCatalog } from "@/lib/questions/queries";
 import { reviewTags } from "@/lib/questions/tags";
 import { cardKey, kindLabel, parseCardKey } from "@/lib/questions/targets";
-import { parseOutline } from "@/lib/roadmaps/outline";
 import { hash, isoDay, masteryPercent, NEW_PER_DAY, DAILY_GOAL, currentStreak, seededShuffle, utcDayStart } from "./srs";
 import { patternChoices, patternOf } from "./patterns";
 import { trackReadiness, type SkillScore } from "./tracks";
@@ -23,11 +22,11 @@ const leetcodeUrl = (problemKey: string) =>
 
 /**
  * Card keys the builder could start learning: questions on articles they read, problems they
- * solved, roadmap steps they ticked and explainers they practised on, plus a pattern card for
+ * solved and explainers they practised on, plus a pattern card for
  * every solved problem with a known pattern.
  */
 async function candidateKeys(userId: string): Promise<string[]> {
-  const [reads, solved, steps, predicts] = await Promise.all([
+  const [reads, solved, predicts] = await Promise.all([
     db
       .selectDistinct({ target: usageEvent.target })
       .from(usageEvent)
@@ -36,10 +35,6 @@ async function candidateKeys(userId: string): Promise<string[]> {
       .select({ key: problemProgress.problemKey })
       .from(problemProgress)
       .where(and(eq(problemProgress.userId, userId), isNotNull(problemProgress.solvedAt))),
-    db
-      .select({ roadmapId: roadmapProgress.roadmapId, itemKey: roadmapProgress.itemKey })
-      .from(roadmapProgress)
-      .where(eq(roadmapProgress.userId, userId)),
     db
       .select({ key: reviewCard.cardKey })
       .from(reviewCard)
@@ -51,13 +46,11 @@ async function candidateKeys(userId: string): Promise<string[]> {
     ? (await db.select({ id: article.id }).from(article).where(inArray(article.slug, slugs))).map((a) => a.id)
     : [];
   const problemKeys = solved.map((s) => s.key);
-  const stepKeys = steps.map((s) => `${s.roadmapId}:${s.itemKey}`);
   const explainerKeys = predicts.map((p) => p.key.slice("predict:".length));
 
   const targets = [
     articleIds.length ? and(eq(question.targetType, "article"), inArray(question.targetKey, articleIds)) : undefined,
     problemKeys.length ? and(eq(question.targetType, "problem"), inArray(question.targetKey, problemKeys)) : undefined,
-    stepKeys.length ? and(eq(question.targetType, "roadmap_step"), inArray(question.targetKey, stepKeys)) : undefined,
     explainerKeys.length ? and(eq(question.targetType, "explainer"), inArray(question.targetKey, explainerKeys)) : undefined,
   ].filter(Boolean);
   const questions = targets.length
@@ -87,13 +80,9 @@ async function resolveItems(userId: string, keys: { key: string; isNew: boolean 
 
   // Source links for bank questions.
   const articleIds = questions.filter((q) => q.targetType === "article").map((q) => q.targetKey);
-  const roadmapIds = [...new Set(questions.filter((q) => q.targetType === "roadmap_step").map((q) => q.targetKey.split(":")[0]))];
-  const [articles, roadmaps, sheets] = await Promise.all([
+  const [articles, sheets] = await Promise.all([
     articleIds.length
       ? db.select({ id: article.id, slug: article.slug, title: article.title }).from(article).where(inArray(article.id, articleIds))
-      : [],
-    roadmapIds.length
-      ? db.select({ id: roadmap.id, slug: roadmap.slug, outline: roadmap.outline }).from(roadmap).where(inArray(roadmap.id, roadmapIds))
       : [],
     getSheetProblemIndex(),
   ]);
@@ -105,12 +94,6 @@ async function resolveItems(userId: string, keys: { key: string; isNew: boolean 
       case "article": {
         const a = articles.find((x) => x.id === q.targetKey);
         return a ? { title: a.title, href: `/learn/${a.slug}` } : undefined;
-      }
-      case "roadmap_step": {
-        const [rid, step] = q.targetKey.split(":");
-        const r = roadmaps.find((x) => x.id === rid);
-        const s = r && parseOutline(r.outline).stages.flatMap((x) => x.steps).find((x) => x.key === step);
-        return r && s ? { title: s.title, href: `/roadmaps/${r.slug}` } : undefined;
       }
       case "problem": {
         const url = leetcodeUrl(q.targetKey);

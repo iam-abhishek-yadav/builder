@@ -30,7 +30,7 @@ export type EditableQuestion = {
 };
 
 const KINDS: QuestionKind[] = ["mcq", "spot_pattern", "scale_break"];
-const TARGETS: QuestionTarget[] = ["article", "roadmap_step", "problem", "explainer"];
+const TARGETS: QuestionTarget[] = ["article", "problem", "explainer"];
 const MAX_CHOICES = 6;
 
 const placeholders: Record<QuestionKind, string> = {

@@ -9,7 +9,7 @@ import { user } from "./users";
 export const questionKind = pgEnum("question_kind", ["mcq", "spot_pattern", "scale_break"]);
 
 /** What a question is attached to. See lib/questions/targets.ts for how each key is spelled. */
-export const questionTarget = pgEnum("question_target", ["article", "roadmap_step", "problem", "explainer"]);
+export const questionTarget = pgEnum("question_target", ["article", "problem", "explainer"]);
 
 /** Hand-written questions, managed in Studio → Questions. */
 export const question = pgTable(
@@ -19,8 +19,7 @@ export const question = pgTable(
     kind: questionKind().notNull().default("mcq"),
     targetType: questionTarget().notNull(),
     /**
-     * article: the article id. roadmap_step: `<roadmap id>:<step key>`. problem: the sheet
-     * problem key (`lc:two-sum`). explainer: the page path under /learn (`dsa/sorting/bubble-sort`).
+     * article: the article id. problem: the sheet problem key (`lc:two-sum`). explainer: the page path under /learn (`dsa/sorting/bubble-sort`).
      */
     targetKey: text().notNull(),
     prompt: text().notNull(),

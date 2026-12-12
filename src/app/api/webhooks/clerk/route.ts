@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   if (evt.type === "user.deleted" && evt.data.id) {
     const id = evt.data.id;
     try {
-      // Cascades to their launches, votes, comments, bookmarks and roadmap progress.
+      // Cascades to their launches, votes, comments, bookmarks and practice progress.
       await db.delete(user).where(eq(user.id, id));
     } catch {
       // Authors of Learn content can't be hard-deleted (articles reference them): anonymize instead.
@@ -64,7 +64,6 @@ export async function POST(req: NextRequest) {
           workRoles: null,
           workLocations: [],
           workCity: null,
-          showRoadmapProgress: false,
           showPracticeProgress: false,
         })
         .where(eq(user.id, id));

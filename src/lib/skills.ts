@@ -1,6 +1,6 @@
 /**
- * The skills readiness is scored on: every track skill and every problem pattern. Articles and
- * roadmap steps are tagged with these names so study plans can schedule them by weakness.
+ * The skills readiness is scored on: every track skill and every problem pattern. Articles are
+ * tagged with these names so Studio → Coverage can count them.
  * Client-safe.
  */
 

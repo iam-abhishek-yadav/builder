@@ -13,7 +13,6 @@ export const metadata: Metadata = { title: "Feedback · Studio", robots: { index
 
 const kindLabel: Record<FeedbackPageSummary["kind"], string> = {
   article: "Article",
-  roadmap: "Roadmap",
   sheet: "Sheet",
   dsa: "DSA",
   internals: "How it works",

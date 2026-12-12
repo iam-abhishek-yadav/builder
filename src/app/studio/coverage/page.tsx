@@ -6,7 +6,7 @@ import { Container, Eyebrow } from "@/components/container";
 import { TableSkeleton } from "@/components/page-skeletons";
 import { StudioNav } from "@/components/studio-nav";
 import { requireAdmin } from "@/lib/admin";
-import { getCoverage, type SkillCoverage } from "@/lib/plan/coverage";
+import { getCoverage, type SkillCoverage } from "@/lib/studio/coverage";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Coverage · Studio", robots: { index: false } };
@@ -19,8 +19,8 @@ export default function StudioCoveragePage() {
           <Eyebrow>Studio</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight">Coverage</h1>
           <p className="max-w-2xl text-muted-foreground">
-            Published content per readiness skill. Study plans can only schedule what&apos;s here, and mastery can only measure skills
-            with questions, so the red cells are what to write next.
+            Published content per readiness skill. Mastery can only measure skills with questions, and a skill with nothing here has
+            nothing to practise, so the red cells are what to write next.
           </p>
         </div>
         <StudioNav active="coverage" />
@@ -34,7 +34,6 @@ export default function StudioCoveragePage() {
 
 const columns: { key: keyof Omit<SkillCoverage, "skill">; label: string; title: string }[] = [
   { key: "articles", label: "Articles", title: "Published articles with this skill" },
-  { key: "steps", label: "Steps", title: "Core roadmap steps with this skill" },
   { key: "explainers", label: "Explainers", title: "Visualizers with predict mode" },
   { key: "problems", label: "Problems", title: "Sheet problems with this pattern" },
   { key: "questions", label: "Questions", title: "Published bank questions" },
@@ -48,7 +47,7 @@ async function Report() {
   return (
     <div className="mt-8 space-y-12">
       {coverage.tracks.map((t) => {
-        const empty = t.skills.filter((s) => s.articles + s.steps + s.explainers + s.problems === 0).length;
+        const empty = t.skills.filter((s) => s.articles + s.explainers + s.problems === 0).length;
         const unmeasured = t.skills.filter((s) => s.questions + s.problems + s.explainers === 0).length;
         return (
           <section key={t.slug} aria-labelledby={`track-${t.slug}`}>
@@ -76,7 +75,7 @@ async function Report() {
                 </thead>
                 <tbody className="divide-y">
                   {t.skills.map((s) => {
-                    const nothingToStudy = s.articles + s.steps + s.explainers + s.problems === 0;
+                    const nothingToStudy = s.articles + s.explainers + s.problems === 0;
                     const cannotMeasure = s.questions + s.problems + s.explainers === 0;
                     return (
                       <tr key={s.skill}>
@@ -106,12 +105,12 @@ async function Report() {
         );
       })}
 
-      <section aria-labelledby="untagged" className="grid gap-8 md:grid-cols-2">
+      <section aria-labelledby="untagged">
         <div>
           <h2 id="untagged" className="text-lg font-semibold tracking-tight">
             Articles without skills
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Study plans skip these. Add a skill in the editor if one fits.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Coverage skips these. Add a skill in the editor if one fits.</p>
           {coverage.untaggedArticles.length ? (
             <ul className="mt-3 space-y-1 text-sm">
               {coverage.untaggedArticles.map((a) => (
@@ -119,24 +118,6 @@ async function Report() {
                   <Link href={`/studio/${a.id}`} className="underline-offset-4 hover:underline">
                     {a.title}
                   </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm">All tagged.</p>
-          )}
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Roadmap steps without skills</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Plans take these in roadmap order as foundations. Tag them (<code className="text-xs">- skill: Caching</code>) to schedule
-            them by weakness.
-          </p>
-          {coverage.untaggedSteps.length ? (
-            <ul className="mt-3 space-y-1 text-sm">
-              {coverage.untaggedSteps.map((r) => (
-                <li key={r.roadmap} className="tabular-nums">
-                  {r.roadmap}: {r.count} of {r.total} core steps
                 </li>
               ))}
             </ul>
