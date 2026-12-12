@@ -50,7 +50,7 @@ export function ArticleTags({ tags, max = 4, className }: { tags: string[]; max?
         <Link
           key={t}
           href={`/learn?tag=${encodeURIComponent(t)}`}
-          className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground hover:bg-foreground hover:text-background"
+          className="rounded-full bg-muted px-2 py-0.5 font-mono text-label text-muted-foreground hover:bg-foreground hover:text-background"
         >
           {t}
         </Link>
@@ -63,12 +63,12 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
   const Icon = article.isLink ? ExternalLink : ArrowUpRight;
   return (
     <article className="group relative flex h-full flex-col rounded-xl border bg-card p-5 transition-colors hover:border-foreground/25">
-      <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-        <span className="text-brand">{article.topic.name}</span>
+      <div className="text-label flex items-center gap-2 text-muted-foreground font-medium">
+        <span className="text-foreground">{article.topic.name}</span>
         <span aria-hidden>·</span>
         <span>{articleByline(article)}</span>
       </div>
-      <h3 className="mt-3 text-lg leading-snug font-semibold tracking-tight">
+      <h3 className="mt-3 text-lg leading-snug font-heading">
         <ArticleLink article={article} className="after:absolute after:inset-0">
           {article.title}
         </ArticleLink>
@@ -97,8 +97,8 @@ export function ArticleRow({ article }: { article: ArticleSummary }) {
   const Icon = article.isLink ? ExternalLink : ArrowUpRight;
   return (
     <article className="group relative grid gap-2 py-7 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:gap-8">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase sm:flex-col sm:items-start sm:pt-1.5">
-        <span className="text-brand">{article.topic.name}</span>
+      <div className="text-label flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground sm:flex-col sm:items-start sm:pt-1.5 font-medium">
+        <span className="text-foreground">{article.topic.name}</span>
         <span className="sm:hidden" aria-hidden>
           ·
         </span>
@@ -109,7 +109,7 @@ export function ArticleRow({ article }: { article: ArticleSummary }) {
         <span>{articleByline(article)}</span>
       </div>
       <div className="min-w-0">
-        <h2 className="text-xl leading-snug font-semibold tracking-tight text-balance group-hover:text-brand sm:text-2xl">
+        <h2 className="text-subheading text-balance group-hover:underline group-hover:underline-offset-4 sm:text-2xl">
           <ArticleLink article={article} className="after:absolute after:inset-0">
             {article.title}
           </ArticleLink>
@@ -126,7 +126,7 @@ export function ArticleRow({ article }: { article: ArticleSummary }) {
 export function ArticleRowSkeleton() {
   return (
     <div aria-hidden className="grid gap-2 py-7 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:gap-8">
-      <div className="flex gap-2 font-mono text-[11px] sm:flex-col sm:gap-1 sm:pt-1.5">
+      <div className="flex gap-2 font-mono text-label sm:flex-col sm:gap-1 sm:pt-1.5">
         <SkeletonText as="span" className="block" width="5rem" />
         <SkeletonText as="span" className="block" width="6rem" />
       </div>

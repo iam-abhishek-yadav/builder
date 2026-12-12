@@ -5,7 +5,7 @@ export function GridMark({ label }: { label: string }) {
   return (
     <span
       aria-hidden
-      className="absolute inset-0 z-20 grid place-items-center rounded-sm bg-fuchsia-600 text-[9px] font-bold text-white ring-2 ring-background sm:text-[11px]"
+      className="absolute inset-0 z-20 grid place-items-center rounded-sm bg-fuchsia-600 text-[9px] font-bold text-white ring-2 ring-background sm:text-label"
     >
       {label}
     </span>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
@@ -27,8 +27,7 @@ export default function HowItWorksPage() {
       />
       <LearnTabs active={HOW_IT_WORKS_PATH} />
       <header className="mt-8 max-w-2xl space-y-2 border-b pb-8">
-        <Eyebrow>How it works</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">See what runs under the hood</h1>
+        <h1 className="text-title-sm sm:text-title">See what runs under the hood</h1>
         <p className="text-muted-foreground">
           Interactive simulations of the machinery behind everyday code. Step through them one action at a time, or
           build your own example and watch it run.

@@ -17,7 +17,7 @@ export default function StudioCoveragePage() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Coverage</h1>
+          <h1 className="text-title-sm">Coverage</h1>
           <p className="max-w-2xl text-muted-foreground">
             Published content per readiness skill. Mastery can only measure skills with questions, and a skill with nothing here has
             nothing to practise, so the red cells are what to write next.
@@ -52,7 +52,7 @@ async function Report() {
         return (
           <section key={t.slug} aria-labelledby={`track-${t.slug}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id={`track-${t.slug}`} className="text-lg font-semibold tracking-tight">
+              <h2 id={`track-${t.slug}`} className="text-subheading">
                 {t.name}
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -107,7 +107,7 @@ async function Report() {
 
       <section aria-labelledby="untagged">
         <div>
-          <h2 id="untagged" className="text-lg font-semibold tracking-tight">
+          <h2 id="untagged" className="text-subheading">
             Articles without skills
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Coverage skips these. Add a skill in the editor if one fits.</p>

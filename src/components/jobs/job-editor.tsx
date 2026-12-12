@@ -65,7 +65,7 @@ export function JobEditor({ job, justCreated = false }: { job: EditableJob | nul
         </Link>
         {job ? <Badge variant={status === "open" ? "default" : "outline"}>{status === "open" ? "Open" : "Closed"}</Badge> : null}
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight">{job ? "Edit job" : "New hand-picked job"}</h1>
+      <h1 className="text-heading">{job ? "Edit job" : "New hand-picked job"}</h1>
 
       <form action={action} className="mt-8 space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -117,14 +117,14 @@ export function JobEditor({ job, justCreated = false }: { job: EditableJob | nul
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {jobCities.map((c) => (
                 <label key={c.key} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="cities" value={c.key} defaultChecked={job?.cities.includes(c.key)} className="size-4 accent-brand" />
+                  <input type="checkbox" name="cities" value={c.key} defaultChecked={job?.cities.includes(c.key)} className="size-4 accent-foreground" />
                   {c.label}
                 </label>
               ))}
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="remote" defaultChecked={job?.remote} className="size-4 accent-brand" />
+            <input type="checkbox" name="remote" defaultChecked={job?.remote} className="size-4 accent-foreground" />
             Remote, open to candidates in India
           </label>
         </fieldset>
@@ -151,7 +151,7 @@ export function JobEditor({ job, justCreated = false }: { job: EditableJob | nul
 
         <div className="flex flex-wrap items-center gap-6">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="featured" defaultChecked={job?.featured} className="size-4 accent-brand" />
+            <input type="checkbox" name="featured" defaultChecked={job?.featured} className="size-4 accent-foreground" />
             Featured (pinned to the top)
           </label>
           <label className="flex items-center gap-2 text-sm">

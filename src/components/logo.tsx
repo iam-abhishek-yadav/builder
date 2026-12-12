@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+/** The product name in plain type: there is no logo mark (design.md, Identity). */
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("flex shrink-0 items-center gap-2 font-semibold tracking-tight", className)}>
-      <span className="grid size-6 place-items-center rounded-md bg-foreground font-mono text-[11px] font-bold text-background">
-        b1
-      </span>
-      <span className="hidden sm:inline">Builder One Stop</span>
+    <Link
+      href="/"
+      className={cn(
+        "shrink-0 rounded-md text-base font-semibold tracking-[-0.02em] whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        className,
+      )}
+    >
+      Builder One Stop
     </Link>
   );
 }

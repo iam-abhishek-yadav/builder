@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronDown, PenLine, SlidersHorizontal, X } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { ContributeTabs } from "@/components/contribute/contribute-tabs";
 import { SavedBadge } from "@/components/contribute/saved-badge";
 import { IssueListSkeleton, IssueRow } from "@/components/contribute/issue-row";
@@ -48,8 +48,7 @@ export default function ContributePage({ searchParams }: PageProps<"/contribute"
     <Container className="py-12">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-2xl space-y-3">
-          <Eyebrow>Contribute</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Good first issues</h1>
+          <h1 className="text-title-sm sm:text-title">Good first issues</h1>
           <p className="text-pretty text-muted-foreground">
             Your first open source contribution starts here. Every issue is from a project where someone merged code in the
             last 90 days, and issues already claimed are hidden.
@@ -101,14 +100,13 @@ async function Stats() {
     { value: repos.toLocaleString("en-IN"), label: "active projects" },
   ];
   return (
-    <ul className="flex flex-wrap items-center gap-2 text-sm">
+    <ul className="flex flex-wrap items-center gap-x-1.5 text-sm">
       {items.map((i) => (
-        <li key={i.label} className="rounded-full border px-3 py-1">
-          <span className="font-semibold tabular-nums">{i.value}</span> <span className="text-muted-foreground">{i.label}</span>
+        <li key={i.label} className="after:ml-1.5 after:text-muted-foreground after:content-['·']">
+          <span className="font-medium tabular-nums">{i.value}</span> <span className="text-muted-foreground">{i.label}</span>
         </li>
       ))}
-      <li className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-muted-foreground">
-        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Updated daily
+      <li className="text-muted-foreground">Updated daily
       </li>
     </ul>
   );
@@ -154,7 +152,7 @@ async function IssueBoard({ searchParams }: { searchParams: PageProps<"/contribu
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="size-4" aria-hidden /> Filters
               {activeCount ? (
-                <span className="rounded-full bg-foreground px-1.5 font-mono text-[11px] text-background">{activeCount}</span>
+                <span className="rounded-full bg-foreground px-1.5 text-label tabular-nums text-background">{activeCount}</span>
               ) : null}
             </span>
             <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
@@ -204,7 +202,7 @@ async function IssueBoard({ searchParams }: { searchParams: PageProps<"/contribu
           </div>
         ) : (
           <SavedReposProvider saved={viewerSavedIds()}>
-            <ul className="divide-y overflow-hidden rounded-2xl border">
+            <ul className="divide-y border-y">
               {issues.map((i) => (
                 <IssueRow key={i.id} issue={i} />
               ))}
@@ -304,7 +302,7 @@ function FilterPanel({ filters, facets }: { filters: IssueFilters; facets: Facet
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 px-2.5 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">{title}</h3>
+      <h3 className="text-label mb-2 px-2.5 font-medium text-muted-foreground">{title}</h3>
       <ul className="space-y-0.5">{children}</ul>
     </section>
   );
@@ -323,7 +321,7 @@ function Option({ href, active, label, count }: { href: string; active: boolean;
         )}
       >
         <span className="truncate">{label}</span>
-        <span className={cn("font-mono text-xs tabular-nums", active ? "text-background/70" : "text-muted-foreground")}>
+        <span className={cn("text-label tabular-nums", active ? "text-background/70" : "text-muted-foreground")}>
           {count.toLocaleString("en-IN")}
         </span>
       </Link>
@@ -371,9 +369,9 @@ function ActiveChips({ filters, languages }: { filters: IssueFilters; languages:
 
 function StatsSkeleton() {
   return (
-    <ul className="flex flex-wrap items-center gap-2 text-sm" aria-hidden>
+    <ul className="flex flex-wrap items-center gap-x-3 text-sm" aria-hidden>
       {["7.5rem", "8.5rem", "7rem"].map((w, i) => (
-        <li key={i} className="rounded-full border px-3 py-1">
+        <li key={i}>
           <SkeletonText as="span" className="block" width={w} />
         </li>
       ))}
@@ -388,7 +386,7 @@ function BoardSkeleton() {
       <div className="hidden space-y-7 lg:block" aria-hidden>
         {groups.map((n, g) => (
           <div key={g}>
-            <SkeletonText className="mb-2 px-2.5 font-mono text-[11px]" width="5rem" />
+            <SkeletonText className="mb-2 px-2.5 font-mono text-label" width="5rem" />
             <div className="space-y-0.5">
               {Array.from({ length: n }, (_, i) => (
                 <div key={i} className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-sm">

@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, GitPullRequest, Rocket, ListChecks, Star } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
-import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { Container } from "@/components/container";
+import { ArticleLink, articleByline } from "@/components/learn/article-card";
 import { compact } from "@/components/contribute/issue-row";
-import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
-import { Skeleton } from "@/components/ui/skeleton";
+import { JobList, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { StagePicker } from "@/components/stage-picker";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,13 +16,14 @@ import { jobsHref } from "@/lib/jobs/params";
 import { programs } from "@/lib/contribute/programs";
 import { getJobs, getJobStats } from "@/lib/jobs/queries";
 import { getLeaderboard, getRecentPastLaunches } from "@/lib/launchpad/queries";
-import { currentWeek, formatLaunchDate, launchpadHref } from "@/lib/launchpad/weeks";
-import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
+import { formatLaunchDate } from "@/lib/launchpad/weeks";
+import { getHighlightedArticles, getPublicTopics } from "@/lib/learn/queries";
 import { mazeAlgorithms } from "@/lib/dsa/maze/content";
 import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
+import { recordSort } from "@/lib/dsa/sorting/engine";
 import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
 import { getStage, homeSections, type HomeSection, type Stage } from "@/lib/stage";
@@ -36,87 +36,268 @@ export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME}: DSA Visualizer, DSA Sheets, Case Studies & Jobs` },
 };
 
-// Public landing page: no sign-in required. Static parts prerender into the shell;
-// live sections stream in from cached queries. Only shows what is live today, and
-// each section adapts its layout to how much content exists (no half-empty grids).
+// Public landing page: no sign-in required. The hero, the visualizer still and the feature grid
+// prerender into the static shell; live counts and lists stream in from cached queries.
+
+/** Every interactive DSA page: algorithm visualizers plus visualized interview problems. */
+const VISUALIZER_COUNT =
+  sortingAlgorithms.length +
+  searchingAlgorithms.length +
+  pathfindingAlgorithms.length +
+  mazeAlgorithms.length +
+  problemCategories.reduce((n, c) => n + c.problems.length, 0);
 
 export default function LandingPage() {
   return (
     <>
       <Hero />
-
-      <Container>
-        <Eyebrow>What&apos;s here</Eyebrow>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Pillar
-            icon={ChartNoAxesColumnIncreasing}
-            title="DSA visualizer"
-            body={`Watch ${VISUALIZER_COUNT} algorithms and interview problems run, step by step.`}
-            href="/learn/dsa"
-            cta="Watch one run"
-          />
-          <Pillar
-            icon={ListChecks}
-            title="DSA sheets"
-            body="Curated sheets like Blind 75 and Grind 75, with progress you tick off."
-            href="/practice"
-            cta="Pick a sheet"
-          />
-          <Pillar
-            icon={GitPullRequest}
-            title="Open source"
-            body="Good first issues from projects that are actually maintained."
-            href="/contribute"
-            cta="Find your first issue"
-          />
-          <Pillar
-            icon={Briefcase}
-            title="Jobs"
-            body="Tech roles in India and remote, checked daily on company sites."
-            href="/jobs"
-            cta="Browse open roles"
-          />
-        </div>
-      </Container>
+      <VisualizerStill />
+      <Features />
 
       {/* Ordered by the reader's stage (a cookie), so this part renders per request. */}
       <Suspense fallback={<HomeSectionsFallback />}>
         <PersonalizedSections />
       </Suspense>
-
-      <Container className="pt-20">
-        <div className="relative overflow-hidden rounded-2xl border bg-foreground px-6 py-14 text-background sm:px-12">
-          <div className="bg-dot-grid absolute inset-0 opacity-20" aria-hidden />
-          <div className="relative flex flex-wrap items-center justify-between gap-6">
-            <div className="space-y-2">
-              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Shipped something?</h2>
-              <p className="max-w-xl text-background/70">
-                Launch it in two minutes and get feedback from other engineers.
-              </p>
-            </div>
-            <Link href="/launch" className={cn(buttonVariants({ size: "lg" }), "bg-background text-foreground hover:bg-background/90")}>
-              Launch a project <ArrowRight />
-            </Link>
-          </div>
-        </div>
-      </Container>
     </>
   );
 }
 
-/** The stage picker, then every section in the order that fits the reader's stage. */
+/* ---------- Hero ---------- */
+
+function Hero() {
+  return (
+    <section className="border-b">
+      <Container className="grid gap-8 pt-14 pb-12 sm:pt-24 sm:pb-16 lg:grid-cols-12 lg:gap-6">
+        <h1 className="text-hero-sm sm:text-display lg:col-span-7">Watch algorithms run, then land the job.</h1>
+        <div className="lg:col-span-5 lg:pt-1">
+          <p className="text-lede text-muted-foreground sm:text-lede-lg">
+            Step through {VISUALIZER_COUNT} interactive DSA visualizers, work through Blind 75, make your first open source pull
+            request, and apply to tech roles in India and remote. Free, and no account needed to start.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/learn/dsa" className={buttonVariants({ size: "pill" })}>
+              Open the DSA visualizer
+            </Link>
+            <Link href="/practice" className={buttonVariants({ size: "pill", variant: "outline" })}>
+              Practise a DSA sheet
+            </Link>
+          </div>
+        </div>
+      </Container>
+      <Container>
+        <Suspense fallback={<ProofSkeleton />}>
+          <Proof />
+        </Suspense>
+      </Container>
+    </section>
+  );
+}
+
+const proofGrid = "grid grid-cols-3 border-t";
+const proofCell = "py-5 pr-4 sm:py-6";
+
+/** Live counts: the strongest proof that the lists are real and current. */
+async function Proof() {
+  const [jobs, contribute] = await Promise.all([getJobStats(), getContributeStats()]);
+  const items = [
+    { href: "/learn/dsa", value: VISUALIZER_COUNT, label: "interactive visualizers" },
+    { href: "/jobs", value: jobs.open, label: "open tech roles, checked daily" },
+    { href: "/contribute", value: contribute.open, label: "open beginner issues" },
+  ];
+  return (
+    <dl className={proofGrid}>
+      {items.map((i) => (
+        <div key={i.href} className={proofCell}>
+          <dt className="sr-only">{i.label}</dt>
+          <dd>
+            <Link href={i.href} className="group block outline-none">
+              <span className="block text-title-sm tracking-[-0.04em] tabular-nums sm:text-title">
+                {i.value ? i.value.toLocaleString("en-IN") : "–"}
+              </span>
+              <span className="mt-1 block text-sm text-muted-foreground group-hover:text-foreground group-hover:underline group-hover:underline-offset-4 group-focus-visible:underline">
+                {i.label}
+              </span>
+            </Link>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ProofSkeleton() {
+  return (
+    <div className={proofGrid} aria-hidden>
+      {["3rem", "4rem", "4rem"].map((w, i) => (
+        <div key={i} className={proofCell}>
+          <SkeletonText className="text-title-sm sm:text-title" width={w} />
+          <SkeletonText className="mt-1 text-sm" width="70%" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- The visualizer, frozen mid-run ---------- */
+
+// A real recording from the sorting engine, paused where it is comparing two values, so the
+// picture on the landing page is exactly what the visualizer shows at that step.
+const STILL_INPUT = [42, 17, 88, 63, 8, 71, 35, 94, 23, 56, 12, 79, 48, 30, 66, 5];
+const stillSteps = recordSort("quick-sort", STILL_INPUT);
+const stillIndex = Math.max(
+  0,
+  stillSteps.findIndex((s) => s.compare?.length === 1 && s.marker !== undefined && s.sorted.length >= 6 && s.note.includes("Yes")),
+);
+const still = stillSteps[stillIndex];
+
+const barState = (i: number) =>
+  still.compare?.includes(i)
+    ? "compare"
+    : still.marker === i
+      ? "marker"
+      : still.sorted.includes(i)
+        ? "sorted"
+        : still.range && (i < still.range[0] || i > still.range[1])
+          ? "outside"
+          : "idle";
+const barClass = {
+  compare: "bg-amber-400",
+  marker: "bg-sky-500",
+  sorted: "bg-emerald-500",
+  outside: "bg-foreground/10",
+  idle: "bg-foreground/30",
+} as const;
+const legend = [
+  { state: "compare", label: "Being compared" },
+  { state: "marker", label: "Pivot" },
+  { state: "sorted", label: "In its final place" },
+  { state: "outside", label: "Outside this partition" },
+] as const;
+
+/** Popular visualizer pages, linked straight from the landing page. */
+const visualizerPicks = [
+  { href: "/learn/dsa/pathfinding/a-star", label: "A* vs Dijkstra on a maze you draw" },
+  { href: "/learn/dsa/sorting/merge-sort", label: "Merge sort" },
+  { href: "/learn/dsa/searching/binary-search", label: "Binary search, including lower bound" },
+  { href: "/learn/dsa/arrays-hashing/two-sum", label: "Two Sum" },
+  { href: "/learn/dsa/grid-graphs/number-of-islands", label: "Number of Islands" },
+  { href: "/learn/dsa/dynamic-programming/coin-change", label: "Coin Change: DP vs plain recursion" },
+];
+
+function VisualizerStill() {
+  const max = Math.max(...STILL_INPUT);
+  return (
+    <section>
+      <Container className="grid gap-10 py-16 sm:py-24 lg:grid-cols-12 lg:gap-6">
+        <div className="lg:col-span-4">
+          <h2 className="text-title-sm sm:text-section">See every comparison and swap</h2>
+          <p className="mt-4 text-muted-foreground">
+            Each step highlights the line of pseudocode that ran. Race two algorithms on the same input, or a solution against brute
+            force, and count the work each one does.
+          </p>
+          <ul className="mt-8 divide-y border-y text-sm">
+            {visualizerPicks.map((v) => (
+              <li key={v.href}>
+                <Link href={v.href} className="flex items-center justify-between gap-3 py-2.5 hover:underline hover:underline-offset-4">
+                  {v.label} <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/learn/dsa" className="mt-4 inline-flex items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
+            All {VISUALIZER_COUNT} visualizers <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        </div>
+
+        <figure className="lg:col-span-8">
+          <div className="rounded-lg border p-4 sm:p-6">
+            <div className="flex h-56 items-end gap-1 sm:h-80 sm:gap-1.5" role="img" aria-label={`Bars for the values ${still.array.join(", ")}`}>
+              {still.array.map((v, i) => (
+                <span key={i} className={cn("mark flex-1", barClass[barState(i)])} style={{ height: `${(v / max) * 100}%` }} />
+              ))}
+            </div>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-label text-muted-foreground">
+              {legend.map((l) => (
+                <li key={l.state} className="inline-flex items-center gap-2">
+                  <span className={cn("mark size-2.5", barClass[l.state])} aria-hidden /> {l.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
+            <span className="text-muted-foreground">
+              Quick sort on 16 values, step {stillIndex + 1} of {stillSteps.length}: {still.note}
+            </span>
+            <Link href="/learn/dsa/sorting/quick-sort" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+              Run it yourself <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </figcaption>
+        </figure>
+      </Container>
+    </section>
+  );
+}
+
+/* ---------- Everything else ---------- */
+
+const features: { href: string; title: string; body: string }[] = [
+  {
+    href: HOW_IT_WORKS_PATH,
+    title: "How it works",
+    body: `Interactive explainers of ${concepts.map((c) => c.name.split(":")[0]).join(" and ")}: watch each message and task move.`,
+  },
+  { href: "/practice", title: "DSA sheets", body: "Blind 75, Grind 75 and more, with progress you tick off and problems you star to revisit." },
+  { href: "/learn", title: "Articles", body: "Write-ups and case studies on how real software is designed, built and scaled." },
+  {
+    href: "/contribute",
+    title: "Good first issues",
+    body: "Beginner issues from projects that merged code in the last 90 days. Claimed issues are hidden.",
+  },
+  { href: "/jobs", title: "Jobs", body: "Tech roles in India and remote, checked daily on company career sites. You apply on the company's site." },
+  { href: "/launchpad", title: "Launchpad", body: "Launch what you built to a weekly board and get upvotes and feedback from other engineers." },
+];
+
+function Features() {
+  return (
+    <section className="border-t">
+      <Container className="py-16 sm:py-24">
+        <h2 className="max-w-2xl text-title-sm sm:text-section">Everything else, free to browse without an account</h2>
+        <ul className="mt-10 grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((f) => (
+            <li key={f.href} className="bg-background">
+              <Link href={f.href} className="group flex h-full flex-col p-6 outline-none hover:bg-secondary focus-visible:bg-secondary">
+                <h3 className="text-subheading group-hover:underline group-hover:underline-offset-4">{f.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{f.body}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+/* ---------- Live sections, ordered by stage ---------- */
+
+/** The stage picker, then every live section in the order that fits the reader's stage. */
 async function PersonalizedSections() {
   const stage = await getStage();
   return (
     <>
-      <Container className="pt-10">
-        <StagePicker stage={stage} />
-      </Container>
-      {homeSections(stage).map((key, i) => (
-        <Band key={key} tinted={i % 2 === 1}>
-          <HomeSectionContent section={key} stage={stage} />
-        </Band>
-      ))}
+      <section className="border-t">
+        <Container className="py-6">
+          <StagePicker stage={stage} />
+        </Container>
+      </section>
+      {homeSections(stage)
+        .filter((key) => key !== "visualize")
+        .map((key) => (
+          <section key={key} className="border-t">
+            <Container className="py-16 sm:py-20">
+              <HomeSectionContent section={key} stage={stage} />
+            </Container>
+          </section>
+        ))}
     </>
   );
 }
@@ -128,27 +309,14 @@ const stageRoles: Record<Stage, string> = {
   senior: "senior roles",
 };
 
-/** Sections alternate plain and tinted by position, so any order keeps the rhythm. */
-function Band({ tinted, children }: { tinted: boolean; children: ReactNode }) {
-  if (!tinted) return <Container className="pt-20">{children}</Container>;
-  return (
-    <section className="mt-20 border-y bg-muted/30">
-      <Container className="py-20">{children}</Container>
-    </section>
-  );
-}
-
-function HomeSectionContent({ section, stage }: { section: HomeSection; stage: Stage | null }) {
+function HomeSectionContent({ section, stage }: { section: Exclude<HomeSection, "visualize">; stage: Stage | null }) {
   switch (section) {
-    case "visualize":
-      return <SeeItRun />;
     case "learn":
       return (
         <>
           <SectionHeading
-            eyebrow="Learn"
-            title={stage === "mid" || stage === "senior" ? "How real systems are built" : "Start reading"}
-            description="In-depth write-ups on how real software is designed, built and scaled."
+            title={stage === "mid" || stage === "senior" ? "How real systems are built" : "Worth reading this week"}
+            description="Write-ups on how real software is designed, built and scaled."
             href="/learn"
             linkLabel="All articles"
           />
@@ -163,13 +331,8 @@ function HomeSectionContent({ section, stage }: { section: HomeSection; stage: S
       return (
         <>
           <SectionHeading
-            eyebrow="Contribute"
-            title={help ? "Open source that needs real help" : "Make your first open source PR"}
-            description={
-              help
-                ? "Help-wanted issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden."
-                : "Beginner issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden."
-            }
+            title={help ? "Open source that needs real help" : "Make your first open source pull request"}
+            description={`${help ? "Help-wanted" : "Beginner"} issues from projects where someone merged code in the last 90 days. Issues already claimed are hidden.`}
             href={contributeHref({ kind: help ? "help" : "first" })}
             linkLabel={help ? "All help-wanted issues" : "All good first issues"}
           />
@@ -184,13 +347,12 @@ function HomeSectionContent({ section, stage }: { section: HomeSection; stage: S
       return (
         <>
           <SectionHeading
-            eyebrow="Jobs"
-            title={`${stage ? roles[0].toUpperCase() + roles.slice(1) : "Fresh roles"}, updated daily`}
+            title={`${stage ? roles[0].toUpperCase() + roles.slice(1) : "New roles"}, updated daily`}
             description="Engineering, data, design and product roles in India and remote. Apply directly on each company's site."
             href={stage ? jobsHref({ level: stage }) : "/jobs"}
             linkLabel={stage ? `All ${roles}` : "All jobs"}
           />
-          <Suspense fallback={<div className="mt-8"><JobListSkeleton rows={5} /></div>}>
+          <Suspense fallback={<JobListSkeleton rows={5} />}>
             <LatestJobs level={stage ?? undefined} />
           </Suspense>
         </>
@@ -199,7 +361,7 @@ function HomeSectionContent({ section, stage }: { section: HomeSection; stage: S
     case "launchpad":
       return (
         <>
-          <SectionHeading eyebrow="Launchpad" title="Trending this week" href="/launchpad" linkLabel="All launches" />
+          <SectionHeading title="Launched by builders this week" href="/launchpad" linkLabel="All launches" />
           <Suspense fallback={<TrendingSkeleton />}>
             <TrendingLaunches />
           </Suspense>
@@ -211,521 +373,178 @@ function HomeSectionContent({ section, stage }: { section: HomeSection; stage: S
 /** Shown for the instant it takes to read the stage cookie. */
 function HomeSectionsFallback() {
   return (
-    <Container className="pt-10" aria-busy>
-      <Skeleton className="h-14 rounded-xl" />
-      <div className="mt-20 space-y-4">
-        <SkeletonText className="text-3xl font-semibold" width="18rem" />
-        <Skeleton className="h-72 rounded-2xl" />
-      </div>
-    </Container>
-  );
-}
-
-function Hero() {
-  return (
-    <section className="relative overflow-hidden">
-      <div className="bg-dot-grid mask-fade-b absolute inset-0" aria-hidden />
-      <Container className="relative pt-20 pb-14 sm:pt-28 sm:pb-16">
-        <div className="max-w-3xl space-y-6">
-          <Eyebrow>For engineers who ship</Eyebrow>
-          <h1 className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-            Learn, build, contribute. <span className="text-brand">Get hired.</span>
-          </h1>
-          <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            Watch algorithms run, practise interview problems, ship open source and find your next role. Free.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link href="/learn/dsa" className={buttonVariants({ size: "lg" })}>
-              Explore the DSA visualizer <ArrowRight />
-            </Link>
-            <Link href="/practice" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              Practise a DSA sheet
-            </Link>
-          </div>
-          <Suspense fallback={<HeroStatsSkeleton />}>
-            <HeroStats />
-          </Suspense>
-        </div>
-      </Container>
-    </section>
-  );
-}
-
-/** Every interactive DSA page: algorithm visualizers plus visualized interview problems. */
-const VISUALIZER_COUNT =
-  sortingAlgorithms.length +
-  searchingAlgorithms.length +
-  pathfindingAlgorithms.length +
-  mazeAlgorithms.length +
-  problemCategories.reduce((n, c) => n + c.problems.length, 0);
-
-/** Popular visualizer pages, linked straight from the landing page. */
-const visualizerPicks = [
-  { href: "/learn/dsa/pathfinding/a-star", label: "A* vs Dijkstra on a maze you draw" },
-  { href: "/learn/dsa/sorting/merge-sort", label: "Merge sort" },
-  { href: "/learn/dsa/searching/binary-search", label: "Binary search, including lower bound" },
-  { href: "/learn/dsa/arrays-hashing/two-sum", label: "Two Sum" },
-  { href: "/learn/dsa/grid-graphs/number-of-islands", label: "Number of Islands" },
-  { href: "/learn/dsa/dynamic-programming/coin-change", label: "Coin Change: DP vs plain recursion" },
-];
-
-/** A frozen event-loop moment for the explainer card. */
-const loopLanes: { lane: string; chips: [label: string, tone: string][] }[] = [
-  { lane: "Call stack", chips: [["main()", "bg-muted text-foreground"]] },
-  {
-    lane: "Microtasks",
-    chips: [
-      [".then", "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"],
-      ["await", "bg-teal-500/15 text-teal-800 dark:text-teal-300"],
-    ],
-  },
-  {
-    lane: "Tasks",
-    chips: [
-      ["setTimeout", "bg-amber-500/15 text-amber-800 dark:text-amber-300"],
-      ["click", "bg-violet-500/15 text-violet-800 dark:text-violet-300"],
-    ],
-  },
-];
-
-const BAR_HEIGHTS = [38, 72, 21, 55, 30, 64, 45, 80, 26, 50, 84, 88];
-
-/** Interactive pages: the strongest reason to visit, so they get their own section. */
-function SeeItRun() {
-  const eventLoop = concepts[0];
-  return (
     <>
-      <SectionHeading
-        eyebrow="Interactive"
-        title="Don't just read it. Watch it run."
-        description="Step through algorithms and runtimes one action at a time, with the code highlighted as it executes."
-        href="/learn/dsa"
-        linkLabel="All visualizers"
-      />
-      <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex flex-col rounded-2xl border bg-background p-6 sm:p-8">
-          <div className="flex h-28 items-end gap-1.5" aria-hidden>
-            {BAR_HEIGHTS.map((h, i) => (
-              <span
-                key={i}
-                className={cn(
-                  "flex-1 rounded-t-md",
-                  i >= 9 ? "bg-emerald-500/80" : i === 3 || i === 4 ? "bg-amber-400" : i === 7 ? "bg-brand" : "bg-muted-foreground/20",
-                )}
-                style={{ height: `${h}%` }}
-              />
-            ))}
+      <section className="border-t" aria-busy>
+        <Container className="py-6">
+          <div className="h-[4.5rem] sm:h-9" />
+        </Container>
+      </section>
+      <section className="border-t" aria-hidden>
+        <Container className="py-16 sm:py-20">
+          <SkeletonText className="text-heading sm:text-title-sm" width="18rem" />
+          <SkeletonText className="mt-2 text-base" width="28rem" />
+          <div className="mt-8">
+            <JobListSkeleton rows={4} />
           </div>
-          <h3 className="mt-6 text-xl font-semibold tracking-tight">
-            <Link href="/learn/dsa" className="hover:text-brand">
-              DSA visualizer
-            </Link>
-          </h3>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {VISUALIZER_COUNT} sorting, searching, pathfinding, graph, tree and DP pages. Race algorithms against each other, or against
-            brute force, and see why one wins.
-          </p>
-          <ul className="mt-5 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {visualizerPicks.map((v) => (
-              <li key={v.href}>
-                <Link href={v.href} className="group inline-flex items-center gap-1.5 hover:text-brand">
-                  <ArrowRight className="size-3.5 text-muted-foreground group-hover:text-brand" aria-hidden />
-                  {v.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {eventLoop ? (
-          <Link
-            href={`${HOW_IT_WORKS_PATH}/${eventLoop.slug}`}
-            className="group flex flex-col rounded-2xl border bg-background p-6 transition-colors hover:border-foreground/25 sm:p-8"
-          >
-            <div className="space-y-2.5 font-mono text-xs" aria-hidden>
-              {loopLanes.map(({ lane, chips }) => (
-                <div key={lane} className="flex items-center gap-2">
-                  <span className="w-20 shrink-0 font-sans text-muted-foreground">{lane}</span>
-                  {chips.map(([label, tone]) => (
-                    <span key={label} className={cn("rounded-md px-2 py-1", tone)}>
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <p className="mt-6 font-mono text-[11px] tracking-wider text-brand uppercase">How it works</p>
-            <h3 className="mt-1 text-xl font-semibold tracking-tight group-hover:text-brand">The {eventLoop.name}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Why does a promise beat setTimeout(0)? Watch the call stack, Web APIs and both queues, or build your own snippet
-              from blocks.
-            </p>
-            <span className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium group-hover:text-brand">
-              Open the explainer <ArrowRight className="size-3.5" />
-            </span>
-          </Link>
-        ) : null}
-      </div>
+        </Container>
+      </section>
     </>
   );
 }
 
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-  href,
-  linkLabel,
-}: {
-  eyebrow: string;
-  title: string;
-  description?: string;
-  href: string;
-  linkLabel: string;
-}) {
+function SectionHeading({ title, description, href, linkLabel }: { title: string; description?: string; href: string; linkLabel: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="max-w-2xl space-y-2">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
-        {description ? <p className="text-muted-foreground">{description}</p> : null}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="max-w-2xl">
+        <h2 className="text-heading sm:text-title-sm">{title}</h2>
+        {description ? <p className="mt-2 text-muted-foreground">{description}</p> : null}
       </div>
-      <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        {linkLabel} <ArrowRight className="size-3.5" />
+      <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
+        {linkLabel} <ArrowRight className="size-3.5" aria-hidden />
       </Link>
     </div>
   );
 }
 
-function Pillar({ icon: Icon, title, body, href, cta }: { icon: typeof Rocket; title: string; body: string; href: string; cta: string }) {
-  return (
-    <Link href={href} className="group flex flex-col rounded-xl border bg-background p-5 transition-colors hover:border-foreground/25">
-      <div className="flex items-center gap-3">
-        <span className="grid size-8 place-items-center rounded-lg border">
-          <Icon className="size-4" />
-        </span>
-        <h3 className="font-semibold">{title}</h3>
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">{body}</p>
-      <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium group-hover:text-brand">
-        {cta} <ArrowRight className="size-3.5" />
-      </span>
-    </Link>
-  );
+function SplitList({ children }: { children: ReactNode }) {
+  return <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">{children}</div>;
 }
+
+/* Learn */
 
 async function LearnHighlights() {
   await connection();
   const [articles, topics] = await Promise.all([getHighlightedArticles(6), getPublicTopics()]);
 
   if (articles.length === 0) {
-    return (
-      <div className="mt-10 rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-        The first articles are on their way.
-      </div>
-    );
+    return <p className="text-sm text-muted-foreground">No articles are published yet. The DSA visualizer and sheets are open now.</p>;
   }
 
   const [spotlight, ...rest] = articles;
   return (
-    <div className="mt-10 space-y-6">
-      {topics.length > 1 ? (
-        <div className="flex flex-wrap gap-2">
-          {topics.map((t) => (
-            <Link
-              key={t.slug}
-              href={`/learn?topic=${t.slug}`}
-              className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-sm hover:border-foreground/40"
-            >
-              {t.name}
-              <span className="font-mono text-xs text-muted-foreground">{t.articles}</span>
-            </Link>
-          ))}
-        </div>
-      ) : null}
-      {/* Spotlight plus a side list: fills the width whether there are 2 articles or 6. */}
-      <div className={cn("grid gap-6", rest.length > 0 && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
-        <SpotlightCard article={spotlight} />
-        {rest.length > 0 ? (
-          <div className="flex flex-col rounded-2xl border bg-background">
-            <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-              {rest.length === 1 ? "Also read" : "More to read"}
-            </p>
-            <ul className="divide-y">
-              {rest.map((a) => (
-                <CompactArticle key={a.id} article={a} expanded={rest.length === 1} />
-              ))}
-            </ul>
-            <Link
-              href="/learn"
-              className="mt-auto inline-flex items-center gap-1 border-t px-5 py-3 text-sm text-muted-foreground hover:text-foreground"
-            >
-              All articles <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function SpotlightCard({ article }: { article: ArticleSummary }) {
-  return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border bg-background p-6 transition-colors hover:border-foreground/25 sm:p-10">
-      <div className="bg-dot-grid absolute inset-x-0 top-0 h-24 opacity-50 mask-[linear-gradient(to_bottom,black,transparent)]" aria-hidden />
-      <div className="relative flex flex-1 flex-col">
-        <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-          <span className="text-brand">{article.topic.name}</span>
-          <span aria-hidden>·</span>
-          <span>{articleByline(article)}</span>
-        </div>
-        <h3 className="mt-4 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
-          <ArticleLink article={article} className="after:absolute after:inset-0">
-            {article.title}
+    <SplitList>
+      <article className="group relative lg:col-span-7">
+        <p className="text-label text-muted-foreground">
+          <span className="font-medium text-foreground">{spotlight.topic.name}</span> · {articleByline(spotlight)}
+        </p>
+        <h3 className="mt-2 text-heading sm:text-title-sm">
+          <ArticleLink article={spotlight} className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
+            {spotlight.title}
           </ArticleLink>
         </h3>
-        {article.summary ? <p className="mt-4 line-clamp-3 max-w-2xl text-pretty text-muted-foreground">{article.summary}</p> : null}
-        <ArticleTags tags={article.tags} className="mt-5" />
-        <span className="mt-auto inline-flex items-center gap-1 pt-8 text-sm font-medium group-hover:text-brand">
-          {article.isLink ? "Read the original" : "Read the article"} <ArrowUpRight className="size-4" />
+        {spotlight.summary ? <p className="mt-3 line-clamp-3 max-w-prose text-muted-foreground">{spotlight.summary}</p> : null}
+        <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium">
+          {spotlight.isLink ? "Read the original" : "Read the article"} <ArrowUpRight className="size-3.5" aria-hidden />
         </span>
-      </div>
-    </article>
-  );
-}
-
-function CompactArticle({ article, expanded = false }: { article: ArticleSummary; expanded?: boolean }) {
-  return (
-    <li className={cn("group relative px-5 py-4 hover:bg-muted/40", expanded && "py-6")}>
-      <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-        <span className="text-brand">{article.topic.name}</span> · {articleByline(article)}
-      </p>
-      <h4 className={cn("mt-1.5 leading-snug font-medium text-balance group-hover:text-brand", expanded && "text-xl font-semibold tracking-tight")}>
-        <ArticleLink article={article} className="after:absolute after:inset-0">
-          {article.title}
-        </ArticleLink>
-      </h4>
-      {/* In the list, titles alone scan faster; the lone expanded item keeps a short summary. */}
-      {article.summary && expanded ? <p className="mt-3 line-clamp-4 text-base text-muted-foreground">{article.summary}</p> : null}
-      {expanded ? <ArticleTags tags={article.tags} className="mt-4" /> : null}
-    </li>
-  );
-}
-
-/** Mirrors LearnHighlights: spotlight card plus the side list. */
-function LearnSkeleton() {
-  return (
-    <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" aria-busy>
-      <div className="flex flex-col rounded-2xl border bg-background p-6 sm:p-10" aria-hidden>
-        <SkeletonText className="font-mono text-[11px]" width="14rem" />
-        <SkeletonText className="mt-4 text-2xl leading-tight font-semibold tracking-tight sm:text-4xl" lines={2} lastWidth="50%" />
-        <SkeletonText className="mt-4 max-w-2xl" lines={2} lastWidth="70%" />
-        <SkeletonText className="mt-auto pt-8 text-sm" width="8rem" />
-      </div>
-      <div className="flex flex-col rounded-2xl border bg-background" aria-hidden>
-        <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">More to read</p>
-        <div className="divide-y">
-          {[0, 1].map((i) => (
-            <div key={i} className="px-5 py-4">
-              <SkeletonText className="font-mono text-[11px]" width="10rem" />
-              <SkeletonText className="mt-1.5 leading-snug font-medium" width="80%" />
-            </div>
-          ))}
-        </div>
-        <SkeletonText className="mt-auto border-t px-5 py-3 text-sm" width="6rem" />
-      </div>
-    </div>
-  );
-}
-
-/** Mirrors TrendingLaunches' cards. */
-function TrendingSkeleton() {
-  return (
-    <ol className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2" aria-busy>
-      {[0, 1].map((i) => (
-        <li key={i} aria-hidden className="flex items-center gap-4 rounded-xl border bg-background p-4">
-          <span className="w-4" />
-          <div className="min-w-0 flex-1">
-            <SkeletonText className="font-medium" width="35%" />
-            <SkeletonText className="text-sm" width="70%" />
-          </div>
-          <span className="rounded-md border px-2 py-1 font-mono text-xs">
-            <span className="invisible">^ 00</span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-async function TrendingLaunches() {
-  await connection();
-  const board = await getLeaderboard();
-  const top = board.days
-    .flatMap((d) => d.projects)
-    .sort((a, b) => b.voteCount - a.voteCount)
-    .slice(0, 6);
-
-  if (top.length === 0) {
-    const past = await getRecentPastLaunches();
-    return (
-      <div className="mt-8 space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Nothing launched this week yet.{" "}
-          <Link href="/launch" className="font-medium text-foreground underline underline-offset-4 hover:text-brand">
-            Launch yours
-          </Link>
-        </p>
-        {past.length > 0 ? (
-          <div>
-            <h3 className="sr-only">Recent launches</h3>
-            <ol className={cn("grid grid-cols-1 gap-3", past.length > 1 && "md:grid-cols-2")}>
-              {past.map((p) => (
-                <li key={p.id} className="relative flex items-center gap-4 rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={launchpadHref(currentWeek(p.launchedAt).key, board.currentKey)}
-                      prefetch={true}
-                      className="relative z-10 text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      {formatLaunchDate(p.launchedAt)}
-                    </Link>
-                    <Link href={`/p/${p.slug}`} prefetch className="block font-medium after:absolute after:inset-0">
-                      {p.name}
-                    </Link>
-                    <p className="truncate text-sm text-muted-foreground">{p.tagline}</p>
-                  </div>
-                  <VoteCount count={p.voteCount} />
-                </li>
-              ))}
-            </ol>
-          </div>
+      </article>
+      <div className="lg:col-span-5">
+        {rest.length ? (
+          <ul className="divide-y border-y">
+            {rest.map((a) => (
+              <li key={a.id} className="group relative py-3">
+                <p className="text-label text-muted-foreground">
+                  {a.topic.name} · {articleByline(a)}
+                </p>
+                <h4 className="mt-0.5 leading-snug font-medium">
+                  <ArticleLink article={a} className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
+                    {a.title}
+                  </ArticleLink>
+                </h4>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {topics.length > 1 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Browse by topic:{" "}
+            {topics.map((t, i) => (
+              <span key={t.slug}>
+                {i > 0 ? ", " : null}
+                <Link href={`/learn?topic=${t.slug}`} className="text-foreground underline underline-offset-4 hover:no-underline">
+                  {t.name}
+                </Link>{" "}
+                <span className="tabular-nums">({t.articles})</span>
+              </span>
+            ))}
+          </p>
         ) : null}
       </div>
-    );
-  }
+    </SplitList>
+  );
+}
+
+function LearnSkeleton() {
   return (
-    <ol className={cn("mt-8 grid grid-cols-1 gap-3", top.length > 1 && "md:grid-cols-2")}>
-      {top.map((p, i) => (
-        <li key={p.id} className="relative flex items-center gap-4 rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
-          <span className="w-4 font-mono text-xs text-muted-foreground">{i + 1}</span>
-          <div className="min-w-0 flex-1">
-            <Link href={`/p/${p.slug}`} prefetch className="font-medium after:absolute after:inset-0">
-              {p.name}
-            </Link>
-            <p className="truncate text-sm text-muted-foreground">{p.tagline}</p>
+    <SplitList>
+      <div className="lg:col-span-7" aria-hidden>
+        <SkeletonText className="text-label" width="12rem" />
+        <SkeletonText className="mt-2 text-heading sm:text-title-sm" lines={2} lastWidth="55%" />
+        <SkeletonText className="mt-3" lines={2} lastWidth="70%" />
+      </div>
+      <div className="divide-y border-y lg:col-span-5" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="py-3">
+            <SkeletonText className="text-label" width="8rem" />
+            <SkeletonText className="mt-0.5 leading-snug font-medium" width="85%" />
           </div>
-          <VoteCount count={p.voteCount} />
-        </li>
-      ))}
-    </ol>
+        ))}
+      </div>
+    </SplitList>
   );
 }
 
-/** Upvotes on a launch card. One or none reads as an empty board, so the chip waits for two. */
-function VoteCount({ count }: { count: number }) {
-  if (count < 2) return null;
-  return (
-    <span className="flex items-center gap-0.5 rounded-md border px-2 py-1 font-mono text-xs tabular-nums">
-      <ChevronUp className="size-3.5" aria-hidden /> {count}
-      <span className="sr-only">upvotes</span>
-    </span>
-  );
-}
+/* Contribute */
 
-/** Live counts under the hero; each links to its section. Hidden until there's something to count. */
-async function HeroStats() {
-  const [jobs, contribute] = await Promise.all([getJobStats(), getContributeStats()]);
-  const items = [
-    { href: "/learn/dsa", value: VISUALIZER_COUNT, label: "interactive visualizers" },
-    jobs.open ? { href: "/jobs", value: jobs.open, label: "open roles" } : null,
-    contribute.open ? { href: "/contribute", value: contribute.open, label: "good first issues" } : null,
-  ].filter((i) => i !== null);
-  if (!items.length) return null;
-  return (
-    <ul className="flex flex-wrap items-center gap-2 pt-2 text-sm">
-      {items.map((i) => (
-        <li key={i.href}>
-          <Link href={i.href} className="group inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1 hover:border-foreground/40">
-            <span className="font-semibold tabular-nums">{i.value.toLocaleString("en-IN")}</span>
-            <span className="text-muted-foreground group-hover:text-foreground">{i.label}</span>
-            <ArrowRight className="size-3 text-muted-foreground" aria-hidden />
-          </Link>
-        </li>
-      ))}
-      <li className="inline-flex items-center gap-1.5 px-1 text-muted-foreground">
-        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Updated daily
-      </li>
-    </ul>
-  );
-}
-
-function HeroStatsSkeleton() {
-  return (
-    <ul className="flex flex-wrap items-center gap-2 pt-2 text-sm" aria-hidden>
-      {["11rem", "6rem", "8rem", "10rem"].map((w) => (
-        <li key={w} className="rounded-full border px-3 py-1">
-          <SkeletonText as="span" className="block" width={w} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** A handful of good first issues, one per repo so a single busy project can't fill the section. */
+/** A handful of issues, one per repo so a single busy project can't fill the section. */
 async function ContributeHighlights({ kind }: { kind: "first" | "help" }) {
   await connection();
   const { issues } = await getIssues({ kind, page: 1 });
   const seen = new Set<string>();
-  const picks = issues.filter((i) => !seen.has(i.repoId) && seen.add(i.repoId)).slice(0, 4);
+  const picks = issues.filter((i) => !seen.has(i.repoId) && seen.add(i.repoId)).slice(0, 5);
   const month = new Date().getMonth() + 1;
-  const soon = programs.filter((p) => p.applyMonths.includes(month) || p.applyMonths.includes((month % 12) + 1)).slice(0, 3);
-  const shownPrograms = soon.length ? soon : programs.slice(0, 3);
+  const soon = programs.filter((p) => p.applyMonths.includes(month) || p.applyMonths.includes((month % 12) + 1)).slice(0, 4);
+  const shownPrograms = soon.length ? soon : programs.slice(0, 4);
 
   return (
-    <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      {picks.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {picks.map((i) => (
-            <li key={i.id} className="group relative flex flex-col rounded-xl border bg-background p-4 transition-colors hover:border-foreground/25">
-              <div className="flex items-center gap-3">
-                <CompanyTile name={i.owner} className="size-8 rounded-lg text-sm" />
-                <div className="min-w-0 text-sm">
-                  <p className="truncate font-medium">
-                    {i.owner}/{i.repo}
+    <SplitList>
+      <div className="lg:col-span-8">
+        {picks.length ? (
+          <ul className="divide-y border-y">
+            {picks.map((i) => (
+              <li key={i.id} className="group relative flex items-baseline gap-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-label text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {i.owner}/{i.repo}
+                    </span>{" "}
+                    · {compact.format(i.stars)} stars{i.language ? <> · {i.language}</> : null}
                   </p>
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Star className="size-3" aria-hidden />
-                    <span className="sr-only">Stars:</span> {compact.format(i.stars)}
-                    {i.language ? <> · {i.language}</> : null}
-                  </p>
+                  <h3 className="mt-0.5 leading-snug font-medium">
+                    <a
+                      href={i.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4"
+                    >
+                      {i.title}
+                      <span className="sr-only"> (opens on GitHub)</span>
+                    </a>
+                  </h3>
                 </div>
-              </div>
-              <h3 className="mt-3 line-clamp-2 leading-snug font-medium text-pretty group-hover:text-brand">
-                <a href={i.url} target="_blank" rel="noopener noreferrer" className="after:absolute after:inset-0">
-                  {i.title}
-                  <span className="sr-only"> (opens on GitHub)</span>
-                </a>
-              </h3>
-              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs text-muted-foreground group-hover:text-foreground">
-                View issue <ArrowUpRight className="size-3.5" aria-hidden />
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="grid place-items-center rounded-xl border border-dashed bg-background p-10 text-center text-sm text-muted-foreground">
-          Fresh issues are on their way.
-        </div>
-      )}
-      <div className="flex flex-col rounded-2xl border bg-background">
-        <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-          {soon.length ? "Programs applying soon" : "Programs to know"}
-        </p>
-        <ul className="divide-y">
+                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No open issues right now. The list refreshes daily from GitHub.</p>
+        )}
+      </div>
+      <div className="lg:col-span-4">
+        <h3 className="text-label font-medium text-muted-foreground">{soon.length ? "Programs taking applications soon" : "Paid programs to know"}</h3>
+        <ul className="mt-2 divide-y border-y">
           {shownPrograms.map((p) => (
-            <li key={p.name} className="group relative px-5 py-3.5 hover:bg-muted/40">
-              <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-medium after:absolute after:inset-0 group-hover:text-brand">
+            <li key={p.name} className="group relative py-3">
+              <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-medium after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
                 {p.name}
                 <span className="sr-only"> (opens the official site)</span>
               </a>
@@ -733,42 +552,41 @@ async function ContributeHighlights({ kind }: { kind: "first" | "help" }) {
             </li>
           ))}
         </ul>
-        <Link
-          href="/contribute/programs"
-          className="mt-auto inline-flex items-center gap-1 border-t px-5 py-3 text-sm text-muted-foreground hover:text-foreground"
-        >
-          All programs <ArrowRight className="size-3.5" />
+        <Link href="/contribute/programs" className="mt-3 inline-flex items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
+          All programs <ArrowRight className="size-3.5" aria-hidden />
         </Link>
       </div>
-    </div>
+    </SplitList>
   );
 }
 
-/** Mirrors ContributeHighlights' grid. */
 function ContributeSkeleton() {
   return (
-    <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" aria-busy>
-      <div className="grid gap-3 sm:grid-cols-2" aria-hidden>
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-xl border bg-background p-4">
-            <SkeletonText className="text-sm" width="60%" />
-            <SkeletonText className="mt-3 leading-snug font-medium" lines={2} lastWidth="55%" />
-            <SkeletonText className="pt-3 text-xs" width="5rem" />
+    <SplitList>
+      <div className="divide-y border-y lg:col-span-8" aria-hidden>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="py-3">
+            <SkeletonText className="text-label" width="14rem" />
+            <SkeletonText className="mt-0.5 leading-snug font-medium" width={`${80 - (i % 3) * 15}%`} />
           </div>
         ))}
       </div>
-      <div className="rounded-2xl border bg-background" aria-hidden>
-        <p className="border-b px-5 py-3 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Programs</p>
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="border-b px-5 py-3.5 last:border-b-0">
-            <SkeletonText className="font-medium" width="55%" />
-            <SkeletonText className="text-sm" width="40%" />
-          </div>
-        ))}
+      <div className="lg:col-span-4" aria-hidden>
+        <SkeletonText className="text-label" width="12rem" />
+        <div className="mt-2 divide-y border-y">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="py-3">
+              <SkeletonText className="font-medium" width="55%" />
+              <SkeletonText className="text-sm" width="40%" />
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </SplitList>
   );
 }
+
+/* Jobs */
 
 /** The newest roles (featured first), same rows as /jobs. */
 async function LatestJobs({ level }: { level?: Stage }) {
@@ -777,12 +595,88 @@ async function LatestJobs({ level }: { level?: Stage }) {
   const atLevel = level ? (await getJobs({ page: 1, level })).jobs : [];
   // Never an empty preview: fall back to every level.
   const jobs = atLevel.length ? atLevel : (await getJobs({ page: 1 })).jobs;
-  if (!jobs.length) return null;
+  if (!jobs.length) return <p className="text-sm text-muted-foreground">No open roles right now. The list refreshes daily.</p>;
   return (
-    <ul className="mt-8 divide-y overflow-hidden rounded-2xl border">
+    <JobList>
       {jobs.slice(0, 5).map((j) => (
         <JobRow key={j.id} job={j} />
       ))}
-    </ul>
+    </JobList>
+  );
+}
+
+/* Launchpad */
+
+const launchRow = "group relative flex items-baseline gap-4 py-3";
+
+async function TrendingLaunches() {
+  await connection();
+  const board = await getLeaderboard();
+  const top = board.days
+    .flatMap((d) => d.projects)
+    .sort((a, b) => b.voteCount - a.voteCount)
+    .slice(0, 6);
+  const past = top.length ? [] : await getRecentPastLaunches();
+  const shown = top.length ? top : past;
+
+  return (
+    <SplitList>
+      <div className="lg:col-span-8">
+        {top.length === 0 ? (
+          <p className="mb-4 text-sm text-muted-foreground">
+            Nothing launched this week yet.{shown.length ? " Recent launches:" : null}
+          </p>
+        ) : null}
+        {shown.length ? (
+          <ol className="divide-y border-y">
+            {shown.map((p, i) => (
+              <li key={p.id} className={launchRow}>
+                {top.length ? <span className="w-5 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}</span> : null}
+                <div className="min-w-0 flex-1">
+                  <Link href={`/p/${p.slug}`} prefetch className="font-medium after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
+                    {p.name}
+                  </Link>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {top.length ? null : <>{formatLaunchDate(p.launchedAt)} · </>}
+                    {p.tagline}
+                  </p>
+                </div>
+                {p.voteCount >= 2 ? (
+                  <span className="shrink-0 text-sm tabular-nums">
+                    {p.voteCount} <span className="text-muted-foreground">upvotes</span>
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+      <div className="lg:col-span-4">
+        <h3 className="text-subheading">Shipped something?</h3>
+        <p className="mt-2 text-sm text-muted-foreground">Launch it in two minutes and get feedback from other engineers.</p>
+        <Link href="/launch" className={cn(buttonVariants({ size: "pill-sm", variant: "outline" }), "mt-4")}>
+          Launch a project
+        </Link>
+      </div>
+    </SplitList>
+  );
+}
+
+function TrendingSkeleton() {
+  return (
+    <SplitList>
+      <div className="divide-y border-y lg:col-span-8" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="py-3">
+            <SkeletonText className="font-medium" width="30%" />
+            <SkeletonText className="text-sm" width="65%" />
+          </div>
+        ))}
+      </div>
+      <div className="lg:col-span-4" aria-hidden>
+        <SkeletonText className="text-subheading" width="12rem" />
+        <SkeletonText className="mt-2 text-sm" lines={2} lastWidth="60%" />
+      </div>
+    </SplitList>
   );
 }

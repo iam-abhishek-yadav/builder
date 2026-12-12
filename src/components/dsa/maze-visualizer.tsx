@@ -263,7 +263,7 @@ const cellClass = {
   open: "bg-card",
   wall: "bg-foreground/80",
   marked: "bg-sky-400/45",
-  focus: "bg-brand",
+  focus: "bg-viz-current",
   reject: "bg-red-500",
   path: "bg-yellow-400",
   start: "bg-emerald-600",

@@ -57,7 +57,7 @@ function MiniArray({ step }: { step: SortStep }) {
           )}
         >
           <span>{v}</span>
-          <span className="text-[10px] text-muted-foreground">{i}</span>
+          <span className="text-label text-muted-foreground">{i}</span>
         </li>
       ))}
     </ol>

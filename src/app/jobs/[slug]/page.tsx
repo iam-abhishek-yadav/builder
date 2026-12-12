@@ -102,9 +102,9 @@ async function JobView({ params }: { params: PageProps<"/jobs/[slug]">["params"]
       <header className="flex items-start gap-4">
         <CompanyTile name={job.company} className="size-14 text-xl" />
         <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{job.title}</h1>
+          <h1 className="text-heading sm:text-title-sm">{job.title}</h1>
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
-            <Link href={companyPath(job.company)} className="font-medium text-foreground hover:text-brand">
+            <Link href={companyPath(job.company)} className="font-medium text-foreground hover:underline hover:underline-offset-4">
               {job.company}
             </Link>
             <span aria-hidden>·</span>
@@ -113,7 +113,7 @@ async function JobView({ params }: { params: PageProps<"/jobs/[slug]">["params"]
           </p>
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
             {job.featured ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-2 py-0.5 font-medium text-brand">
+              <span className="inline-flex items-center gap-1 font-medium text-foreground">
                 <Star className="size-3 fill-current" aria-hidden /> Featured
               </span>
             ) : null}
@@ -150,7 +150,7 @@ async function JobView({ params }: { params: PageProps<"/jobs/[slug]">["params"]
       ) : null}
 
       <section className="space-y-4 border-t pt-8">
-        <h2 className="text-lg font-semibold">{job.listed ? "Similar roles" : "Open roles like this one"}</h2>
+        <h2 className="text-subheading">{job.listed ? "Similar roles" : "Open roles like this one"}</h2>
         <Suspense fallback={<JobListSkeleton rows={4} />}>
           <SimilarJobs job={job} where={place.where} />
         </Suspense>
@@ -243,7 +243,7 @@ async function SimilarJobs({ job, where }: { job: JobDetail; where: string | und
     );
   }
   return (
-    <ul className="divide-y overflow-hidden rounded-2xl border">
+    <ul className="divide-y border-y">
       {similar.map((j) => (
         <JobRow key={j.id} job={j} />
       ))}

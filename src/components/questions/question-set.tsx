@@ -12,7 +12,7 @@ export async function QuestionSet({ targetType, targetKey }: { targetType: Quest
   if (questions.length === 0) return null;
   return (
     <section aria-labelledby="check-yourself" className="mt-14 border-t pt-10">
-      <h2 id="check-yourself" className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+      <h2 id="check-yourself" className="flex items-center gap-2 text-subheading">
         <CircleHelp className="size-5 text-muted-foreground" aria-hidden /> Check yourself
       </h2>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">

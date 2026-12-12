@@ -82,7 +82,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
               {work.launches.map((p) => (
                 <li key={p.id} className="group relative flex flex-col rounded-xl border bg-card p-4 transition-colors hover:border-foreground/25">
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/p/${p.slug}`} prefetch className="font-medium after:absolute after:inset-0 group-hover:text-brand">
+                    <Link href={`/p/${p.slug}`} prefetch className="font-medium after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
                       {p.name}
                     </Link>
                     <span className="flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 font-mono text-xs tabular-nums">
@@ -95,7 +95,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
                       <MessageSquare className="size-3.5" /> {p.commentCount}
                     </span>
                     {p.techStack.slice(0, 3).map((t) => (
-                      <span key={t} className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px]">
+                      <span key={t} className="rounded-full bg-muted px-2 py-0.5 font-mono text-label">
                         {t}
                       </span>
                     ))}
@@ -160,9 +160,9 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
                     <li key={s.slug}>
                       <Link href={`/practice/${s.slug}`} prefetch className="group block rounded-xl border p-4 transition-colors hover:border-foreground/25">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-medium group-hover:text-brand">{s.title}</span>
+                          <span className="font-medium group-hover:underline group-hover:underline-offset-4">{s.title}</span>
                           {s.solved === s.total ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-medium text-brand-foreground">
+                            <span className="inline-flex items-center gap-1 text-label font-medium text-success">
                               <Award className="size-3.5" /> Complete
                             </span>
                           ) : (
@@ -179,7 +179,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
                           aria-valuemax={100}
                           aria-label={`${s.title} progress`}
                         >
-                          <div className="h-full rounded-full bg-brand" style={{ width: `${s.percent}%` }} />
+                          <div className="h-full bg-foreground" style={{ width: `${s.percent}%` }} />
                         </div>
                       </Link>
                     </li>
@@ -225,7 +225,7 @@ function ProfileHeader({ profile, isOwner }: { profile: PublicProfile; isOwner: 
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{profile.name}</h1>
+            <h1 className="text-title-sm">{profile.name}</h1>
             <p className="font-mono text-sm text-muted-foreground">
               {profile.handle ? `@${profile.handle}` : `/u/${profile.publicId}`}
             </p>
@@ -293,7 +293,7 @@ function linkLabel(url: string) {
 
 function SectionTitle({ id, icon: Icon, title, count }: { id: string; icon: typeof Rocket; title: string; count?: number }) {
   return (
-    <h2 id={id} className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+    <h2 id={id} className="flex items-center gap-2 text-subheading">
       <Icon className="size-4 text-muted-foreground" />
       {title}
       {typeof count === "number" ? <span className="font-mono text-sm font-normal text-muted-foreground">{count}</span> : null}
@@ -304,7 +304,7 @@ function SectionTitle({ id, icon: Icon, title, count }: { id: string; icon: type
 function Stat({ label, value, text }: { label: string; value?: number; text?: string }) {
   return (
     <div className="bg-background px-4 py-4">
-      <dt className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">{label}</dt>
+      <dt className="text-label text-muted-foreground font-medium">{label}</dt>
       <dd className={cn("mt-1 font-semibold tabular-nums", text ? "text-base" : "text-2xl")}>{text ?? value}</dd>
     </div>
   );
@@ -331,7 +331,7 @@ function ProfileSkeleton() {
         <Skeleton className="size-20 rounded-full sm:size-24" />
         <div className="min-w-0 flex-1 space-y-3">
           <div>
-            <SkeletonText as="h1" className="text-3xl font-semibold tracking-tight" width="14rem" />
+            <SkeletonText as="h1" className="text-title-sm" width="14rem" />
             <SkeletonText className="font-mono text-sm" width="9rem" />
           </div>
           <SkeletonText className="text-lg" width="12rem" />
@@ -341,21 +341,21 @@ function ProfileSkeleton() {
       <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="bg-background px-4 py-4">
-            <SkeletonText className="font-mono text-[11px]" width="5rem" />
+            <SkeletonText className="font-mono text-label" width="5rem" />
             <SkeletonText className="mt-1 text-2xl font-semibold" width="2rem" />
           </div>
         ))}
       </div>
       <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
-          <SkeletonText as="h2" className="text-lg font-semibold" width="7rem" />
+          <SkeletonText as="h2" className="text-subheading" width="7rem" />
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Skeleton className="h-28 rounded-xl" />
             <Skeleton className="h-28 rounded-xl" />
           </div>
         </div>
         <div>
-          <SkeletonText as="h2" className="text-lg font-semibold" width="10rem" />
+          <SkeletonText as="h2" className="text-subheading" width="10rem" />
           <SkeletonText className="mt-4 text-sm" lines={2} />
         </div>
       </div>

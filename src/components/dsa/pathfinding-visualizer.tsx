@@ -399,7 +399,7 @@ const cellClass = {
   visited: "bg-sky-400/35",
   frontierB: "bg-violet-500/70",
   visitedB: "bg-violet-400/35",
-  current: "bg-brand",
+  current: "bg-viz-current",
   path: "bg-yellow-400",
   start: "bg-emerald-600",
   goal: "bg-rose-600",

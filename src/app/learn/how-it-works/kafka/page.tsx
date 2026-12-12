@@ -65,7 +65,7 @@ export default function KafkaPage() {
 
       <header className="mt-8 max-w-3xl space-y-3">
         <Eyebrow>Distributed systems</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">How Kafka works</h1>
+        <h1 className="text-title-sm sm:text-title">How Kafka works</h1>
         <p className="text-lg text-pretty text-muted-foreground">{SUMMARY}</p>
         <div className="flex flex-wrap gap-1.5">
           {["Partitions", "Keys", "Offsets", "Consumer groups", "Rebalance", "At-least-once"].map((b) => (
@@ -83,7 +83,7 @@ export default function KafkaPage() {
       <div className="mt-14 grid gap-12 border-t pt-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <article className="max-w-3xl space-y-10">
           <section className="space-y-3">
-            <h2 className="text-xl font-semibold tracking-tight">A log, not a queue</h2>
+            <h2 className="text-subheading">A log, not a queue</h2>
             {kafka.intro.map((p, i) => (
               <p key={i} className="leading-7 text-pretty">
                 {p}
@@ -92,7 +92,7 @@ export default function KafkaPage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold tracking-tight">The moving parts</h2>
+            <h2 className="text-subheading">The moving parts</h2>
             <dl className="space-y-4">
               {kafka.parts.map((p) => (
                 <div key={p.name}>
@@ -104,7 +104,7 @@ export default function KafkaPage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold tracking-tight">Frequently asked questions</h2>
+            <h2 className="text-subheading">Frequently asked questions</h2>
             {kafka.faq.map((f) => (
               <div key={f.q}>
                 <h3 className="font-medium">{f.q}</h3>
@@ -115,7 +115,7 @@ export default function KafkaPage() {
         </article>
 
         <aside className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-tight">Rules to remember</h2>
+          <h2 className="text-subheading">Rules to remember</h2>
           <ol className="list-decimal space-y-2 rounded-xl border p-5 pl-9 text-sm leading-6">
             {kafka.rules.map((r) => (
               <li key={r}>{r}</li>

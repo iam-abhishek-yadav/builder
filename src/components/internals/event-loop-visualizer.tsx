@@ -131,7 +131,7 @@ export function EventLoopVisualizer() {
             <TabButton active={tab === "blocks"} onClick={() => setTab("blocks")} icon={<Pencil className="size-3.5" />}>
               Build your own
             </TabButton>
-            <span className="ml-auto pr-2 font-mono text-[11px] text-muted-foreground">{total} blocks</span>
+            <span className="ml-auto pr-2 font-mono text-label text-muted-foreground">{total} blocks</span>
           </div>
           {tab === "code" ? (
             <CodeView lines={code} active={step.line} />
@@ -234,7 +234,7 @@ export function EventLoopVisualizer() {
               count={step.console.length}
               action={
                 <label className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
-                  <input type="checkbox" checked={hideOutput} onChange={(e) => setHideOutput(e.target.checked)} className="accent-brand" />
+                  <input type="checkbox" checked={hideOutput} onChange={(e) => setHideOutput(e.target.checked)} className="accent-foreground" />
                   Hide until the end (guess first)
                 </label>
               }
@@ -250,7 +250,7 @@ export function EventLoopVisualizer() {
                       key={i}
                       className={cn(
                         "flex gap-3 rounded px-1",
-                        i === step.console.length - 1 && step.focus === "console" && "bg-brand/10",
+                        i === step.console.length - 1 && step.focus === "console" && "bg-viz-current/10",
                       )}
                     >
                       <span className="w-12 shrink-0 text-right text-muted-foreground tabular-nums">{l.time}ms</span>
@@ -313,11 +313,11 @@ function MoveBanner({ move, phase }: { move: Move | null; phase: Phase }) {
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="rounded-full border border-dashed border-brand/60 px-2.5 py-0.5">{areaName[move.from]}</span>
-      <ArrowRight className="size-3.5 text-brand" aria-label="moves to" />
+      <span className="rounded-full border border-dashed border-viz-current/60 px-2.5 py-0.5">{areaName[move.from]}</span>
+      <ArrowRight className="size-3.5 text-viz-current" aria-label="moves to" />
       <ChipView chip={move.chip} />
-      <ArrowRight className="size-3.5 text-brand" aria-hidden />
-      <span className="rounded-full border border-brand bg-brand/10 px-2.5 py-0.5 font-medium">{areaName[move.to]}</span>
+      <ArrowRight className="size-3.5 text-viz-current" aria-hidden />
+      <span className="rounded-full border border-viz-current bg-viz-current/10 px-2.5 py-0.5 font-medium">{areaName[move.to]}</span>
     </span>
   );
 }
@@ -344,7 +344,7 @@ function Connector({
       className={cn(
         "flex items-center justify-center gap-1.5 text-center text-[11px] leading-tight transition-colors duration-200 motion-reduce:transition-none",
         dir === "right" && "w-20 flex-col",
-        active ? "font-medium text-brand" : "text-muted-foreground/70",
+        active ? "font-medium text-viz-current" : "text-muted-foreground/70",
         className,
       )}
     >
@@ -400,7 +400,7 @@ function CodeView({ lines, active }: { lines: { text: string; key: string | null
             aria-current={on ? "step" : undefined}
             className={cn(
               "flex border-l-2 pr-4 whitespace-pre",
-              on ? "border-brand bg-brand/10 text-foreground" : "border-transparent text-muted-foreground",
+              on ? "border-viz-current bg-viz-current/10 text-foreground" : "border-transparent text-muted-foreground",
             )}
           >
             <span className="w-9 shrink-0 pr-3 text-right text-muted-foreground/50 select-none">{i + 1}</span>
@@ -430,8 +430,8 @@ const kindStyle: Record<Kind, string> = {
 const roleClass = (role: Role) =>
   cn(
     "transition-[box-shadow,border-color] duration-200 motion-reduce:transition-none",
-    role === "to" && "border-brand ring-2 ring-brand/25",
-    role === "from" && "border-dashed border-brand/60",
+    role === "to" && "border-viz-current ring-2 ring-viz-current/25",
+    role === "from" && "border-dashed border-viz-current/60",
   );
 
 function Panel({
@@ -467,17 +467,17 @@ function Panel({
 /** The event loop drawn as a box around the queues it serves, with its cycle in the header. */
 function LoopBox({ phase, focus, children }: { phase: Phase; focus: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("rounded-2xl border-2 bg-muted/20 p-3", focus ? "border-brand/70" : "border-muted-foreground/20")}>
+    <div className={cn("rounded-2xl border-2 bg-muted/20 p-3", focus ? "border-viz-current/70" : "border-muted-foreground/20")}>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-sm font-semibold">Event loop</span>
-        <ol className="flex flex-wrap items-center gap-1 text-[11px]" aria-label="Each turn of the event loop">
+        <ol className="flex flex-wrap items-center gap-1 text-label" aria-label="Each turn of the event loop">
           {loopStages.map((s, i) => {
             const on = s.phases.includes(phase);
             return (
               <li key={s.label} className="flex items-center gap-1">
                 <span
                   aria-current={on ? "step" : undefined}
-                  className={cn("rounded-full border px-2 py-0.5", on ? "border-brand bg-brand text-white" : "bg-background text-muted-foreground")}
+                  className={cn("rounded-full border px-2 py-0.5", on ? "border-foreground bg-foreground text-background" : "bg-background text-muted-foreground")}
                 >
                   {s.label}
                 </span>
@@ -528,12 +528,12 @@ function Queue({
   active: boolean;
 }) {
   return (
-    <div className={cn("rounded-xl border bg-background p-3", roleClass(role), active && !role && "border-brand/50")}>
+    <div className={cn("rounded-xl border bg-background p-3", roleClass(role), active && !role && "border-viz-current/50")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span
           className={cn(
             "grid size-5 place-items-center rounded-full border font-mono text-[11px]",
-            active ? "border-brand bg-brand text-white" : "text-muted-foreground",
+            active ? "border-foreground bg-foreground text-background" : "text-muted-foreground",
           )}
           aria-hidden
         >
@@ -543,7 +543,7 @@ function Queue({
           {title}
           <span className="ml-1.5 font-mono text-xs text-muted-foreground">{items.length}</span>
         </h3>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{rule}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">{rule}</span>
       </div>
       <p className="mt-1 mb-2 text-xs text-muted-foreground">{desc}</p>
       <ol className="flex min-h-8 flex-wrap items-center gap-1.5" aria-label={`${title}, oldest first`}>
@@ -573,7 +573,7 @@ function ChipView({ chip, block, lit, tag }: { chip: Chip; block?: boolean; lit?
         "animate-in fade-in-0 zoom-in-95 inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs duration-200 motion-reduce:animate-none",
         block && "flex w-full justify-between",
         kindStyle[chip.kind],
-        lit && "shadow-[0_0_0_2px_var(--color-brand)]",
+        lit && "shadow-[0_0_0_2px_var(--color-viz-current)]",
       )}
     >
       <span className="truncate">
@@ -581,7 +581,7 @@ function ChipView({ chip, block, lit, tag }: { chip: Chip; block?: boolean; lit?
         {chip.hint ? <span className="opacity-70"> {chip.hint}</span> : null}
       </span>
       {chip.note ? <span className="shrink-0 text-[10.5px] opacity-70">{chip.note}</span> : null}
-      {tag ? <span className="shrink-0 rounded bg-foreground px-1 font-sans text-[10px] text-background">{tag}</span> : null}
+      {tag ? <span className="shrink-0 rounded bg-foreground px-1 font-sans text-label text-background">{tag}</span> : null}
     </span>
   );
 }

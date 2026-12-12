@@ -35,7 +35,7 @@ export async function PracticeInSheets({ path }: { path: string }) {
 
   return (
     <section className="space-y-3 pt-6" aria-labelledby="practice-in-sheets">
-      <h2 id="practice-in-sheets" className="text-xl font-semibold tracking-tight">
+      <h2 id="practice-in-sheets" className="text-subheading">
         Practice in DSA sheets
       </h2>
       <ul className="divide-y overflow-hidden rounded-xl border text-sm">

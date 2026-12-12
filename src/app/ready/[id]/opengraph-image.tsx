@@ -6,7 +6,7 @@ export const alt = "Interview readiness card on Builder One Stop";
 export const size = ogSize;
 export const contentType = ogContentType;
 
-const BRAND = "#e05d1a";
+const BRAND = "#171717";
 
 /** The card LinkedIn and X show: "I'm 72% ready for backend interviews", with a score gauge. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -49,8 +49,8 @@ function Gauge({ percent }: { percent: number }) {
       <div style={{ display: "flex", fontSize: 24, color: "#525252", fontFamily: "monospace", letterSpacing: 3 }}>
         {percent < READY_HEADLINE_MIN ? "READY SO FAR" : "READY"}
       </div>
-      <div style={{ display: "flex", width: 260, height: 18, borderRadius: 999, background: "#f0f0f0", overflow: "hidden" }}>
-        <div style={{ display: "flex", width: `${Math.max(percent, 3)}%`, height: "100%", borderRadius: 999, background: BRAND }} />
+      <div style={{ display: "flex", width: 260, height: 18, background: "#f0f0f0", overflow: "hidden" }}>
+        <div style={{ display: "flex", width: `${Math.max(percent, 3)}%`, height: "100%", background: BRAND }} />
       </div>
     </div>
   );

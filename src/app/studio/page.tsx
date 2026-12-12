@@ -18,7 +18,7 @@ export default function StudioPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Articles</h1>
+          <h1 className="text-title-sm">Articles</h1>
           <p className="text-muted-foreground">Write, edit and publish Learn articles. Only admins can see this page.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -50,7 +50,7 @@ async function ArticleTable() {
   return (
     <div className="mt-6 overflow-x-auto rounded-xl border">
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+        <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
           <tr>
             <th className="px-4 py-3 font-medium">Title</th>
             <th className="px-4 py-3 font-medium">Topic</th>
@@ -62,14 +62,14 @@ async function ArticleTable() {
           {articles.map((a) => (
             <tr key={a.id} className="hover:bg-muted/30">
               <td className="px-4 py-3">
-                <Link href={`/studio/${a.id}`} className="font-medium hover:text-brand">
+                <Link href={`/studio/${a.id}`} className="font-medium hover:underline hover:underline-offset-4">
                   {a.title}
                 </Link>
                 <div className="font-mono text-xs text-muted-foreground">
                   {a.isLink && a.sourceUrl ? `Link · ${new URL(a.sourceUrl).hostname}` : `/learn/${a.slug}`}
                 </div>
               </td>
-              <td className="px-4 py-3 text-muted-foreground">{a.topic.name}{a.featured ? <span className="ml-2 font-mono text-[10px] tracking-wider text-brand uppercase">Featured</span> : null}</td>
+              <td className="px-4 py-3 text-muted-foreground">{a.topic.name}{a.featured ? <span className="text-label ml-2 text-muted-foreground font-medium">Featured</span> : null}</td>
               <td className="px-4 py-3">
                 <Badge variant={a.status === "published" ? "default" : "outline"}>
                   {a.status === "published" ? "Published" : "Draft"}

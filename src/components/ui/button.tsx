@@ -30,6 +30,9 @@ const buttonVariantsBase = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        /* Marketing actions only (design.md): 40px in the hero, 36px elsewhere. */
+        pill: "h-10 gap-2 rounded-full px-5 text-sm",
+        "pill-sm": "h-9 gap-1.5 rounded-full px-4 text-sm",
       },
     },
     defaultVariants: {

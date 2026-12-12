@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
 import { mazeAlgorithms } from "@/lib/dsa/maze/content";
 import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
@@ -32,8 +32,7 @@ export default function DsaHubPage() {
       />
       <LearnTabs active="/learn/dsa" />
       <header className="mt-8 max-w-2xl space-y-2 border-b pb-8">
-        <Eyebrow>DSA visualizer</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">See algorithms think</h1>
+        <h1 className="text-title-sm sm:text-title">See algorithms think</h1>
         <p className="text-muted-foreground">
           Step through classic algorithms one comparison at a time. Every step highlights the line of pseudocode that
           runs, so you can connect the code to what happens in memory.
@@ -41,21 +40,21 @@ export default function DsaHubPage() {
       </header>
 
       <section aria-labelledby="sorting" className="pt-8">
-        <h2 id="sorting" className="text-xl font-semibold tracking-tight">
+        <h2 id="sorting" className="text-subheading">
           Sorting
         </h2>
         <AlgorithmCards basePath="/learn/dsa/sorting" algorithms={sortingAlgorithms} />
       </section>
 
       <section aria-labelledby="searching" className="pt-12">
-        <h2 id="searching" className="text-xl font-semibold tracking-tight">
+        <h2 id="searching" className="text-subheading">
           Searching
         </h2>
         <AlgorithmCards basePath="/learn/dsa/searching" algorithms={searchingAlgorithms} />
       </section>
 
       <section aria-labelledby="pathfinding" className="pt-12">
-        <h2 id="pathfinding" className="text-xl font-semibold tracking-tight">
+        <h2 id="pathfinding" className="text-subheading">
           Pathfinding
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
@@ -65,7 +64,7 @@ export default function DsaHubPage() {
       </section>
 
       <section aria-labelledby="maze-generation" className="pt-12">
-        <h2 id="maze-generation" className="text-xl font-semibold tracking-tight">
+        <h2 id="maze-generation" className="text-subheading">
           Maze generation
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
@@ -76,7 +75,7 @@ export default function DsaHubPage() {
 
       {problemCategories.map((c) => (
         <section key={c.slug} aria-labelledby={c.slug} className="pt-12">
-          <h2 id={c.slug} className="text-xl font-semibold tracking-tight">
+          <h2 id={c.slug} className="text-subheading">
             {c.name}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{c.intro}</p>

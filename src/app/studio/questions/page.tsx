@@ -32,7 +32,7 @@ export default function StudioQuestionsPage({ searchParams }: PageProps<"/studio
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Questions</h1>
+          <h1 className="text-title-sm">Questions</h1>
           <p className="text-muted-foreground">
             Questions on articles, problems and explainers. They show under the content and feed the daily review.
           </p>
@@ -78,7 +78,7 @@ async function QuestionTable({ searchParams }: { searchParams: PageProps<"/studi
       ) : (
         <div className="mt-4 overflow-x-auto rounded-xl border">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+            <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
               <tr>
                 <th className="px-4 py-3 font-medium">Question</th>
                 <th className="px-4 py-3 font-medium">Attached to</th>
@@ -91,7 +91,7 @@ async function QuestionTable({ searchParams }: { searchParams: PageProps<"/studi
               {questions.map((q) => (
                 <tr key={q.id} className="align-top hover:bg-muted/30">
                   <td className="max-w-md px-4 py-3">
-                    <Link href={`/studio/questions/${q.id}`} className="line-clamp-2 font-medium hover:text-brand">
+                    <Link href={`/studio/questions/${q.id}`} className="line-clamp-2 font-medium hover:underline hover:underline-offset-4">
                       {q.prompt}
                     </Link>
                     <div className="font-mono text-xs text-muted-foreground">{kindLabel[q.kind]}</div>

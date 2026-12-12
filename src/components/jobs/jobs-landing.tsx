@@ -52,7 +52,7 @@ export function JobsLanding({
       </nav>
       <header className="mt-4 max-w-2xl space-y-3">
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{heading}</h1>
+        <h1 className="text-title-sm sm:text-title">{heading}</h1>
         <p className="text-pretty text-muted-foreground">{intro}</p>
       </header>
 
@@ -65,7 +65,7 @@ export function JobsLanding({
             .filter((g) => g.links.length > 0)
             .map((g) => (
               <section key={g.title}>
-                <h2 className="mb-2 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">{g.title}</h2>
+                <h2 className="text-label mb-2 font-medium text-muted-foreground">{g.title}</h2>
                 <ul className="space-y-0.5">
                   {g.links.map((l) => (
                     <li key={l.href}>
@@ -109,7 +109,7 @@ async function List({ filters, boardHref }: { filters: Omit<JobFilters, "page">;
         <span className="font-medium text-foreground tabular-nums">{total.toLocaleString("en-IN")}</span> open {total === 1 ? "role" : "roles"}
         {total > jobs.length ? `, showing the top ${jobs.length}` : ""}
       </p>
-      <ul className="divide-y overflow-hidden rounded-2xl border">
+      <ul className="divide-y border-y">
         {jobs.map((j) => (
           <JobRow key={j.id} job={j} />
         ))}

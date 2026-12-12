@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { ArrowRight } from "lucide-react";
+import { Container } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
 import { LeetCodeCard, LeetCodeCardSkeleton, LeetCodeUnavailable } from "@/components/practice/leetcode-card";
 import { SkeletonText } from "@/components/ui/skeleton-text";
@@ -25,8 +25,7 @@ export default function PracticePage() {
       <LearnTabs active="/practice" />
       <header className="mt-8 border-b pb-8">
         <div className="max-w-2xl space-y-2">
-          <Eyebrow>Learn</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">DSA sheets</h1>
+          <h1 className="text-title-sm sm:text-title">DSA sheets</h1>
           <p className="text-muted-foreground">
             Curated problem lists for interview prep. Solve them on LeetCode, tick them off here, and star the ones to
             revisit.
@@ -78,40 +77,24 @@ async function MyLeetCodeCard({ username }: { username: string }) {
 /** Mirrors SheetList's cards. */
 function SheetListSkeleton() {
   return (
-    <div className="space-y-4 pt-8" aria-busy>
+    <ul className="mt-8 divide-y border-y" aria-busy>
       {[0, 1].map((i) => (
-        <div
-          key={i}
-          aria-hidden
-          className="grid gap-6 rounded-2xl border bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:gap-12"
-        >
-          <div className="flex flex-col">
-            <SkeletonText className="font-mono text-[11px]" width="12rem" />
-            <SkeletonText className="mt-3 text-2xl font-semibold" width="40%" />
+        <li key={i} aria-hidden className="grid gap-6 py-8 lg:grid-cols-12 lg:gap-6">
+          <div className="lg:col-span-7">
+            <SkeletonText className="text-heading" width="30%" />
+            <SkeletonText className="mt-1 text-label" width="10rem" />
             <SkeletonText className="mt-3" lines={3} lastWidth="55%" />
-            <SkeletonText className="mt-auto pt-6 text-sm" width="6rem" />
+            <SkeletonText className="mt-3 text-sm" width="80%" />
           </div>
-          <div className="space-y-4">
-            <div className="flex gap-2 text-center text-xs font-medium">
-              {[0, 1, 2].map((j) => (
-                <span key={j} className="flex-1 animate-pulse rounded-lg bg-muted py-2">
-                  <span className="invisible">Easy 0</span>
-                </span>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {["3rem", "3.5rem", "7rem", "3rem", "4rem", "4.5rem", "3rem"].map((w, j) => (
-                <span key={j} className="rounded-full border px-2.5 py-0.5 text-xs">
-                  <span className="invisible inline-block" style={{ width: w }}>
-                    x
-                  </span>
-                </span>
-              ))}
-            </div>
+          <div className="lg:col-span-5 lg:pt-2">
+            <SkeletonText className="text-label" width="6rem" />
+            <div className="mt-2 h-3 animate-pulse bg-muted" />
+            <SkeletonText className="mt-2 text-sm" width="12rem" />
+            <SkeletonText className="mt-4 text-sm" width="6rem" />
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -119,67 +102,60 @@ async function SheetList() {
   const user = await getCurrentUser();
   const sheets = await getPublishedSheets();
   if (sheets.length === 0) {
-    return <div className="mt-8 rounded-xl border border-dashed p-12 text-center text-muted-foreground">The first sheets are on their way.</div>;
+    return <p className="mt-8 text-muted-foreground">No sheets are published yet.</p>;
   }
   const states = user ? await getProblemStates(user.id) : {};
   return (
-    <div className="space-y-4 pt-8">
+    <ul className="mt-8 divide-y border-y">
       {sheets.map((s) => {
         const solved = s.keys.filter((k) => states[k]?.solvedAt).length;
+        const mix = [
+          { label: "easy", n: s.byDifficulty.easy, className: "bg-foreground/20" },
+          { label: "medium", n: s.byDifficulty.medium, className: "bg-foreground/50" },
+          { label: "hard", n: s.byDifficulty.hard, className: "bg-foreground" },
+        ];
         return (
-          <article
-            key={s.id}
-            className="group relative grid gap-6 rounded-2xl border bg-card p-6 transition-colors hover:border-foreground/25 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:gap-12"
-          >
-            <div className="flex flex-col">
-              <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-                <span className="text-brand">Sheet</span> · {s.total} problems · {s.topicNames.length} topics
-              </p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight">
-                <Link href={`/practice/${s.slug}`} prefetch className="after:absolute after:inset-0">
+          <li key={s.id} className="group relative grid gap-6 py-8 lg:grid-cols-12 lg:gap-6">
+            <div className="lg:col-span-7">
+              <h2 className="text-heading">
+                <Link href={`/practice/${s.slug}`} prefetch className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
                   {s.title}
                 </Link>
               </h2>
-              <p className="mt-3 text-pretty text-muted-foreground">{s.summary}</p>
-              <div className="mt-auto flex flex-wrap items-center gap-4 pt-6 text-sm">
-                <span className="inline-flex items-center gap-1 font-medium group-hover:text-brand">
-                  Open sheet <ArrowUpRight className="size-4" />
-                </span>
-                {user ? (
-                  <span className="flex flex-1 items-center gap-2 text-xs text-muted-foreground">
-                    <span className="h-1.5 max-w-40 flex-1 overflow-hidden rounded-full bg-muted">
-                      <span className="block h-full rounded-full bg-brand" style={{ width: `${(solved / s.total) * 100}%` }} />
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      {solved}/{s.total} solved
-                    </span>
-                  </span>
-                ) : null}
-              </div>
+              <p className="mt-1 text-label text-muted-foreground">
+                {s.total} problems · {s.topicNames.length} topics
+              </p>
+              <p className="mt-3 max-w-prose text-muted-foreground">{s.summary}</p>
+              <p className="mt-3 text-sm text-muted-foreground">{s.topicNames.join(", ")}</p>
             </div>
-            <div className="space-y-4">
-              <div className="flex gap-2 text-center text-xs font-medium">
-                <span className="flex-1 rounded-lg bg-emerald-600/10 py-2 text-emerald-700 dark:text-emerald-400">
-                  Easy <span className="ml-1 font-mono">{s.byDifficulty.easy}</span>
-                </span>
-                <span className="flex-1 rounded-lg bg-amber-500/15 py-2 text-amber-800 dark:text-amber-400">
-                  Medium <span className="ml-1 font-mono">{s.byDifficulty.medium}</span>
-                </span>
-                <span className="flex-1 rounded-lg bg-rose-600/10 py-2 text-rose-700 dark:text-rose-400">
-                  Hard <span className="ml-1 font-mono">{s.byDifficulty.hard}</span>
-                </span>
-              </div>
-              <ul className="flex flex-wrap gap-1.5">
-                {s.topicNames.map((t) => (
-                  <li key={t} className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">
-                    {t}
-                  </li>
+            <div className="lg:col-span-5 lg:pt-2">
+              <p className="text-label font-medium text-muted-foreground">Difficulty mix</p>
+              {/* One bar per sheet on the same scale (share of the sheet's problems). */}
+              <div className="mt-2 flex h-3 gap-px" role="img" aria-label={mix.map((m) => `${m.n} ${m.label}`).join(", ")}>
+                {mix.map((m) => (
+                  <span key={m.label} className={`mark ${m.className}`} style={{ width: `${(m.n / s.total) * 100}%` }} />
                 ))}
-              </ul>
+              </div>
+              <p className="mt-2 text-sm tabular-nums">
+                {mix.map((m, i) => (
+                  <span key={m.label}>
+                    {i > 0 ? <span className="text-muted-foreground"> · </span> : null}
+                    {m.n} <span className="text-muted-foreground">{m.label}</span>
+                  </span>
+                ))}
+              </p>
+              {user ? (
+                <p className="mt-4 text-sm tabular-nums">
+                  {solved} of {s.total} <span className="text-muted-foreground">solved by you</span>
+                </p>
+              ) : null}
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium">
+                Open sheet <ArrowRight className="size-3.5" aria-hidden />
+              </span>
             </div>
-          </article>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

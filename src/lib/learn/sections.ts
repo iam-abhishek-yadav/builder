@@ -1,11 +1,9 @@
-import { BookOpen, ChartNoAxesColumnIncreasing, Code2, Cog } from "lucide-react";
-
 /** Everything under "Learn": used by the header menu and the Learn hub tabs. */
 export const learnSections = [
-  { href: "/learn/dsa", label: "DSA visualizer", description: "Watch algorithms run step by step", icon: ChartNoAxesColumnIncreasing },
-  { href: "/practice", label: "DSA sheets", description: "Curated problem lists like Blind 75", icon: Code2 },
-  { href: "/learn/how-it-works", label: "How it works", description: "Interactive explainers: the event loop, Kafka", icon: Cog },
-  { href: "/learn", label: "Articles", description: "Deep dives and case studies", icon: BookOpen },
+  { href: "/learn/dsa", label: "DSA visualizer", description: "Watch algorithms run step by step" },
+  { href: "/practice", label: "DSA sheets", description: "Curated problem lists like Blind 75" },
+  { href: "/learn/how-it-works", label: "How it works", description: "Interactive explainers: the event loop, Kafka" },
+  { href: "/learn", label: "Articles", description: "Deep dives and case studies" },
 ] as const;
 
 export type LearnSectionHref = (typeof learnSections)[number]["href"];

@@ -89,7 +89,7 @@ async function ArticleView({ params }: { params: Promise<{ slug: string }> }) {
         <Eyebrow>
           <Link href={`/learn?topic=${article.topic.slug}`}>{article.topic.name}</Link>
         </Eyebrow>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">{article.title}</h1>
+        <h1 className="text-title-sm sm:text-title">{article.title}</h1>
         <p className="text-lg text-pretty text-muted-foreground">{article.summary}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           {article.publishedAt ? <span>{dateFormat.format(article.publishedAt)}</span> : null}

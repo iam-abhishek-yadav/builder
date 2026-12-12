@@ -8,7 +8,7 @@ export async function SavedBadge() {
   const n = await getSavedNewCount(userId);
   if (!n) return null;
   return (
-    <span className="rounded-full bg-brand px-1.5 font-mono text-[11px] leading-4 text-white">
+    <span className="rounded-full bg-foreground px-1.5 text-label leading-4 font-medium text-background tabular-nums">
       {n > 99 ? "99+" : n}
       <span className="sr-only"> new</span>
     </span>

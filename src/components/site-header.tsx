@@ -20,23 +20,23 @@ function Nav({ className }: { className?: string }) {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b bg-background">
       <Container className="flex h-14 items-center gap-6">
         <Logo />
         {/* Desktop: nav inline. Mobile: nav gets its own row below so actions always fit. */}
-        <Nav className="hidden items-center gap-0.5 sm:flex" />
+        <Nav className="hidden items-center sm:flex" />
         <div className="ml-auto flex items-center gap-2">
           {/* Reading auth needs request data, so it sits behind Suspense (Cache Components). */}
           {/* Fixed slot: "Sign in · Sign up free" (just "Sign up" on phones) and the avatar both fit, so nothing beside it moves. */}
           <div className="flex h-8 w-[4.75rem] items-center justify-end sm:w-[11rem]">
-            <Suspense fallback={<Skeleton className="h-7 w-full rounded-[min(var(--radius-md),12px)]" />}>
+            <Suspense fallback={<Skeleton className="h-8 w-full rounded-md" />}>
               <HeaderAuthServer />
             </Suspense>
           </div>
         </div>
       </Container>
       <Container className="-mt-1 flex h-10 items-center sm:hidden">
-        <Nav className="-ml-2.5 flex items-center gap-0.5" />
+        <Nav className="-ml-2.5 flex items-center" />
       </Container>
       <Suspense>
         <NudgeServer />

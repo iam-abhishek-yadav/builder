@@ -50,7 +50,7 @@ export function ShareReadinessButton({ track, goal, percent }: { track: string; 
       >
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
-            <h2 id={`share-${track}-title`} className="text-base font-semibold">
+            <h2 id={`share-${track}-title`} className="text-base font-heading">
               Share your readiness
             </h2>
             <Button variant="ghost" size="icon-sm" onClick={() => dialog.current?.close()} aria-label="Close">

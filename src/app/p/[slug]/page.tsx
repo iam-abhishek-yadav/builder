@@ -65,7 +65,7 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
       />
       <header className="flex items-start gap-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">{project.name}</h1>
+          <h1 className="text-title-sm">{project.name}</h1>
           <p className="text-lg text-muted-foreground">{project.tagline}</p>
           <div className="flex flex-wrap gap-1.5">
             {project.techStack.map((t) => (
@@ -118,7 +118,7 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
         </Link>
         <span>
           Launched by{" "}
-          <Link href={profilePath(project.maker)} className="font-medium text-foreground hover:text-brand">
+          <Link href={profilePath(project.maker)} className="font-medium text-foreground hover:underline hover:underline-offset-4">
             {project.maker.name}
           </Link>
           {" · "}
@@ -129,7 +129,7 @@ async function ProjectDetail({ params }: { params: Promise<{ slug: string }> }) 
       <Separator />
 
       <section className="space-y-6">
-        <h2 className="text-lg font-semibold">Comments ({project.commentCount})</h2>
+        <h2 className="text-subheading">Comments ({project.commentCount})</h2>
         <Suspense fallback={<CommentFormPlaceholder />}>
           <ViewerCommentForm projectId={project.id} />
         </Suspense>
@@ -196,7 +196,7 @@ async function Comments({ projectId, moderated = false }: { projectId: string; m
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <div>
-                <Link href={profilePath(c.author)} className="font-medium hover:text-brand">
+                <Link href={profilePath(c.author)} className="font-medium hover:underline hover:underline-offset-4">
                   {c.author.name}
                 </Link>{" "}
                 <span className="text-muted-foreground">{dateFormat.format(c.createdAt)}</span>
@@ -217,7 +217,7 @@ function ProjectSkeleton() {
     <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-12 sm:px-6" aria-busy>
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <SkeletonText as="h1" className="text-3xl font-semibold tracking-tight" width="40%" />
+          <SkeletonText as="h1" className="text-title-sm" width="40%" />
           <SkeletonText className="text-lg" width="70%" />
           <div className="flex gap-1.5">
             <Skeleton className="h-5 w-14 rounded-4xl" />
@@ -237,7 +237,7 @@ function ProjectSkeleton() {
       </div>
       <Separator />
       <div className="space-y-6">
-        <SkeletonText as="h2" className="text-lg font-semibold" width="8rem" />
+        <SkeletonText as="h2" className="text-subheading" width="8rem" />
         <CommentFormPlaceholder />
       </div>
     </div>

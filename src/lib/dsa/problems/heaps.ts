@@ -241,7 +241,7 @@ const kthLargest = defineProblem<KInput>({
     },
   ],
   legend: [
-    { label: "Moving / just pushed", className: "bg-brand" },
+    { label: "Moving / just pushed", className: "bg-viz-current" },
     { label: "Top being challenged", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Answer", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Sorted run (rival)", className: "border border-sky-500 bg-sky-500/20" },
@@ -382,7 +382,7 @@ const topKFrequent = defineProblem<KInput>({
     },
   ],
   legend: [
-    { label: "Moving", className: "bg-brand" },
+    { label: "Moving", className: "bg-viz-current" },
     { label: "Being dropped", className: "border border-red-500 bg-red-500/15" },
     { label: "Top k", className: "border border-emerald-500 bg-emerald-500/20" },
   ],
@@ -505,7 +505,7 @@ const mergeK = defineProblem<Lists>({
     },
   ],
   legend: [
-    { label: "Moving / compared", className: "bg-brand" },
+    { label: "Moving / compared", className: "bg-viz-current" },
     { label: "Smallest head, appended", className: "border border-emerald-500 bg-emerald-500/20" },
   ],
 });
@@ -662,7 +662,7 @@ const median = defineProblem<number[]>({
     },
   ],
   legend: [
-    { label: "Moving / just added", className: "bg-brand" },
+    { label: "Moving / just added", className: "bg-viz-current" },
     { label: "Crossing to the other heap", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Median", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Shifted right (rival)", className: "border border-sky-500 bg-sky-500/20" },

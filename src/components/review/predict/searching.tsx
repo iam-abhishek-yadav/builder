@@ -54,8 +54,8 @@ function MiniSearch({ array, step }: { array: number[]; step: SearchStep }) {
         return (
           <li key={i} className={cn("flex min-w-9 flex-col items-center rounded-md border px-1.5 py-1 tabular-nums", hot && "border-amber-500 bg-amber-500/15", !inRange(i) && "opacity-35")}>
             <span>{v}</span>
-            <span className="text-[10px] text-muted-foreground">{i}</span>
-            <span className="min-h-3 text-[10px] font-semibold leading-3">{labels.join(" ")}</span>
+            <span className="text-label text-muted-foreground">{i}</span>
+            <span className="min-h-3 text-label font-semibold leading-3">{labels.join(" ")}</span>
           </li>
         );
       })}

@@ -17,7 +17,7 @@ import {
 } from "./types";
 
 const treeLegend = [
-  { label: "Current call", className: "bg-brand" },
+  { label: "Current call", className: "bg-viz-current" },
   { label: "Solution", className: "border border-emerald-500 bg-emerald-500/20" },
   { label: "Pruned / dead end", className: "border border-dashed border-red-500 bg-red-500/10" },
 ];
@@ -438,7 +438,7 @@ const nQueens = defineProblem<number>({
     },
   ],
   legend: [
-    { label: "Queen", className: "border border-brand bg-brand/15" },
+    { label: "Queen", className: "border border-viz-current bg-viz-current/15" },
     { label: "Safe square being used", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Attacked / attacker", className: "border border-red-500 bg-red-500/15" },
     { label: "Solution", className: "border border-emerald-500 bg-emerald-500/20" },
@@ -543,7 +543,7 @@ const wordSearch = defineProblem<WordInput>({
     return { steps: r.steps };
   },
   legend: [
-    { label: "Current letter", className: "border border-brand bg-brand/15" },
+    { label: "Current letter", className: "border border-viz-current bg-viz-current/15" },
     { label: "On the path", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Mismatch", className: "border border-red-500 bg-red-500/15" },
     { label: "Word found", className: "border border-emerald-500 bg-emerald-500/20" },
@@ -752,7 +752,7 @@ const sudoku = defineProblem<Sudoku>({
   legend: [
     { label: "Given", className: "border border-border bg-card" },
     { label: "Written by the solver", className: "border border-sky-500 bg-sky-500/20" },
-    { label: "Just written", className: "border border-brand bg-brand/15" },
+    { label: "Just written", className: "border border-viz-current bg-viz-current/15" },
     { label: "Nothing fits: backtrack", className: "border border-red-500 bg-red-500/15" },
     { label: "Solved", className: "border border-emerald-500 bg-emerald-500/20" },
   ],

@@ -34,7 +34,7 @@ export function PathfindingReview({ explainerKey, seed, onAnswer }: FamilyProps)
         : grid.cells[i] === 1
           ? "bg-foreground/80"
           : run.steps[k].cell === i
-            ? "bg-brand"
+            ? "bg-viz-current"
             : run.visitedAt[i] <= k
               ? "bg-sky-400/35"
               : run.seenAt[i] <= k
@@ -48,7 +48,7 @@ export function PathfindingReview({ explainerKey, seed, onAnswer }: FamilyProps)
       onAnswer={onAnswer}
       intro={
         <>
-          {built.name} is searching from S to G. Pale blue cells are explored, bright blue ones are queued, and the brand-colored cell was just expanded.
+          {built.name} is searching from S to G. Pale blue cells are explored, bright blue ones are queued, and the orange cell was just expanded.
         </>
       }
     >
@@ -91,7 +91,7 @@ export function MazeReview({ explainerKey, seed, onAnswer }: FamilyProps) {
     const wall = run.flipAt[i] <= k ? run.initial[i] === 0 : run.initial[i] === 1;
     if (i === start) return "bg-emerald-600";
     if (i === goal) return "bg-rose-600";
-    if (focus.has(i)) return "bg-brand";
+    if (focus.has(i)) return "bg-viz-current";
     if (wall) return "bg-foreground/80";
     return marked.has(i) ? "bg-sky-400/45" : "bg-card";
   };
@@ -99,7 +99,7 @@ export function MazeReview({ explainerKey, seed, onAnswer }: FamilyProps) {
     <PuzzleFrame
       puzzle={puzzle}
       onAnswer={onAnswer}
-      intro={<>{built.name} is partway through building this maze. Dark cells are walls; the brand-colored cells are being worked on now.</>}
+      intro={<>{built.name} is partway through building this maze. Dark cells are walls; the orange cells are being worked on now.</>}
     >
       <MiniGrid
         cols={COLS}

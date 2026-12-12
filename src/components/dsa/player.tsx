@@ -97,7 +97,7 @@ export function PlaybackControls({ pb, racing, hint }: { pb: Playback; racing: b
           onChange={(e) => pb.goTo(Number(e.target.value))}
           aria-label={racing ? "Tick" : "Step"}
           aria-valuetext={racing ? `Tick ${at} of ${end}` : `Step ${at + 1} of ${end + 1}`}
-          className="ml-1 h-8 min-w-32 flex-1 accent-brand"
+          className="ml-1 h-8 min-w-32 flex-1 accent-foreground"
         />
       </div>
       <p className="mt-2 hidden text-xs text-muted-foreground sm:block">
@@ -113,7 +113,7 @@ export function SpeedSlider({ pb }: { pb: Playback }) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="flex justify-between text-sm font-medium">
-        Speed <span className="font-mono text-muted-foreground">{pb.speed}×</span>
+        Speed <span className="text-muted-foreground tabular-nums">{pb.speed}×</span>
       </label>
       <input
         id={id}
@@ -123,7 +123,7 @@ export function SpeedSlider({ pb }: { pb: Playback }) {
         value={pb.speed}
         onChange={(e) => pb.setSpeed(Number(e.target.value))}
         aria-valuetext={`${pb.delay} milliseconds per step`}
-        className="h-8 w-full accent-brand"
+        className="h-8 w-full accent-foreground"
       />
     </div>
   );
@@ -171,7 +171,7 @@ export function CodePanel({ code, line, title }: { code: string[]; line: number;
             aria-current={i === line ? "step" : undefined}
             className={cn(
               "border-l-2 px-4 whitespace-pre",
-              i === line ? "border-brand bg-brand/10 text-foreground" : "border-transparent text-muted-foreground",
+              i === line ? "border-viz-current bg-viz-current/10 text-foreground" : "border-transparent text-muted-foreground",
             )}
           >
             {text || " "}
@@ -188,7 +188,7 @@ export function Stats({ items }: { items: { label: string; value: string | numbe
       {items.map((it) => (
         <div key={it.label} className="px-2 py-3">
           <dt className="text-xs text-muted-foreground">{it.label}</dt>
-          <dd className="mt-0.5 font-mono text-lg font-medium tabular-nums">{it.value}</dd>
+          <dd className="mt-0.5 text-lg font-medium tabular-nums">{it.value}</dd>
         </div>
       ))}
     </dl>
@@ -209,7 +209,7 @@ export function Legend({ items }: { items: { label: string; className: string }[
 }
 
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded border bg-muted px-1 font-mono text-[11px]">{children}</kbd>;
+  return <kbd className="rounded border bg-muted px-1 font-mono text-label">{children}</kbd>;
 }
 
 /* ---------- Racing ---------- */
@@ -272,7 +272,7 @@ export function LaneHeader({
           </span>
         ) : null}
       </span>
-      <span className="font-mono text-xs text-muted-foreground tabular-nums">{stats}</span>
+      <span className="text-label text-muted-foreground tabular-nums">{stats}</span>
     </div>
   );
 }
@@ -282,7 +282,7 @@ export function LaneProgress({ tick, total }: { tick: number; total: number }) {
   return (
     <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
       <div
-        className={cn("h-full transition-[width] duration-150 motion-reduce:transition-none", done ? "bg-emerald-500" : "bg-brand")}
+        className={cn("h-full transition-[width] duration-150 motion-reduce:transition-none", done ? "bg-emerald-500" : "bg-viz-current")}
         style={{ width: `${Math.min(100, (tick / Math.max(1, total)) * 100)}%` }}
       />
     </div>

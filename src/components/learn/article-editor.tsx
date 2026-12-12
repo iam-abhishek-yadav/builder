@@ -134,7 +134,7 @@ export function ArticleEditor({
     <div className="flex min-h-[calc(100vh-3.5rem)] flex-col">
       <form ref={formRef} action={action} onChange={() => setDirty(true)} className="flex flex-1 flex-col">
         {/* Toolbar */}
-        <div className="sticky top-[5.75rem] sm:top-14 z-30 border-b bg-background/90 backdrop-blur">
+        <div className="sticky top-[5.75rem] sm:top-14 z-30 border-b bg-background">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
             <Link href="/studio" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft className="size-3.5" /> Studio
@@ -224,7 +224,7 @@ export function ArticleEditor({
                 required
                 maxLength={120}
                 placeholder={isLink ? "Case study name" : "Article title"}
-                className="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/50"
+                className="w-full bg-transparent text-title-sm outline-none placeholder:text-muted-foreground/50"
               />
               {err("title")}
             </div>
@@ -241,7 +241,7 @@ export function ArticleEditor({
                 // Key forces the default to re-apply after a save echoes new values.
                 key={`featured-${v?.featured ?? ""}`}
                 defaultChecked={v?.featured === "on"}
-                className="size-4 accent-brand"
+                className="size-4 accent-foreground"
               />
               Feature on the landing page
               <span className="text-xs text-muted-foreground">(featured articles are shown first)</span>

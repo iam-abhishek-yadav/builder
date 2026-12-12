@@ -72,7 +72,7 @@ export function Markdown({ children, className }: { children: string; className?
       className={cn(
         "prose prose-neutral max-w-none dark:prose-invert",
         "prose-headings:scroll-mt-28 prose-headings:font-semibold prose-headings:tracking-tight",
-        "prose-a:text-brand prose-a:underline-offset-4 prose-code:before:content-none prose-code:after:content-none",
+        "prose-a:underline-offset-4 prose-code:before:content-none prose-code:after:content-none",
         "prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-normal",
         "prose-pre:rounded-xl prose-pre:text-[0.85rem] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
         "prose-img:rounded-xl prose-img:border",

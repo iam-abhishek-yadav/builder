@@ -50,15 +50,15 @@ async function Ready({ params }: { params: Promise<{ id: string }> }) {
         <Link href={profilePath(share)} className="group inline-flex items-center gap-3">
           <UserAvatar name={share.name} image={share.image} className="size-10" px={40} />
           <span>
-            <span className="block font-medium group-hover:text-brand">{share.name}</span>
+            <span className="block font-medium group-hover:underline group-hover:underline-offset-4">{share.name}</span>
             <span className="block font-mono text-xs text-muted-foreground">
               {share.handle ? `@${share.handle}` : `/u/${share.publicId}`}
             </span>
           </span>
         </Link>
 
-        <p className="mt-8 font-mono text-xs tracking-wider text-brand uppercase">Interview readiness</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <p className="text-label mt-8 text-muted-foreground font-medium">Interview readiness</p>
+        <h1 className="mt-2 text-title-sm sm:text-title">
           {readinessHeadline(share.percent, share.goal, share.name)}
         </h1>
 
@@ -67,7 +67,7 @@ async function Ready({ params }: { params: Promise<{ id: string }> }) {
           <span className="text-sm text-muted-foreground">{low ? "ready so far" : "ready"}</span>
         </div>
         <Bar percent={share.percent} label={`${share.trackName} readiness`} className="mt-3 h-2.5" />
-        <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+        <p className="mt-2 font-mono text-label text-muted-foreground">
           {share.practised}/{share.skills} skills practised · snapshot from {snapshotDate.format(share.createdAt)}
         </p>
 
@@ -129,8 +129,8 @@ async function ViewerPanel({ share }: { share: SharedReadiness }) {
 function VisitorCta({ goal }: { goal: string }) {
   return (
     <section aria-labelledby="cta" className="mt-6 rounded-2xl border bg-muted/40 p-6 text-center">
-      <Gauge className="mx-auto size-6 text-brand" aria-hidden />
-      <h2 id="cta" className="mt-2 text-lg font-semibold tracking-tight">
+      <Gauge className="mx-auto size-6 text-muted-foreground" aria-hidden />
+      <h2 id="cta" className="mt-2 text-subheading">
         How ready are you for {goal}?
       </h2>
       <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
@@ -153,7 +153,7 @@ function Bar({ percent, label, className }: { percent: number; label: string; cl
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
+      <div className="h-full bg-foreground" style={{ width: `${percent}%` }} />
     </div>
   );
 }

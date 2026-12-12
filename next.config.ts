@@ -59,6 +59,8 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  // experimental.inlineCss was measured (2026-12-12) and left off: it also copies the CSS into the
+  // RSC payload, so HTML grew from ~35 KB to ~125 KB gzipped and mobile FCP got ~120 ms slower.
   // Roadmaps and study plans were removed. Old links land somewhere useful; temporary (307) so
   // /roadmaps can be reused if roadmaps come back.
   async redirects() {

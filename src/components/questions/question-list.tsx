@@ -88,7 +88,7 @@ function QuestionItem({
 
   return (
     <li aria-labelledby={headingId} className="rounded-xl border p-4 sm:p-5">
-      <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+      <p className="text-label text-muted-foreground font-medium">
         {n} · {kindLabel[question.kind]}
       </p>
       <h3 id={headingId} className="mt-1.5 font-medium whitespace-pre-line text-pretty">

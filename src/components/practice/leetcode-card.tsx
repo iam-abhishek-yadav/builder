@@ -83,7 +83,7 @@ export function LeetCodeCard({ stats, wide = false }: { stats: LeetCodeStats; wi
           <dl className="grid grid-cols-2 content-start gap-px overflow-hidden rounded-lg border bg-border">
             {extras.map((x) => (
               <div key={x.label} className="bg-card px-3 py-2.5">
-                <dt className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">{x.label}</dt>
+                <dt className="text-label text-muted-foreground font-medium">{x.label}</dt>
                 <dd className="mt-0.5 font-semibold tabular-nums">
                   {x.value}
                   {"note" in x && x.note ? <span className="ml-1 text-xs font-normal text-muted-foreground">{x.note}</span> : null}
@@ -123,7 +123,7 @@ export function LeetCodeCardSkeleton({ wide = false }: { wide?: boolean }) {
         <div className="grid grid-cols-2 content-start gap-px overflow-hidden rounded-lg border bg-border">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="bg-card px-3 py-2.5">
-              <SkeletonText className="font-mono text-[10px]" width="4rem" />
+              <SkeletonText className="font-mono text-label" width="4rem" />
               <SkeletonText className="mt-0.5 font-semibold" width="3rem" />
             </div>
           ))}

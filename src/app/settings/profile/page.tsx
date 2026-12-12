@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FormSkeleton } from "@/components/page-skeletons";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { ProfileForm } from "@/components/profiles/profile-form";
 import { suggestHandle } from "@/lib/profiles/handle";
 import { getEditableProfile } from "@/lib/profiles/queries";
@@ -13,8 +13,7 @@ export default function ProfileSettingsPage() {
   return (
     <Container narrow className="py-12">
       <header className="space-y-2 border-b pb-8">
-        <Eyebrow>Settings</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight">Your profile</h1>
+        <h1 className="text-title-sm">Your profile</h1>
         <p className="text-muted-foreground">
           Your public builder page. Launches and skills fill in automatically from what you ship.
         </p>

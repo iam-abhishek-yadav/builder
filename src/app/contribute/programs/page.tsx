@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { ContributeTabs } from "@/components/contribute/contribute-tabs";
 import { SavedBadge } from "@/components/contribute/saved-badge";
 import { programs, programTagLabels, type Program } from "@/lib/contribute/programs";
@@ -20,8 +20,7 @@ export default function ProgramsPage() {
   return (
     <Container className="py-12">
       <header className="max-w-2xl space-y-3">
-        <Eyebrow>Contribute</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Open source programs</h1>
+        <h1 className="text-title-sm sm:text-title">Open source programs</h1>
         <p className="text-pretty text-muted-foreground">
           Programs that pair you with mentors, and some that pay. Most pick people who&apos;ve already contributed, so
           start with a few good first issues in the project you want.
@@ -63,8 +62,8 @@ function ProgramGrid({ month }: { month: number | null }) {
         <li key={p.name} className="group relative flex flex-col rounded-2xl border p-5 transition-colors hover:border-foreground/25">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-semibold">
-                <a href={p.url} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0 group-hover:text-brand focus-visible:underline">
+              <h2 className="font-heading">
+                <a href={p.url} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4 focus-visible:underline">
                   {p.name}
                   <span className="sr-only"> (opens the official site)</span>
                 </a>
@@ -77,7 +76,7 @@ function ProgramGrid({ month }: { month: number | null }) {
                   Applying soon
                 </span>
               ) : null}
-              <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-brand" aria-hidden />
+              <ArrowUpRight className="size-4 text-muted-foreground group-hover:underline group-hover:underline-offset-4" aria-hidden />
             </span>
           </div>
           <p className="mt-3 text-sm text-pretty">{p.summary}</p>
@@ -108,7 +107,7 @@ function ProgramGrid({ month }: { month: number | null }) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[3.5rem_1fr] gap-2">
-      <dt className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">{label}</dt>
+      <dt className="text-label text-muted-foreground font-medium">{label}</dt>
       <dd className="text-pretty text-muted-foreground">{children}</dd>
     </div>
   );

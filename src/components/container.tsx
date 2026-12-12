@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Page-width wrapper. `narrow` is for reading-width content (forms, articles). */
+/** Page-width wrapper on the shared 12-column grid. `narrow` is reading width (forms, articles). */
 export function Container({
   className,
   narrow,
@@ -14,12 +14,10 @@ export function Container({
   );
 }
 
-/** Small uppercase mono label used above section headings. */
+/**
+ * A quiet sentence-case label above a heading. Use it only when it adds context the heading
+ * lacks (a topic or category), never to repeat the section the navigation already shows.
+ */
 export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("font-mono text-xs font-medium tracking-widest text-brand uppercase", className)}
-      {...props}
-    />
-  );
+  return <p className={cn("text-label font-medium text-muted-foreground", className)} {...props} />;
 }

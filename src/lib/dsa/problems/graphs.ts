@@ -246,7 +246,7 @@ const courseSchedule = defineProblem<GraphInput>({
     { label: "Taken", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Ready, in the queue", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Being explored (DFS)", className: "border border-amber-500 bg-amber-400/25" },
-    { label: "Current course / edge", className: "border border-brand bg-brand/15" },
+    { label: "Current course / edge", className: "border border-viz-current bg-viz-current/15" },
     { label: "Stuck in a cycle", className: "border border-red-500 bg-red-500/15" },
   ],
 });
@@ -400,7 +400,7 @@ const networkDelay = defineProblem<WeightedInput>({
   legend: [
     { label: "Done (time is final)", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Has a time, in the queue", className: "border border-sky-500 bg-sky-500/20" },
-    { label: "Current node / edge", className: "border border-brand bg-brand/15" },
+    { label: "Current node / edge", className: "border border-viz-current bg-viz-current/15" },
     { label: "Number under a node = arrival time", className: "border border-border bg-card" },
   ],
 });
@@ -653,7 +653,7 @@ const wordLadder = defineProblem<LadderInput>({
   legend: [
     { label: "Queued (from begin)", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Reached from end (bidirectional)", className: "border border-amber-500 bg-amber-400/25" },
-    { label: "Expanding now", className: "border border-brand bg-brand/15" },
+    { label: "Expanding now", className: "border border-viz-current bg-viz-current/15" },
     { label: "On the current chain (DFS)", className: "border border-amber-500 bg-amber-400/25" },
     { label: "The ladder", className: "border border-emerald-500 bg-emerald-500/20" },
   ],
@@ -796,7 +796,7 @@ const connectedComponents = defineProblem<GraphInput>({
   legend: [
     { label: "Root of a component", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Walked by find", className: "border border-amber-500 bg-amber-400/25" },
-    { label: "Edge being processed (dashed)", className: "border border-brand bg-brand/15" },
+    { label: "Edge being processed (dashed)", className: "border border-viz-current bg-viz-current/15" },
     { label: "Arrow = points to its parent", className: "border border-border bg-card" },
   ],
 });
@@ -929,7 +929,7 @@ const kruskalCode = [
 const mstLegend = [
   { label: "In the tree", className: "border border-emerald-500 bg-emerald-500/20" },
   { label: "Waiting in the queue (Prim's)", className: "border border-sky-500 bg-sky-500/20" },
-  { label: "Taken this step", className: "border border-brand bg-brand/15" },
+  { label: "Taken this step", className: "border border-viz-current bg-viz-current/15" },
   { label: "Skipped: already in, or a cycle", className: "border border-amber-500 bg-amber-400/25" },
 ];
 
@@ -1194,7 +1194,7 @@ const pathCode = [
 const cycleLegend = [
   { label: "Settled, or on the lightest cycle", className: "border border-emerald-500 bg-emerald-500/20" },
   { label: "Reached, still in the queue", className: "border border-sky-500 bg-sky-500/20" },
-  { label: "Current node or edge", className: "border border-brand bg-brand/15" },
+  { label: "Current node or edge", className: "border border-viz-current bg-viz-current/15" },
   { label: "Hidden edge (dashed), or a cycle that doesn't win", className: "border border-amber-500 bg-amber-400/25" },
 ];
 

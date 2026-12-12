@@ -33,7 +33,7 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
 
   return (
     <nav aria-label="On this page" className="space-y-3 text-sm">
-      <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">On this page</p>
+      <p className="text-label text-muted-foreground font-medium">On this page</p>
       <ul className="space-y-2 border-l">
         {items.map((item, idx) => (
           <li key={item.id}>
@@ -42,7 +42,7 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
               className={cn(
                 "-ml-px block border-l py-0.5 transition-colors hover:text-foreground",
                 indented[idx] ? "pl-6" : "pl-3",
-                active === item.id ? "border-brand text-foreground" : "border-transparent text-muted-foreground",
+                active === item.id ? "border-foreground text-foreground" : "border-transparent text-muted-foreground",
               )}
             >
               {item.text}

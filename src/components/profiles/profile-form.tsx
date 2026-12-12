@@ -224,7 +224,7 @@ function Section({ id, title, description, children }: { id?: string; title: str
   return (
     <section id={id} className="scroll-mt-28 grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
       <div>
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="font-heading">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
       <div className="space-y-5">{children}</div>
@@ -269,7 +269,7 @@ function Toggle({
       />
       <span
         aria-hidden
-        className="relative h-5 w-9 shrink-0 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-brand peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-background after:shadow after:transition-transform peer-checked:after:translate-x-4"
+        className="relative h-5 w-9 shrink-0 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-background after:shadow after:transition-transform peer-checked:after:translate-x-4"
       />
       {label}
     </label>

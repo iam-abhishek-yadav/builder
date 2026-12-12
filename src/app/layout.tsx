@@ -48,10 +48,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-foreground px-3 py-2 text-sm text-background focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        >
+          Skip to content
+        </a>
         <ClerkProvider appearance={{ theme: shadcn }}>
           <SiteHeader />
           {/* At least a screen tall, so the footer never sits in the first view and jumps as content streams in. */}
-          <main className="min-h-dvh flex-1">{children}</main>
+          <main id="main" className="min-h-dvh flex-1">{children}</main>
           <SiteFooter />
         </ClerkProvider>
         <Analytics />

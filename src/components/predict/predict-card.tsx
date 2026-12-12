@@ -32,8 +32,8 @@ export function PredictCard({
   const correct = picked === puzzle.answer;
 
   return (
-    <section aria-labelledby={headingId} className={cn("rounded-xl border border-brand/40 bg-brand/5 p-4", className)}>
-      <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-brand uppercase">
+    <section aria-labelledby={headingId} className={cn("rounded-lg border bg-secondary p-4", className)}>
+      <p className="text-label flex items-center gap-1.5 text-muted-foreground font-medium">
         <Lightbulb className="size-3.5" aria-hidden /> Predict the next step
       </p>
       <h3 id={headingId} className="mt-1.5 font-medium text-pretty">

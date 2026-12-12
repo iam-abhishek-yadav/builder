@@ -237,7 +237,7 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
               max={MAX_SIZE}
               value={input.length}
               onChange={(e) => load(makeInput(preset, Number(e.target.value)))}
-              className="h-8 w-full accent-brand"
+              className="h-8 w-full accent-foreground"
             />
           </div>
           <SpeedSlider pb={pb} />
@@ -349,7 +349,7 @@ function Bars({
 
       {showBuffer ? (
         <div className="mt-3 border-t border-dashed pt-2">
-          <p className="mb-1 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+          <p className="text-label mb-1 text-muted-foreground font-medium">
             Buffer{buffer ? "" : " · used while merging"}
           </p>
           <div
@@ -408,7 +408,7 @@ function Column({
   return (
     <div className={cn("flex h-full min-w-0 flex-1 flex-col justify-end", empty && className, wrapperClassName)}>
       {showValues ? (
-        <span className="mb-1 h-3.5 text-center font-mono text-[10px] leading-3.5 text-muted-foreground tabular-nums">{value ?? ""}</span>
+        <span className="mb-1 h-3.5 text-center font-mono text-label leading-3.5 text-muted-foreground tabular-nums">{value ?? ""}</span>
       ) : null}
       {empty ? (
         <div
@@ -419,7 +419,7 @@ function Column({
         />
       ) : height ? (
         <div
-          className={cn("rounded-t-sm transition-[height,background-color,opacity] duration-150 motion-reduce:transition-none", className)}
+          className={cn("rounded-none transition-[height,background-color,opacity] duration-150 motion-reduce:transition-none", className)}
           style={{ height }}
         />
       ) : null}
@@ -430,7 +430,7 @@ function Column({
 const barColor = {
   idle: "bg-foreground/25",
   compare: "bg-amber-400",
-  moved: "bg-brand",
+  moved: "bg-viz-current",
   marker: "bg-sky-500",
   sorted: "bg-emerald-500",
 } as const;

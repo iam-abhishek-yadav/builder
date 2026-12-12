@@ -24,7 +24,7 @@ export function StepView({ view, tree, compact }: { view: View; tree?: TreeNode[
 
 const toneClass: Record<Tone, string> = {
   idle: "border-border bg-card",
-  active: "border-brand bg-brand/15",
+  active: "border-viz-current bg-viz-current/15",
   compare: "border-amber-500 bg-amber-400/25",
   good: "border-emerald-500 bg-emerald-500/20",
   bad: "border-red-500 bg-red-500/15",
@@ -34,7 +34,7 @@ const toneClass: Record<Tone, string> = {
 
 const barTone: Record<Tone, string> = {
   idle: "bg-foreground/25",
-  active: "bg-brand",
+  active: "bg-viz-current",
   compare: "bg-amber-400",
   good: "bg-emerald-500",
   bad: "bg-red-500",
@@ -53,7 +53,7 @@ function Vars({ vars }: { vars: Var[] }) {
             "flex items-center gap-1.5 rounded-md border px-2 py-1",
             v.tone === "good" && "border-emerald-500/50 bg-emerald-500/10",
             v.tone === "bad" && "border-red-500/50 bg-red-500/10",
-            v.tone === "accent" && "border-brand/50 bg-brand/10",
+            v.tone === "accent" && "border-viz-current/50 bg-viz-current/10",
           )}
         >
           <dt className="text-muted-foreground">{v.label}</dt>
@@ -73,7 +73,7 @@ function Results({ results }: { results?: { label: string; items: string[] } }) 
       </p>
       <ul className="mt-1.5 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
         {results.items.map((it, i) => (
-          <li key={i} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[11px]">
+          <li key={i} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-label">
             {it}
           </li>
         ))}
@@ -110,7 +110,7 @@ function ArrayPanel({ view, compact }: { view: ArrayView; compact?: boolean }) {
           bars ? (
             <div key={i} className="flex h-full items-end" style={{ gridColumn: i + 1, gridRow: 1 }}>
               <div
-                className={cn("w-full rounded-t-sm transition-[height,background-color] duration-150 motion-reduce:transition-none", barTone[c.tone])}
+                className={cn("w-full rounded-none transition-[height,background-color] duration-150 motion-reduce:transition-none", barTone[c.tone])}
                 style={{ height: `${Math.max(2, (Number(c.value) / max) * 100)}%` }}
               />
             </div>
@@ -130,7 +130,7 @@ function ArrayPanel({ view, compact }: { view: ArrayView; compact?: boolean }) {
         )}
       </div>
       {bars ? (
-        <div className="mt-1 grid gap-1 font-mono text-[10px] text-muted-foreground" style={cols}>
+        <div className="mt-1 grid gap-1 font-mono text-label text-muted-foreground" style={cols}>
           {cells.map((c, i) => (
             <span key={i} className="text-center">
               {c.value}
@@ -145,7 +145,7 @@ function ArrayPanel({ view, compact }: { view: ArrayView; compact?: boolean }) {
           </span>
         ))}
       </div>
-      <div className="grid min-h-6 gap-1 font-mono text-[10px] font-semibold" style={cols} aria-hidden>
+      <div className="grid min-h-6 gap-1 font-mono text-label font-semibold" style={cols} aria-hidden>
         {cells.map((_, i) => {
           const labels = pointers.filter((p) => p.index === i).map((p) => p.label);
           return (
@@ -268,7 +268,7 @@ function TreePanel({ view, nodes, compact }: { view: TreeView; nodes: TreeNode[]
                 y1={a.y + NODE_H / 2}
                 x2={b.x}
                 y2={b.y - NODE_H / 2}
-                className={hot ? "stroke-brand" : "stroke-foreground/25"}
+                className={hot ? "stroke-viz-current" : "stroke-foreground/25"}
                 strokeWidth={hot ? 2 : 1}
                 strokeDasharray={n.status === "pruned" ? "3 3" : undefined}
               />
@@ -278,7 +278,7 @@ function TreePanel({ view, nodes, compact }: { view: TreeView; nodes: TreeNode[]
             const p = pos.get(n.id)!;
             const isCur = n.id === current;
             const fill = isCur
-              ? "fill-brand"
+              ? "fill-viz-current"
               : n.status === "solution"
                 ? "fill-emerald-500/20"
                 : n.status === "pruned"
@@ -287,7 +287,7 @@ function TreePanel({ view, nodes, compact }: { view: TreeView; nodes: TreeNode[]
                     ? "fill-sky-500/20"
                     : "fill-card";
             const stroke =
-              n.status === "solution" ? "stroke-emerald-500" : n.status === "pruned" ? "stroke-red-500" : n.status === "cached" ? "stroke-sky-500" : onPath.has(n.id) ? "stroke-brand" : "stroke-foreground/30";
+              n.status === "solution" ? "stroke-emerald-500" : n.status === "pruned" ? "stroke-red-500" : n.status === "cached" ? "stroke-sky-500" : onPath.has(n.id) ? "stroke-viz-current" : "stroke-foreground/30";
             const returned = n.resolveOrder !== undefined && n.resolveOrder < view.resolved && n.result !== undefined;
             return (
               <g key={n.id}>
@@ -296,7 +296,7 @@ function TreePanel({ view, nodes, compact }: { view: TreeView; nodes: TreeNode[]
                   {n.label}
                 </text>
                 {returned ? (
-                  <text x={p.x} y={p.y + NODE_H / 2 + 12} textAnchor="middle" className="fill-emerald-700 font-mono text-[10px] font-semibold dark:fill-emerald-400">
+                  <text x={p.x} y={p.y + NODE_H / 2 + 12} textAnchor="middle" className="fill-emerald-700 font-mono text-label font-semibold dark:fill-emerald-400">
                     ={n.result}
                   </text>
                 ) : null}
@@ -415,7 +415,7 @@ function CallsPanel({ view, compact }: { view: CallsView; compact?: boolean }) {
   return (
     <div>
       <div className={cn("flex flex-col-reverse gap-1 rounded-lg border bg-muted/20 p-2", compact ? "min-h-28" : "min-h-56")}>
-        {hidden > 0 ? <p className="text-center font-mono text-[10px] text-muted-foreground">… {hidden} more below</p> : null}
+        {hidden > 0 ? <p className="text-center font-mono text-label text-muted-foreground">… {hidden} more below</p> : null}
         {frames.map((f, i) => {
           const top = i === frames.length - 1;
           return (
@@ -440,7 +440,7 @@ const GH = 290;
 
 const nodeFill: Record<Tone, string> = {
   idle: "fill-card stroke-foreground/40",
-  active: "fill-brand stroke-brand",
+  active: "fill-viz-current stroke-viz-current",
   compare: "fill-amber-400/30 stroke-amber-500",
   good: "fill-emerald-500/20 stroke-emerald-500",
   bad: "fill-red-500/15 stroke-red-500",
@@ -450,7 +450,7 @@ const nodeFill: Record<Tone, string> = {
 
 const edgeStroke: Record<Tone, string> = {
   idle: "stroke-foreground/30",
-  active: "stroke-brand",
+  active: "stroke-viz-current",
   compare: "stroke-amber-500",
   good: "stroke-emerald-500",
   bad: "stroke-red-500",
@@ -460,7 +460,7 @@ const edgeStroke: Record<Tone, string> = {
 
 const arrowFill: Record<Tone, string> = {
   idle: "fill-foreground/30",
-  active: "fill-brand",
+  active: "fill-viz-current",
   compare: "fill-amber-500",
   good: "fill-emerald-500",
   bad: "fill-red-500",
@@ -538,7 +538,7 @@ function GraphPanel({ view, compact }: { view: GraphView; compact?: boolean }) {
                 {node.label}
               </text>
               {node.badge ? (
-                <text x={x} y={y + r + 12} textAnchor="middle" className="fill-muted-foreground font-mono text-[10px]">
+                <text x={x} y={y + r + 12} textAnchor="middle" className="fill-muted-foreground font-mono text-label">
                   {node.badge}
                 </text>
               ) : null}
@@ -551,7 +551,7 @@ function GraphPanel({ view, compact }: { view: GraphView; compact?: boolean }) {
           <span className="text-muted-foreground">{view.list.label}</span>
           {view.list.items.length ? (
             view.list.items.map((it, i) => (
-              <span key={i} className="rounded border border-sky-500/50 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[11px]">
+              <span key={i} className="rounded border border-sky-500/50 bg-sky-500/10 px-1.5 py-0.5 font-mono text-label">
                 {it}
               </span>
             ))

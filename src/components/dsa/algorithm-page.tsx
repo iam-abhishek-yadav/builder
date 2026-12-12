@@ -78,7 +78,7 @@ export function AlgorithmPage({
 
       <header className="mt-8 max-w-3xl space-y-3">
         <Eyebrow>{category}</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{info.name}</h1>
+        <h1 className="text-title-sm sm:text-title">{info.name}</h1>
         <p className="text-lg text-pretty text-muted-foreground">{info.summary}</p>
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="secondary" className="font-mono text-xs font-normal">
@@ -111,7 +111,7 @@ export function AlgorithmPage({
       <div className="mt-14 grid gap-12 border-t pt-10 lg:grid-cols-[minmax(0,1fr)_320px]">
         <article className="max-w-3xl space-y-8">
           <section className="space-y-3">
-            <h2 className="text-xl font-semibold tracking-tight">How it works</h2>
+            <h2 className="text-subheading">How it works</h2>
             {info.howItWorks.map((p, k) => (
               <p key={k} className="leading-7 text-pretty">
                 {p}
@@ -119,7 +119,7 @@ export function AlgorithmPage({
             ))}
           </section>
           <section className="space-y-3">
-            <h2 className="text-xl font-semibold tracking-tight">When to use it</h2>
+            <h2 className="text-subheading">When to use it</h2>
             <ul className="list-disc space-y-1.5 pl-5 leading-7">
               {info.whenToUse.map((w, k) => (
                 <li key={k}>{w}</li>
@@ -129,7 +129,7 @@ export function AlgorithmPage({
         </article>
 
         <aside className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-tight">Complexity</h2>
+          <h2 className="text-subheading">Complexity</h2>
           <table className="w-full overflow-hidden rounded-xl border text-sm">
             <tbody className="divide-y">
               {rows.map(([k, v]) => (

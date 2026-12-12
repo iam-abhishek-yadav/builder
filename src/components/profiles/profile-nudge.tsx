@@ -23,13 +23,13 @@ export function ProfileNudge() {
 
   return (
     // Floats under the sticky header instead of pushing the page down when it appears.
-    <div className="absolute inset-x-0 top-full border-b bg-background/95 shadow-sm backdrop-blur">
+    <div className="absolute inset-x-0 top-full border-b bg-secondary">
       <Container className="flex items-center gap-3 py-2 text-sm">
         <p className="min-w-0 flex-1">
           <span className="font-medium">Claim your profile URL.</span>{" "}
           <span className="text-muted-foreground">Pick a username so people can find your launches.</span>
         </p>
-        <Link href="/settings/profile" className="shrink-0 font-medium underline underline-offset-4 hover:text-brand">
+        <Link href="/settings/profile" className="shrink-0 font-medium underline underline-offset-4 hover:no-underline">
           Pick a username
         </Link>
         <button
@@ -39,7 +39,7 @@ export function ProfileNudge() {
             localStorage.setItem(KEY, "1");
             listeners.forEach((l) => l());
           }}
-          className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+          className="-mr-1 grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="size-4" />
         </button>

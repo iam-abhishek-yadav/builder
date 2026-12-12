@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { ReviewSession } from "@/components/review/review-session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { profilePath } from "@/lib/profiles/handle";
@@ -13,8 +13,7 @@ export default function ReviewPage() {
   return (
     <Container narrow className="py-12">
       <header className="space-y-2 border-b pb-8">
-        <Eyebrow>Daily review</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight">Five minutes, then go build</h1>
+        <h1 className="text-title-sm">Five minutes, then go build</h1>
         <p className="text-pretty text-muted-foreground">
           Questions on what you&apos;ve read and solved. Get one right and it comes back later; miss it and it comes back sooner.
         </p>

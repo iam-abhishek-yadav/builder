@@ -44,17 +44,17 @@ export function IssueRow({ issue, isNew }: { issue: IssueListItem; isNew?: boole
           {issue.language ? <span className="text-xs">· {issue.language}</span> : null}
           {activity ? (
             <span className="inline-flex items-center gap-1 text-xs">
-              · <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> {activity}
+              · {activity}
             </span>
           ) : null}
         </p>
         <div className="mt-1 flex items-start justify-between gap-3">
-          <h2 className="leading-snug font-medium text-pretty">
+          <h2 className="min-w-0 leading-snug font-medium wrap-anywhere">
             <a
               href={issue.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="outline-none after:absolute after:inset-0 group-hover:text-brand focus-visible:underline"
+              className="outline-none after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4 focus-visible:underline"
             >
               {issue.title}
               <span className="sr-only"> in {full} (opens on GitHub)</span>
@@ -62,9 +62,9 @@ export function IssueRow({ issue, isNew }: { issue: IssueListItem; isNew?: boole
           </h2>
           <span className="flex shrink-0 items-center gap-2 pt-0.5 text-xs text-muted-foreground">
             {isNew ? (
-              <span className="rounded-full bg-brand/10 px-1.5 py-px font-medium text-brand">New for you</span>
+              <span className="font-medium text-foreground">New for you</span>
             ) : days <= 3 ? (
-              <span className="rounded-full bg-emerald-600/10 px-1.5 py-px font-medium text-emerald-700 dark:text-emerald-400">New</span>
+              <span className="font-medium text-success">New</span>
             ) : null}
             <time dateTime={issue.openedAt}>{ago(days)}</time>
           </span>
@@ -74,19 +74,15 @@ export function IssueRow({ issue, isNew }: { issue: IssueListItem; isNew?: boole
             <span
               key={l}
               className={cn(
-                "max-w-48 truncate rounded-md px-2 py-0.5",
-                labelKind(l) === "first"
-                  ? "bg-violet-500/10 font-medium text-violet-700 dark:text-violet-400"
-                  : labelKind(l) === "help"
-                    ? "bg-sky-500/10 font-medium text-sky-700 dark:text-sky-400"
-                    : "border text-muted-foreground",
+                "max-w-48 truncate rounded-md border px-1.5 py-px",
+                labelKind(l) ? "font-medium text-foreground" : "text-muted-foreground",
               )}
             >
               {l}
             </span>
           ))}
           {issue.taken ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-400">
+            <span className="inline-flex items-center gap-1 font-medium text-warning">
               <UserCheck className="size-3" aria-hidden /> Someone&apos;s on it
             </span>
           ) : null}
@@ -97,7 +93,7 @@ export function IssueRow({ issue, isNew }: { issue: IssueListItem; isNew?: boole
           </span>
           <span className="ml-auto flex items-center gap-1.5">
             <SaveRepoButton repoId={issue.repoId} repoName={full} />
-            <span className="hidden items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors group-hover:border-foreground group-hover:bg-foreground group-hover:text-background sm:inline-flex">
+            <span className="hidden h-8 items-center gap-1 rounded-md border border-input bg-background px-3 text-sm font-medium transition-colors group-hover:bg-muted sm:inline-flex">
               View issue <ArrowUpRight className="size-3.5" aria-hidden />
             </span>
           </span>
@@ -110,10 +106,10 @@ export function IssueRow({ issue, isNew }: { issue: IssueListItem; isNew?: boole
 /** Same structure and line heights as IssueRow, so rows don't resize when they load. */
 export function IssueListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <ul className="divide-y overflow-hidden rounded-2xl border" aria-hidden>
+    <ul className="divide-y border-y" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
         <li key={i} className="flex gap-4 px-4 py-4 sm:px-5">
-          <Skeleton className="size-11 shrink-0 rounded-xl" />
+          <Skeleton className="size-10 shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
             <SkeletonText className="text-sm" width={`${40 - (i % 2) * 10}%`} />
             <div className="mt-1 flex items-start justify-between gap-3">
@@ -124,7 +120,7 @@ export function IssueListSkeleton({ rows = 6 }: { rows?: number }) {
               <span className="rounded-md bg-muted px-2 py-0.5">
                 <span className="invisible">good first issue</span>
               </span>
-              <span className="ml-auto hidden rounded-md border px-2.5 py-1 sm:inline-flex">
+              <span className="ml-auto hidden h-8 items-center rounded-md border px-3 text-sm sm:inline-flex">
                 <span className="invisible">View issue ↗</span>
               </span>
             </div>

@@ -89,7 +89,7 @@ export function KafkaVisualizer() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
         <section aria-label="Topic partitions" className="min-w-0 rounded-xl border p-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold">Topic &ldquo;events&rdquo;</h3>
+            <h3 className="text-sm font-heading">Topic &ldquo;events&rdquo;</h3>
             <span className="text-xs text-muted-foreground">append-only, newest on the right</span>
           </div>
           <div className="mt-3 space-y-4 overflow-x-auto pb-1">
@@ -102,7 +102,7 @@ export function KafkaVisualizer() {
 
         <div className="min-w-0 space-y-4">
           <section aria-label="Consumer groups" className="rounded-xl border p-4">
-            <h3 className="text-sm font-semibold">Consumer groups</h3>
+            <h3 className="text-sm font-heading">Consumer groups</h3>
             {step.groups.length ? (
               <div className="mt-3 space-y-3">
                 {step.groups.map((g) => (
@@ -115,7 +115,7 @@ export function KafkaVisualizer() {
           </section>
 
           <section aria-label="Processed records" className="rounded-xl border p-4">
-            <h3 className="text-sm font-semibold">Processed</h3>
+            <h3 className="text-sm font-heading">Processed</h3>
             {step.processed.length ? (
               <ol className="mt-2 max-h-56 space-y-1 overflow-y-auto font-mono text-xs">
                 {step.processed.map((x, i) => (
@@ -182,7 +182,7 @@ function Partition({ index, records, width, step }: { index: number; records: Re
   const lit = step.focus.partitions.includes(index);
   return (
     <div>
-      <p className={cn("mb-1 text-xs font-medium", lit ? "text-brand" : "text-muted-foreground")}>Partition {index}</p>
+      <p className={cn("mb-1 text-xs font-medium", lit ? "text-viz-current" : "text-muted-foreground")}>Partition {index}</p>
       <ol className="flex gap-1" aria-label={`Partition ${index}: ${records.length} records`}>
         {Array.from({ length: width }, (_, i) => {
           const r = records[i];
@@ -191,7 +191,7 @@ function Partition({ index, records, width, step }: { index: number; records: Re
           return (
             <li
               key={r.id}
-              className={cn(CELL, "flex h-14 flex-col justify-between rounded-md border px-1.5 py-1 text-[11px] leading-tight", keyTone(r.key), hot && "ring-2 ring-brand")}
+              className={cn(CELL, "flex h-14 flex-col justify-between rounded-md border px-1.5 py-1 text-[11px] leading-tight", keyTone(r.key), hot && "ring-2 ring-viz-current")}
             >
               <span className="font-mono text-muted-foreground">#{r.offset}</span>
               <span className="truncate font-medium">{r.key ?? "no key"}</span>
@@ -224,7 +224,7 @@ function OffsetBar({ group, partition, width, length }: { group: Group; partitio
           )}
         />
       ))}
-      <span className="ml-1 shrink-0 font-mono text-[10px] whitespace-nowrap text-muted-foreground">
+      <span className="ml-1 shrink-0 font-mono text-label whitespace-nowrap text-muted-foreground">
         {group.name}
         {owner ? ` · ${owner}` : " · unowned"} · committed {committed}
       </span>
@@ -261,7 +261,7 @@ function GroupCard({ group, step }: { group: Group; step: Step }) {
           {group.consumers.map((c) => {
             const lit = step.focus.consumers.includes(c.id) && step.focus.group === group.name;
             return (
-              <li key={c.id} className={cn("flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-xs", lit && "ring-2 ring-brand")}>
+              <li key={c.id} className={cn("flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-xs", lit && "ring-2 ring-viz-current")}>
                 <span className="font-mono">{c.id}</span>
                 <span className="text-muted-foreground">
                   {c.partitions.length ? c.partitions.map((p) => `p${p}`).join(" ") : step.kind === "join" && lit ? "joining…" : "idle"}

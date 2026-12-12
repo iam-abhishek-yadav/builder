@@ -12,7 +12,7 @@ export function ListingToggle({ projectId, initial }: { projectId: string; initi
   const [pending, startTransition] = useTransition();
   return (
     <section className="flex flex-wrap items-start gap-4 rounded-xl border p-4 text-sm" aria-labelledby="listing-heading">
-      <Users className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+      <Users className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
         <h2 id="listing-heading" className="font-medium">
           Find contributors

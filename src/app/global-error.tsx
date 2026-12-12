@@ -9,7 +9,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
       <body className="flex min-h-full items-center justify-center bg-background p-6 font-sans text-foreground">
         <title>Something went wrong · Builder One Stop</title>
         <div role="alert" className="max-w-md space-y-4 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Builder One Stop didn&apos;t load</h1>
+          <h1 className="text-heading">Builder One Stop didn&apos;t load</h1>
           <p className="text-muted-foreground">Something went wrong on our side. Try again in a moment.</p>
           <div className="flex justify-center gap-2">
             <button

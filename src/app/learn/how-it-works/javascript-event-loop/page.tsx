@@ -65,7 +65,7 @@ export default function EventLoopPage() {
 
       <header className="mt-8 max-w-3xl space-y-3">
         <Eyebrow>JavaScript</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">The JavaScript event loop</h1>
+        <h1 className="text-title-sm sm:text-title">The JavaScript event loop</h1>
         <p className="text-lg text-pretty text-muted-foreground">{SUMMARY}</p>
         <div className="flex flex-wrap gap-1.5">
           {["Call stack", "Web APIs", "Microtasks", "Tasks", "requestAnimationFrame", "async / await"].map((b) => (
@@ -83,7 +83,7 @@ export default function EventLoopPage() {
       <div className="mt-14 grid gap-12 border-t pt-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <article className="max-w-3xl space-y-10">
           <section className="space-y-3">
-            <h2 className="text-xl font-semibold tracking-tight">How the event loop works</h2>
+            <h2 className="text-subheading">How the event loop works</h2>
             {eventLoop.intro.map((p, i) => (
               <p key={i} className="leading-7 text-pretty">
                 {p}
@@ -92,7 +92,7 @@ export default function EventLoopPage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold tracking-tight">The moving parts</h2>
+            <h2 className="text-subheading">The moving parts</h2>
             <dl className="space-y-4">
               {eventLoop.parts.map((p) => (
                 <div key={p.name}>
@@ -104,7 +104,7 @@ export default function EventLoopPage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold tracking-tight">Frequently asked questions</h2>
+            <h2 className="text-subheading">Frequently asked questions</h2>
             {eventLoop.faq.map((f) => (
               <div key={f.q}>
                 <h3 className="font-medium">{f.q}</h3>
@@ -115,7 +115,7 @@ export default function EventLoopPage() {
         </article>
 
         <aside className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-tight">Rules to remember</h2>
+          <h2 className="text-subheading">Rules to remember</h2>
           <ol className="list-decimal space-y-2 rounded-xl border p-5 pl-9 text-sm leading-6">
             {eventLoop.rules.map((r) => (
               <li key={r}>{r}</li>

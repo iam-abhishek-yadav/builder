@@ -59,7 +59,7 @@ export function UrlShortenerVisualizer() {
   return (
     <div className="not-prose my-8 space-y-4 rounded-2xl border p-4 sm:p-5">
       <div>
-        <p className="font-mono text-[11px] font-medium tracking-widest text-brand uppercase">Interactive</p>
+        <p className="text-label font-medium text-muted-foreground">Interactive</p>
         <p className="mt-1 font-semibold">Watch a request move through the design</p>
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Scenarios">
@@ -91,7 +91,7 @@ export function UrlShortenerVisualizer() {
               <span className="font-medium">{NAMES[step.hop.from]}</span>
               <ArrowRight className="size-3 text-muted-foreground" aria-label="to" />
               <span className="font-medium">{NAMES[step.hop.to]}</span>
-              <code className="ml-1 font-mono text-[11px] text-muted-foreground">{step.hop.label}</code>
+              <code className="ml-1 font-mono text-label text-muted-foreground">{step.hop.label}</code>
             </span>
           ) : null}
           {step.result ? (
@@ -212,7 +212,7 @@ function Diagram({ step }: { step: Step }) {
             </Box>
           );
         })}
-        <p className="px-1 text-[11px] text-muted-foreground">redirects: {step.redirect}</p>
+        <p className="px-1 text-label text-muted-foreground">redirects: {step.redirect}</p>
       </div>
 
       <div className="grid gap-2">
@@ -223,7 +223,7 @@ function Diagram({ step }: { step: Step }) {
           {step.cache.length ? (
             <ul className="space-y-0.5">
               {step.cache.map((c) => (
-                <li key={c.code} className={cn("truncate", lit(c.code) && "font-semibold text-brand")}>
+                <li key={c.code} className={cn("truncate", lit(c.code) && "font-semibold text-viz-current")}>
                   l:{c.code} → {host(c.url)} <span className="text-muted-foreground">({c.expiresAt - step.now}m)</span>
                 </li>
               ))}
@@ -236,7 +236,7 @@ function Diagram({ step }: { step: Step }) {
           {step.rows.length ? (
             <ul className="space-y-0.5">
               {step.rows.map((r) => (
-                <li key={r.code} className={cn("truncate", lit(r.code) && "font-semibold text-brand")}>
+                <li key={r.code} className={cn("truncate", lit(r.code) && "font-semibold text-viz-current")}>
                   {r.code} → {host(r.url)}
                   {r.expiresAt !== null ? <span className="text-muted-foreground"> (expires {r.expiresAt <= step.now ? "passed" : `in ${r.expiresAt - step.now}m`})</span> : null}
                 </li>
@@ -268,7 +268,7 @@ function Box({ name, role, children }: { name: Node; role: "from" | "to" | null;
     <div
       className={cn(
         "min-w-0 rounded-lg border bg-background p-2.5 font-mono text-[11px] leading-5 transition-shadow",
-        role === "to" && "border-brand ring-2 ring-brand/40",
+        role === "to" && "border-viz-current ring-2 ring-viz-current/40",
         role === "from" && "border-amber-500 ring-2 ring-amber-400/40",
       )}
     >

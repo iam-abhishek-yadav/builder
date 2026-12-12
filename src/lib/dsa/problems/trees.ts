@@ -315,7 +315,7 @@ const levelOrder = defineProblem<BTree>({
     },
   ],
   legend: [
-    { label: "Current node", className: "bg-brand" },
+    { label: "Current node", className: "bg-viz-current" },
     { label: "In the queue", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Visited", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Walked through again (rival)", className: "border border-amber-500 bg-amber-400/25" },
@@ -426,7 +426,7 @@ const validateBst = defineProblem<BTree>({
     },
   ],
   legend: [
-    { label: "Checking now", className: "bg-brand" },
+    { label: "Checking now", className: "bg-viz-current" },
     { label: "Inside its range", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Compared (rival)", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Breaks the BST rule", className: "border border-red-500 bg-red-500/15" },
@@ -541,7 +541,7 @@ const lcaBst = defineProblem<TreeQuery>({
     },
   ],
   legend: [
-    { label: "Current node", className: "bg-brand" },
+    { label: "Current node", className: "bg-viz-current" },
     { label: "p and q", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Passed through", className: "border border-border bg-card opacity-35" },
     { label: "Lowest common ancestor", className: "border border-emerald-500 bg-emerald-500/20" },
@@ -661,7 +661,7 @@ const kthSmallest = defineProblem<TreeQuery>({
     },
   ],
   legend: [
-    { label: "Current node", className: "bg-brand" },
+    { label: "Current node", className: "bg-viz-current" },
     { label: "On the stack", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Popped in order", className: "border border-emerald-500 bg-emerald-500/20" },
   ],
@@ -818,7 +818,7 @@ const deleteNode = defineProblem<TreeQuery>({
     },
   ],
   legend: [
-    { label: "Current node", className: "bg-brand" },
+    { label: "Current node", className: "bg-viz-current" },
     { label: "Being deleted", className: "border border-red-500 bg-red-500/15" },
     { label: "Successor / moving up", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Done", className: "border border-emerald-500 bg-emerald-500/20" },
@@ -1034,7 +1034,7 @@ const trie = defineProblem<TrieInput>({
     },
   ],
   legend: [
-    { label: "Current letter", className: "bg-brand" },
+    { label: "Current letter", className: "bg-viz-current" },
     { label: "Path followed", className: "border border-amber-500 bg-amber-400/25" },
     { label: "End of a word", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Not found", className: "border border-red-500 bg-red-500/15" },

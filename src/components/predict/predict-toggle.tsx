@@ -17,7 +17,7 @@ export function PredictToggle({ on, onChange }: { on: boolean; onChange: (on: bo
       title="Pause at key moments and guess what happens next"
       className={cn(
         "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm transition-colors",
-        on ? "border-brand bg-brand text-brand-foreground" : "hover:border-foreground/40",
+        on ? "border-foreground bg-foreground text-background" : "hover:border-foreground/40",
       )}
     >
       <Lightbulb className="size-3.5" aria-hidden /> Predict mode

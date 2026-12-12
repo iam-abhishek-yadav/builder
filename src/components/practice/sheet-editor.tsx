@@ -110,7 +110,7 @@ export function SheetEditor({ sheet, justCreated = false }: { sheet: EditableShe
     <div className="flex min-h-[calc(100vh-3.5rem)] flex-col">
       <form ref={formRef} action={action} onChange={() => setDirty(true)} className="flex flex-1 flex-col">
         <input type="hidden" name="topics" value={serialized} />
-        <div className="sticky top-[5.75rem] z-30 border-b bg-background/95 backdrop-blur sm:top-14">
+        <div className="sticky top-[5.75rem] z-30 border-b bg-background sm:top-14">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
             <Link href="/studio/sheets" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft className="size-3.5" /> Sheets
@@ -154,7 +154,7 @@ export function SheetEditor({ sheet, justCreated = false }: { sheet: EditableShe
                 required
                 maxLength={100}
                 placeholder="Sheet title"
-                className="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/50"
+                className="w-full bg-transparent text-title-sm outline-none placeholder:text-muted-foreground/50"
               />
               {errors.title ? <p className="text-xs text-destructive">{errors.title[0]}</p> : null}
             </div>
@@ -180,7 +180,7 @@ export function SheetEditor({ sheet, justCreated = false }: { sheet: EditableShe
               </div>
             </div>
             <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-              <input type="checkbox" name="featured" defaultChecked={sheet?.featured} className="size-4 accent-brand" />
+              <input type="checkbox" name="featured" defaultChecked={sheet?.featured} className="size-4 accent-foreground" />
               Feature on the landing page
             </label>
           </div>
@@ -193,7 +193,7 @@ export function SheetEditor({ sheet, justCreated = false }: { sheet: EditableShe
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Problems</h2>
+              <h2 className="font-heading">Problems</h2>
               <span className="font-mono text-xs text-muted-foreground">
                 {topics.length} topics · {total} problems
               </span>
@@ -257,7 +257,7 @@ export function SheetEditor({ sheet, justCreated = false }: { sheet: EditableShe
                       <option value="hard">Hard</option>
                     </select>
                     <label className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
-                      <input type="checkbox" checked={p.premium} onChange={(e) => setProblem(ti, pi, { premium: e.target.checked })} className="size-4 accent-brand" />
+                      <input type="checkbox" checked={p.premium} onChange={(e) => setProblem(ti, pi, { premium: e.target.checked })} className="size-4 accent-foreground" />
                       Premium
                     </label>
                     <select

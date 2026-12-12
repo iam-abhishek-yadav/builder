@@ -245,7 +245,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
                 max={MAX_SEARCH_SIZE}
                 value={array.length}
                 onChange={(e) => newArray(Number(e.target.value))}
-                className="h-8 min-w-0 flex-1 accent-brand"
+                className="h-8 min-w-0 flex-1 accent-foreground"
               />
               <Button variant="outline" size="icon" onClick={() => newArray(array.length)} aria-label="New array">
                 <Shuffle />
@@ -299,7 +299,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
               : [{ label: mode === "lower-bound" ? "Best answer so far" : "Match found, still looking", className: barColor.candidate }]),
             { label: "Answer", className: barColor.answer },
             { label: "Ruled out", className: "bg-foreground/25 opacity-30" },
-            { label: "Target value", className: "h-0 rounded-none border-t-2 border-dashed border-brand" },
+            { label: "Target value", className: "h-0 rounded-none border-t-2 border-dashed border-viz-current" },
           ]}
         />
       </div>
@@ -409,11 +409,11 @@ function SearchBars({
             onClick={() => onPick(v)}
             aria-label={`Search for ${v} (index ${i})`}
             title={`Search for ${v}`}
-            className="group flex h-full min-w-0 flex-1 cursor-pointer items-end rounded-t-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex h-full min-w-0 flex-1 cursor-pointer items-end outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span
               className={cn(
-                "block w-full rounded-t-sm transition-[height,background-color,opacity] duration-150 group-hover:brightness-110 motion-reduce:transition-none",
+                "block w-full rounded-none transition-[height,background-color,opacity] duration-150 group-hover:brightness-110 motion-reduce:transition-none",
                 colorOf(i),
                 !inRange(i) && colorOf(i) === barColor.idle && "opacity-30",
               )}
@@ -432,8 +432,8 @@ function SearchBars({
           </div>
         ) : null}
         {/* Target line */}
-        <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-brand/80" style={{ bottom: `${lineAt}%` }} aria-hidden>
-          <span className="absolute -top-5 right-0 rounded bg-background/90 px-1 font-mono text-[10px] text-brand">
+        <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-viz-current/80" style={{ bottom: `${lineAt}%` }} aria-hidden>
+          <span className="absolute -top-5 right-0 rounded bg-background/90 px-1 font-mono text-label text-viz-current">
             target {target}
             {above ? " ↑" : ""}
           </span>
@@ -441,7 +441,7 @@ function SearchBars({
       </div>
 
       {showValues ? (
-        <Row cols={cols} gap={gap} className="mt-1 text-[10px] text-muted-foreground">
+        <Row cols={cols} gap={gap} className="mt-1 text-label text-muted-foreground">
           {(i) => (i < n ? array[i] : "")}
         </Row>
       ) : null}
@@ -450,7 +450,7 @@ function SearchBars({
           {(i) => (i < n ? i : "n")}
         </Row>
       ) : null}
-      <Row cols={cols} gap={gap} className="min-h-4 text-[10px] font-semibold" aria-hidden>
+      <Row cols={cols} gap={gap} className="min-h-4 text-label font-semibold" aria-hidden>
         {(i) => {
           const labels = pointersAt(i);
           return labels.length ? (

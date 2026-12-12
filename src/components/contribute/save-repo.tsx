@@ -69,7 +69,7 @@ function View({ saved, repoName, disabled, onClick }: { saved: boolean; repoName
       aria-label={saved ? `Unsave ${repoName}` : `Save ${repoName} to follow its new issues`}
       disabled={disabled}
       onClick={onClick}
-      className={cn(base, saved ? "text-brand" : "text-muted-foreground", disabled && !onClick && "pointer-events-none")}
+      className={cn(base, saved ? "text-foreground" : "text-muted-foreground", disabled && !onClick && "pointer-events-none")}
     >
       <Bookmark className={cn("size-3.5", saved && "fill-current")} aria-hidden /> {saved ? "Saved" : "Save repo"}
     </button>

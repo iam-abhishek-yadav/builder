@@ -56,7 +56,7 @@ export function KeyValues({ rows }: { rows: { label: string; value: string }[] }
     <dl className="space-y-1.5 text-sm">
       {rows.map((s) => (
         <div key={s.label}>
-          <dt className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">{s.label}</dt>
+          <dt className="text-label text-muted-foreground font-medium">{s.label}</dt>
           <dd className="font-mono text-[13px] break-words">{s.value}</dd>
         </div>
       ))}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronDown, PenLine, SlidersHorizontal, X } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { JobSearch } from "@/components/jobs/job-search";
 import { SortToggle } from "@/components/sort-toggle";
@@ -32,8 +32,7 @@ export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
     <Container className="py-12">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-2xl space-y-3">
-          <Eyebrow>Jobs</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Tech jobs in India &amp; remote</h1>
+          <h1 className="text-title-sm sm:text-title">Tech jobs in India &amp; remote</h1>
           <p className="text-pretty text-muted-foreground">
             Engineering, data, design and product roles from top companies and startups, from internships to senior.
             Apply directly on each company&apos;s site.
@@ -66,14 +65,13 @@ async function Stats() {
     { value: String(companies), label: "companies" },
   ];
   return (
-    <ul className="flex flex-wrap items-center gap-2 text-sm">
+    <ul className="flex flex-wrap items-center gap-x-1.5 text-sm">
       {items.map((i) => (
-        <li key={i.label} className="rounded-full border px-3 py-1">
-          <span className="font-semibold tabular-nums">{i.value}</span> <span className="text-muted-foreground">{i.label}</span>
+        <li key={i.label} className="after:ml-1.5 after:text-muted-foreground after:content-['·']">
+          <span className="font-medium tabular-nums">{i.value}</span> <span className="text-muted-foreground">{i.label}</span>
         </li>
       ))}
-      <li className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-muted-foreground">
-        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> Checked daily on company sites
+      <li className="text-muted-foreground">Checked daily on company sites
       </li>
     </ul>
   );
@@ -118,7 +116,7 @@ async function PopularSearches() {
     <nav aria-label="Popular job searches" className="mt-16 grid gap-8 border-t pt-10 sm:grid-cols-2 lg:grid-cols-4">
       {groups.map((g) => (
         <section key={g.title}>
-          <h2 className="mb-3 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">{g.title}</h2>
+          <h2 className="text-label mb-3 font-medium text-muted-foreground">{g.title}</h2>
           <ul className="space-y-1.5 text-sm">
             {g.links.map((l) => (
               <li key={l.href}>
@@ -169,7 +167,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="size-4" aria-hidden /> Filters
               {activeCount ? (
-                <span className="rounded-full bg-foreground px-1.5 font-mono text-[11px] text-background">{activeCount}</span>
+                <span className="rounded-full bg-foreground px-1.5 text-label tabular-nums text-background">{activeCount}</span>
               ) : null}
             </span>
             <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
@@ -212,7 +210,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
             </Link>
           </div>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-2xl border">
+          <ul className="divide-y border-y">
             {jobs.map((j) => (
               <JobRow key={j.id} job={j} />
             ))}
@@ -300,7 +298,7 @@ function FilterPanel({ filters, facets }: { filters: JobFilters; facets: Facets 
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 px-2.5 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">{title}</h3>
+      <h3 className="text-label mb-2 px-2.5 font-medium text-muted-foreground">{title}</h3>
       <ul className="space-y-0.5">{children}</ul>
     </section>
   );
@@ -319,7 +317,7 @@ function Option({ href, active, label, count }: { href: string; active: boolean;
         )}
       >
         <span className="truncate">{label}</span>
-        <span className={cn("font-mono text-xs tabular-nums", active ? "text-background/70" : "text-muted-foreground")}>
+        <span className={cn("text-label tabular-nums", active ? "text-background/70" : "text-muted-foreground")}>
           {count.toLocaleString("en-IN")}
         </span>
       </Link>
@@ -372,9 +370,9 @@ function ActiveChips({ filters }: { filters: JobFilters }) {
 
 function StatsSkeleton() {
   return (
-    <ul className="flex flex-wrap items-center gap-2 text-sm" aria-hidden>
+    <ul className="flex flex-wrap items-center gap-x-3 text-sm" aria-hidden>
       {["7rem", "6.5rem", "7rem"].map((w, i) => (
-        <li key={i} className="rounded-full border px-3 py-1">
+        <li key={i}>
           <SkeletonText as="span" className="block" width={w} />
         </li>
       ))}
@@ -388,7 +386,7 @@ function FilterPanelSkeleton() {
     <div className="space-y-7" aria-hidden>
       {groups.map((n, g) => (
         <div key={g}>
-          <SkeletonText className="mb-2 px-2.5 font-mono text-[11px]" width="5rem" />
+          <SkeletonText className="mb-2 px-2.5 font-mono text-label" width="5rem" />
           <div className="space-y-0.5">
             {Array.from({ length: n }, (_, i) => (
               <div key={i} className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-sm">

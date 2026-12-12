@@ -133,7 +133,7 @@ const twoSum = defineProblem<NumsTarget>({
     },
   ],
   legend: [
-    { label: "Current number", className: "border border-brand bg-brand/15" },
+    { label: "Current number", className: "border border-viz-current bg-viz-current/15" },
     { label: "Just stored in the map", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Compared (brute force)", className: "border border-amber-500 bg-amber-400/25" },
     { label: "The pair", className: "border border-emerald-500 bg-emerald-500/20" },
@@ -322,7 +322,7 @@ const validAnagram = defineProblem<TwoWords>({
   ],
   legend: [
     { label: "Counted (s)", className: "border border-sky-500 bg-sky-500/20" },
-    { label: "Taken away (t)", className: "border border-brand bg-brand/15" },
+    { label: "Taken away (t)", className: "border border-viz-current bg-viz-current/15" },
     { label: "Back to zero", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Extra letter", className: "border border-red-500 bg-red-500/15" },
   ],
@@ -525,7 +525,7 @@ const productExceptSelf = defineProblem<number[]>({
     },
   ],
   legend: [
-    { label: "Being written", className: "border border-brand bg-brand/15" },
+    { label: "Being written", className: "border border-viz-current bg-viz-current/15" },
     { label: "Read from", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Final answer", className: "border border-emerald-500 bg-emerald-500/20" },
   ],
@@ -707,7 +707,7 @@ const maxSubarray = defineProblem<number[]>({
     },
   ],
   legend: [
-    { label: "Current element", className: "border border-brand bg-brand/15" },
+    { label: "Current element", className: "border border-viz-current bg-viz-current/15" },
     { label: "New best", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Current run", className: "border border-emerald-500/40 bg-emerald-500/15" },
     { label: "Run with a negative sum (dropped)", className: "border border-red-500/40 bg-red-500/10" },
@@ -825,7 +825,7 @@ const longestConsecutive = defineProblem<number[]>({
     },
   ],
   legend: [
-    { label: "Start of a run", className: "border border-brand bg-brand/15" },
+    { label: "Start of a run", className: "border border-viz-current bg-viz-current/15" },
     { label: "Counted in the run", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Skipped (not a start)", className: "border border-border bg-card opacity-35" },
     { label: "Longest run", className: "border border-emerald-500 bg-emerald-500/20" },

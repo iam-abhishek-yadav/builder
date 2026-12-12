@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SignInButton } from "@clerk/nextjs";
 import { Bookmark, Star } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { ContributeTabs } from "@/components/contribute/contribute-tabs";
 import { activityLabel, compact, IssueListSkeleton, IssueRow } from "@/components/contribute/issue-row";
 import { MarkSeen } from "@/components/contribute/mark-seen";
@@ -24,8 +24,7 @@ export default function SavedPage() {
   return (
     <Container className="py-12">
       <header className="max-w-2xl space-y-3">
-        <Eyebrow>Contribute</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Your saved repos</h1>
+        <h1 className="text-title-sm sm:text-title">Your saved repos</h1>
         <p className="text-pretty text-muted-foreground">
           Follow the projects you want to contribute to. New beginner issues from them show up here, marked &ldquo;New for
           you&rdquo; until you&apos;ve seen them.
@@ -76,7 +75,7 @@ async function SavedFeed() {
       <MarkSeen repoIds={ids} />
       <div className="mt-6 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
         <aside aria-label="Saved repos">
-          <h2 className="mb-2 px-2.5 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">
+          <h2 className="text-label mb-2 px-2.5 font-medium text-muted-foreground">
             {repos.length} saved {repos.length === 1 ? "repo" : "repos"}
           </h2>
           <ul className="space-y-1">
@@ -90,12 +89,12 @@ async function SavedFeed() {
                       href={`https://github.com/${full}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-w-0 truncate text-sm font-medium hover:text-brand"
+                      className="min-w-0 truncate text-sm font-medium hover:underline hover:underline-offset-4"
                     >
                       {full}
                     </a>
                     {r.newCount ? (
-                      <span className="shrink-0 rounded-full bg-brand/10 px-1.5 text-xs font-medium text-brand">{r.newCount} new</span>
+                      <span className="shrink-0 text-label font-medium tabular-nums">{r.newCount} new</span>
                     ) : null}
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -120,7 +119,7 @@ async function SavedFeed() {
                 <span className="font-medium text-foreground tabular-nums">{issues.length}</span> open issues
                 {newCount ? (
                   <>
-                    , <span className="font-medium text-brand tabular-nums">{newCount}</span> new since your last visit
+                    , <span className="font-medium text-foreground tabular-nums">{newCount}</span> new since your last visit
                   </>
                 ) : null}
               </>
@@ -129,7 +128,7 @@ async function SavedFeed() {
             )}
           </p>
           {issues.length ? (
-            <ul className="divide-y overflow-hidden rounded-2xl border">
+            <ul className="divide-y border-y">
               {issues.map((i) => (
                 <IssueRow key={i.id} issue={i} isNew={i.isNew} />
               ))}

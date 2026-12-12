@@ -22,7 +22,7 @@ export default function StudioJobsPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Jobs</h1>
+          <h1 className="text-title-sm">Jobs</h1>
           <p className="text-muted-foreground">
             Companies imported daily, plus hand-picked jobs. Only tech roles in India or remote-eligible are kept.
           </p>
@@ -48,7 +48,7 @@ async function Sections() {
     <div className="space-y-12 pt-8">
       <section className="space-y-4" aria-labelledby="companies">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="companies" className="text-lg font-semibold">
+          <h2 id="companies" className="text-subheading">
             Companies <span className="font-mono text-sm font-normal text-muted-foreground">{sources.length}</span>
           </h2>
           {sources.length ? <SyncAllButton /> : null}
@@ -61,7 +61,7 @@ async function Sections() {
         ) : (
           <div className="overflow-x-auto rounded-xl border">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+              <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
                 <tr>
                   <th className="px-4 py-3 font-medium">Company</th>
                   <th className="px-4 py-3 font-medium">Open jobs</th>
@@ -105,7 +105,7 @@ async function Sections() {
       </section>
 
       <section className="space-y-4" aria-labelledby="handpicked">
-        <h2 id="handpicked" className="text-lg font-semibold">
+        <h2 id="handpicked" className="text-subheading">
           Hand-picked jobs <span className="font-mono text-sm font-normal text-muted-foreground">{manual.length}</span>
         </h2>
         {manual.length === 0 ? (
@@ -115,7 +115,7 @@ async function Sections() {
         ) : (
           <div className="overflow-x-auto rounded-xl border">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+              <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
                 <tr>
                   <th className="px-4 py-3 font-medium">Job</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -126,10 +126,10 @@ async function Sections() {
                 {manual.map((j) => (
                   <tr key={j.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <Link href={`/studio/jobs/${j.id}`} className="font-medium hover:text-brand">
+                      <Link href={`/studio/jobs/${j.id}`} className="font-medium hover:underline hover:underline-offset-4">
                         {j.title}
                       </Link>
-                      {j.featured ? <span className="ml-2 font-mono text-[10px] tracking-wider text-brand uppercase">Featured</span> : null}
+                      {j.featured ? <span className="text-label ml-2 text-muted-foreground font-medium">Featured</span> : null}
                       <div className="text-xs text-muted-foreground">{j.company}</div>
                     </td>
                     <td className="px-4 py-3">

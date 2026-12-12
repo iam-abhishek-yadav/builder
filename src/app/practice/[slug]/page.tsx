@@ -72,9 +72,9 @@ async function Sheet({ params }: { params: Promise<{ slug: string }> }) {
       </Link>
       <header className="mt-8 max-w-3xl space-y-4">
         <Eyebrow>DSA sheet</Eyebrow>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">{s.title}</h1>
+        <h1 className="text-title-sm sm:text-title">{s.title}</h1>
         <p className="text-lg text-pretty text-muted-foreground">{s.summary}</p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+        <p className="text-label flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground font-medium">
           <span>
             {s.stats.total} problems · {s.topics.length} topics
           </span>

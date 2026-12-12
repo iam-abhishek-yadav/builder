@@ -21,10 +21,11 @@ function ToolsLink() {
 
 const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
+/** Current section: foreground text plus an underline, so it never relies on color alone. */
 function linkClass(active: boolean) {
   return cn(
-    "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-    active ? "text-foreground" : "text-muted-foreground",
+    "inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+    active ? "text-foreground underline decoration-1 underline-offset-[6px]" : "text-muted-foreground",
   );
 }
 
@@ -123,7 +124,7 @@ function LearnMenu({ active, pathname }: { active: boolean; pathname: string }) 
         }}
         className={cn(linkClass(active), open && "text-foreground")}
       >
-        Learn <ChevronDown className={cn("size-3.5 opacity-60 transition-transform", open && "rotate-180")} aria-hidden />
+        Learn <ChevronDown className={cn("size-3.5 opacity-60", open && "rotate-180")} aria-hidden />
       </button>
       <div
         id={panelId}
@@ -137,7 +138,7 @@ function LearnMenu({ active, pathname }: { active: boolean; pathname: string }) 
           links[(i + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length]?.focus();
         }}
       >
-        <ul className="w-72 animate-in rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md fade-in-0 zoom-in-95 duration-100">
+        <ul className="w-72 rounded-lg border bg-popover p-1 text-popover-foreground shadow-[0_4px_16px_-8px_rgb(0_0_0/0.16)]">
           {learnSections.map((s) => {
             const current = activeLearnSection(pathname) === s.href;
             return (
@@ -146,15 +147,10 @@ function LearnMenu({ active, pathname }: { active: boolean; pathname: string }) 
                   href={s.href}
                   aria-current={current ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className="flex items-start gap-3 rounded-lg p-2.5 outline-none hover:bg-accent focus-visible:bg-accent"
+                  className={cn("block rounded-md px-3 py-2 outline-none hover:bg-muted focus-visible:bg-muted", current && "bg-muted")}
                 >
-                  <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border", current && "border-brand text-brand")}>
-                    <s.icon className="size-4" aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">{s.label}</span>
-                    <span className="block text-xs text-muted-foreground">{s.description}</span>
-                  </span>
+                  <span className="block text-sm font-medium">{s.label}</span>
+                  <span className="block text-label text-muted-foreground">{s.description}</span>
                 </Link>
               </li>
             );

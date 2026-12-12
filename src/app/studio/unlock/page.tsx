@@ -29,7 +29,7 @@ async function Unlock() {
     <div className="space-y-6">
       <div className="space-y-2">
         <Eyebrow>Studio</Eyebrow>
-        <h1 className="text-2xl font-semibold tracking-tight">Enter the Studio password</h1>
+        <h1 className="text-heading">Enter the Studio password</h1>
         <p className="text-sm text-muted-foreground">You stay unlocked in this browser for 12 hours.</p>
       </div>
       {configured ? (

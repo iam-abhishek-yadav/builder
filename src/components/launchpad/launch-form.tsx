@@ -69,12 +69,12 @@ export function LaunchForm() {
           <Input {...field("repoUrl")} type="url" placeholder="https://github.com/…" />
         </Field>
       </div>
-      <label className="flex items-start gap-3 rounded-xl border p-4 text-sm has-checked:border-brand/50 has-checked:bg-brand/[0.04]">
+      <label className="flex items-start gap-3 rounded-xl border p-4 text-sm has-checked:border-foreground/40 has-checked:bg-secondary">
         <input
           type="checkbox"
           name="listIssues"
           defaultChecked={v.listIssues === "on"}
-          className="mt-0.5 size-4 shrink-0 accent-(--brand)"
+          className="mt-0.5 size-4 shrink-0 accent-foreground"
         />
         <span>
           <span className="font-medium">Find contributors: list this repo&apos;s good first issues</span>

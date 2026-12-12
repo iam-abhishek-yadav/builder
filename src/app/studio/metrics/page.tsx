@@ -19,7 +19,7 @@ export default function StudioMetricsPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Metrics</h1>
+          <h1 className="text-title-sm">Metrics</h1>
           <p className="text-muted-foreground">
             Weekly usage. Weeks run Monday to Sunday (UTC), so this week is still in progress.
           </p>
@@ -80,7 +80,7 @@ async function MetricsReport() {
             <dd className="flex items-baseline gap-3">
               <span className="text-3xl font-semibold tabular-nums">{c.now}</span>
               {c.delta !== undefined && c.delta !== 0 ? (
-                <span className={cn("text-sm tabular-nums", c.delta > 0 ? "text-brand" : "text-muted-foreground")}>
+                <span className={cn("text-sm tabular-nums", c.delta > 0 ? "text-success" : "text-muted-foreground")}>
                   {c.delta > 0 ? `+${c.delta}` : c.delta}
                 </span>
               ) : null}
@@ -93,10 +93,10 @@ async function MetricsReport() {
       </dl>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">By week</h2>
+        <h2 className="text-subheading">By week</h2>
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+            <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
               <tr>
                 <th className="px-4 py-3 font-medium">Week of</th>
                 <th className="px-4 py-3 font-medium">Active users</th>

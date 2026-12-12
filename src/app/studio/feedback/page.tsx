@@ -26,7 +26,7 @@ export default function StudioFeedbackPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Feedback</h1>
+          <h1 className="text-title-sm">Feedback</h1>
           <p className="text-muted-foreground">Yes and No votes from learning pages, and notes left when a page was not useful.</p>
         </div>
         <StudioNav active="feedback" />
@@ -54,7 +54,7 @@ async function FeedbackReport() {
     <div className="mt-6 space-y-10">
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+          <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
             <tr>
               <th className="px-4 py-3 font-medium">Page</th>
               <th className="px-4 py-3 font-medium">Kind</th>
@@ -66,7 +66,7 @@ async function FeedbackReport() {
             {pages.map((page) => (
               <tr key={page.path} className="hover:bg-muted/30">
                 <td className="px-4 py-3">
-                  <Link href={page.path} className="font-medium hover:text-brand">
+                  <Link href={page.path} className="font-medium hover:underline hover:underline-offset-4">
                     {page.path}
                   </Link>
                 </td>
@@ -82,7 +82,7 @@ async function FeedbackReport() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">Notes</h2>
+        <h2 className="text-subheading">Notes</h2>
         {notes.length === 0 ? (
           <p className="text-sm text-muted-foreground">No notes yet.</p>
         ) : (

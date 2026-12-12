@@ -15,8 +15,8 @@ export default function NotFound() {
   return (
     <div className="mx-auto max-w-md space-y-6 px-4 py-24 text-center">
       <div className="space-y-3">
-        <p className="font-mono text-xs font-medium tracking-widest text-brand uppercase">404</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Page not found</h1>
+        <p className="text-label font-medium text-muted-foreground">404</p>
+        <h1 className="text-heading">Page not found</h1>
         <p className="text-muted-foreground">That page doesn&apos;t exist, or it was moved or unpublished.</p>
       </div>
       <ul className="divide-y rounded-xl border text-left">
@@ -24,7 +24,7 @@ export default function NotFound() {
           <li key={d.href}>
             <Link href={d.href} className="group flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50">
               <span>
-                <span className="block text-sm font-medium group-hover:text-brand">{d.label}</span>
+                <span className="block text-sm font-medium group-hover:underline group-hover:underline-offset-4">{d.label}</span>
                 <span className="block text-xs text-muted-foreground">{d.description}</span>
               </span>
               <ArrowRight className="size-4 text-muted-foreground" aria-hidden />

@@ -25,7 +25,7 @@ export function DetailSkeleton({
       <p className="text-sm text-muted-foreground">← {backLabel}</p>
       <div className={cn("mt-8 max-w-3xl", headerGap)}>
         <SkeletonText className="font-mono text-xs" width="6rem" />
-        <SkeletonText as="h1" className="text-3xl leading-tight font-semibold tracking-tight sm:text-5xl" width="55%" />
+        <SkeletonText as="h1" className="text-title-sm sm:text-title" width="55%" />
         <SkeletonText className="text-lg" lines={summaryLines} lastWidth="45%" />
         <SkeletonText className="font-mono text-xs" width="12rem" />
       </div>

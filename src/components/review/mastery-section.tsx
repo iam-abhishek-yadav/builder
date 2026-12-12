@@ -28,7 +28,7 @@ export function MasterySection({
 
   return (
     <section aria-labelledby="mastery" className="scroll-mt-24">
-      <h2 id="mastery" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+      <h2 id="mastery" className="flex items-center gap-2 text-subheading">
         <Gauge className="size-4 text-muted-foreground" />
         Mastery
       </h2>
@@ -58,11 +58,11 @@ export function MasterySection({
                 <li key={t.slug} className="rounded-xl border p-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-medium">{t.name} ready</span>
-                    <span className="font-mono text-lg font-semibold tabular-nums">{t.percent}%</span>
+                    <span className="font-mono text-subheading tabular-nums">{t.percent}%</span>
                   </div>
                   <Bar percent={t.percent} label={`${t.name} readiness`} className="mt-2 h-2" />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-mono text-[11px] text-muted-foreground">
+                    <p className="font-mono text-label text-muted-foreground">
                       {t.practised}/{t.skills} skills practised
                     </p>
                     {isOwner && t.practised > 0 ? <ShareReadinessButton track={t.slug} goal={t.goal} percent={t.percent} /> : null}
@@ -115,7 +115,7 @@ function Bar({ percent, label, className }: { percent: number; label: string; cl
       aria-valuemax={100}
       aria-label={label}
     >
-      <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
+      <div className="h-full bg-foreground" style={{ width: `${percent}%` }} />
     </div>
   );
 }

@@ -165,7 +165,7 @@ const islands = defineProblem<number[][]>({
     { label: "Land not claimed yet", className: "border border-border bg-card" },
     { label: "Waiting on the stack / queue", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Claimed (letter = island)", className: "border border-emerald-500 bg-emerald-500/20" },
-    { label: "Current cell", className: "border border-brand bg-brand/15" },
+    { label: "Current cell", className: "border border-viz-current bg-viz-current/15" },
   ],
 });
 
@@ -309,7 +309,7 @@ const oranges = defineProblem<number[][]>({
     { label: "Fresh orange", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Rotten (number = minute it rotted)", className: "border border-red-500 bg-red-500/15" },
     { label: "Rotting this minute", className: "border border-sky-500 bg-sky-500/20" },
-    { label: "Spreading from here", className: "border border-brand bg-brand/15" },
+    { label: "Spreading from here", className: "border border-viz-current bg-viz-current/15" },
   ],
 });
 
@@ -436,7 +436,7 @@ const matrix = defineProblem<number[][]>({
   legend: [
     { label: "A zero (a source)", className: "border border-emerald-500 bg-emerald-500/20" },
     { label: "Distance just set", className: "border border-sky-500 bg-sky-500/20" },
-    { label: "Spreading from here", className: "border border-brand bg-brand/15" },
+    { label: "Spreading from here", className: "border border-viz-current bg-viz-current/15" },
     { label: "Seen by the per-cell search", className: "border border-amber-500 bg-amber-400/25" },
   ],
 });
@@ -590,7 +590,7 @@ const pacificAtlantic = defineProblem<number[][]>({
     { label: "Reaches the Pacific (top / left)", className: "border border-sky-500 bg-sky-500/20" },
     { label: "Reaches the Atlantic (bottom / right)", className: "border border-amber-500 bg-amber-400/25" },
     { label: "Reaches both", className: "border border-emerald-500 bg-emerald-500/20" },
-    { label: "Current cell", className: "border border-brand bg-brand/15" },
+    { label: "Current cell", className: "border border-viz-current bg-viz-current/15" },
   ],
 });
 

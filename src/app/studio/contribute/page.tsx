@@ -35,7 +35,7 @@ export default function StudioContributePage({ searchParams }: PageProps<"/studi
       <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-8">
         <div className="space-y-2">
           <Eyebrow>Studio</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight">Contribute</h1>
+          <h1 className="text-title-sm">Contribute</h1>
           <p className="text-muted-foreground">
             Repos whose beginner issues are imported daily. Abandoned, archived and missing repos are hidden automatically.
           </p>
@@ -106,7 +106,7 @@ async function Repos({ searchParams }: { searchParams: PageProps<"/studio/contri
       ) : (
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left font-mono text-xs tracking-wider text-muted-foreground uppercase">
+            <thead className="text-label bg-muted/50 text-left text-muted-foreground font-medium">
               <tr>
                 <th className="px-4 py-3 font-medium">Repo</th>
                 <th className="px-4 py-3 font-medium">Issues</th>
@@ -127,7 +127,7 @@ async function Repos({ searchParams }: { searchParams: PageProps<"/studio/contri
                         href={`https://github.com/${full}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium hover:text-brand"
+                        className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4"
                       >
                         {full} <ExternalLink className="size-3" aria-hidden />
                       </a>

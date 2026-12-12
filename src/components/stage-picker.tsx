@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 export function StagePicker({ stage }: { stage: Stage | null }) {
   const options = [...stages, { key: "", label: "Everything" }];
   return (
-    <form action={setStage} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-background px-4 py-3">
+    <form action={setStage} className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <p id="stage-label" className="text-sm font-medium">
-        Show me what fits:
+        Order the sections below for:
       </p>
       <div role="group" aria-labelledby="stage-label" className="flex flex-wrap gap-1">
         {options.map((o) => {
@@ -24,8 +24,8 @@ export function StagePicker({ stage }: { stage: Stage | null }) {
               value={o.key}
               aria-pressed={active}
               className={cn(
-                "rounded-md border px-2.5 py-1 text-sm transition-colors",
-                active ? "border-foreground bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                "h-8 rounded-md border px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                active ? "border-foreground bg-foreground text-background" : "border-input text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               {o.label}
@@ -33,8 +33,8 @@ export function StagePicker({ stage }: { stage: Stage | null }) {
           );
         })}
       </div>
-      <p className="w-full text-xs text-muted-foreground sm:ml-auto sm:w-auto">
-        {stage ? "Sections are ordered for you. Everything is still here." : "Pick one to put what matters to you first."}
+      <p className="w-full text-label text-muted-foreground sm:ml-auto sm:w-auto">
+        Nothing is hidden; only the order changes.
       </p>
     </form>
   );

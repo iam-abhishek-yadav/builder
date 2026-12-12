@@ -26,27 +26,10 @@ export default async function Image({ params }: { params: Promise<{ key: string 
           justifyContent: "space-between",
           padding: "72px",
           background: "#ffffff",
-          backgroundImage: "radial-gradient(#e5e5e5 1.5px, transparent 1.5px)",
-          backgroundSize: "28px 28px",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 28, color: "#171717", fontWeight: 600 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              background: "#171717",
-              color: "#ffffff",
-              fontSize: 20,
-            }}
-          >
-            b1
-          </div>
           Builder One Stop
         </div>
 
@@ -70,7 +53,7 @@ export default async function Image({ params }: { params: Promise<{ key: string 
             ) : null}
           </div>
           <div style={{ fontSize: 36, color: "#404040", maxWidth: 1000 }}>{headline}</div>
-          <div style={{ fontSize: 28, color: "#e05d1a", fontFamily: "monospace" }}>{handle}</div>
+          <div style={{ fontSize: 28, color: "#4d4d4d" }}>{handle}</div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 26, color: "#525252" }}>

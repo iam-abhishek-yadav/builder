@@ -77,7 +77,7 @@ export function ReviewSession({ session, profileHref }: { session: Session; prof
             aria-valuemax={session.goal}
             aria-label="Daily goal"
           >
-            <div className={cn("h-full rounded-full transition-[width]", goalPct >= 100 ? "bg-emerald-500" : "bg-brand")} style={{ width: `${goalPct}%` }} />
+            <div className={cn("h-full rounded-full transition-[width]", goalPct >= 100 ? "bg-success" : "bg-foreground")} style={{ width: `${goalPct}%` }} />
           </div>
         </div>
         <p className="inline-flex items-center gap-1.5 text-sm" title="Only you can see your streak">
@@ -90,11 +90,11 @@ export function ReviewSession({ session, profileHref }: { session: Session; prof
       {item ? (
         <article className="rounded-xl border p-5 sm:p-6" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            <p className="text-label text-muted-foreground font-medium">
               {item.label} · {item.skill}
-              {item.isNew ? <span className="ml-2 rounded bg-brand/15 px-1.5 py-0.5 text-brand">new</span> : null}
+              {item.isNew ? <span className="ml-2 text-foreground">new</span> : null}
             </p>
-            <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <p className="font-mono text-label text-muted-foreground tabular-nums">
               {index + 1} of {queue.length}
             </p>
           </div>

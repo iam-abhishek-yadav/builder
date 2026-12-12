@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { EmptyWeek } from "@/components/launchpad/empty-week";
 import { ProjectListSkeleton, ProjectRow } from "@/components/launchpad/project-row";
 import { WeekNav } from "@/components/launchpad/week-nav";
@@ -27,8 +27,7 @@ export default function LaunchpadPage({ searchParams }: PageProps<"/launchpad">)
     <Container narrow className="py-12">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <Eyebrow>Launchpad</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Weekly launches</h1>
+          <h1 className="text-title-sm sm:text-title">Weekly launches</h1>
           <p className="max-w-xl text-pretty text-muted-foreground">
             A week runs Sunday through Saturday. Browse any week and upvote what builders shipped.
           </p>
@@ -92,7 +91,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/launchpad">["
         <div className="space-y-10">
           {board.days.map(({ day, label, projects }) => (
             <section key={day} id={`day-${day}`} className="scroll-mt-20 space-y-2">
-              <h2 className="px-3 font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">
+              <h2 className="text-label px-3 font-medium text-muted-foreground">
                 {label}
               </h2>
               <ol className="space-y-1">
@@ -136,10 +135,10 @@ function RecentLaunches({
 
   return (
     <section className="space-y-8">
-      <h2 className="px-3 font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">Recent launches</h2>
+      <h2 className="text-label px-3 font-medium text-muted-foreground">Recent launches</h2>
       {[...days.values()].map((group) => (
         <div key={group.weekKey + group.label} className="space-y-2">
-          <h3 className="px-3 font-mono text-xs font-medium tracking-widest text-muted-foreground uppercase">
+          <h3 className="text-label px-3 font-medium text-muted-foreground">
             <Link
               href={launchpadHref(group.weekKey, currentKey)}
               prefetch={true}
@@ -166,7 +165,7 @@ function BoardFallback() {
         <div className="flex items-center gap-3">
           <Skeleton className="size-8 shrink-0 rounded-lg" />
           <div className="min-w-0 flex-1 space-y-2 text-center">
-            <SkeletonText className="text-center font-mono text-[11px]" width="5rem" />
+            <SkeletonText className="text-center font-mono text-label" width="5rem" />
             <SkeletonText as="div" className="text-center text-sm font-semibold" width="14rem" />
           </div>
           <Skeleton className="size-8 shrink-0 rounded-lg" />

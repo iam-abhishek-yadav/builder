@@ -24,7 +24,7 @@ const INF = Number.POSITIVE_INFINITY;
 const show = (v: number | null) => (v === null ? null : v === INF ? "∞" : String(v));
 
 const tableLegend = [
-  { label: "Cell being filled", className: "border border-brand bg-brand/15" },
+  { label: "Cell being filled", className: "border border-viz-current bg-viz-current/15" },
   { label: "Cells it's built from", className: "border border-amber-500 bg-amber-400/25" },
   { label: "Answer path", className: "border border-emerald-500 bg-emerald-500/20" },
 ];

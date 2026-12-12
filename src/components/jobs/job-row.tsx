@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, MapPin, Star } from "lucide-react";
+import { ArrowUpRight, Star } from "lucide-react";
 import { jobPath, levelLabel, roleLabel } from "@/lib/jobs/pages";
 import type { JobListItem } from "@/lib/jobs/queries";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,35 +19,28 @@ function ago(days: number) {
   return months < 12 ? `${months}mo ago` : "1y+ ago";
 }
 
-/** A stable hue per company, so each logo tile gets its own color. */
-function hue(name: string) {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
+/** A neutral initial in place of a logo: company names are data, not decoration. */
 export function CompanyTile({ name, className }: { name: string; className?: string }) {
-  const h = hue(name);
   return (
     <span
       aria-hidden
-      className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-base font-semibold uppercase", className)}
-      style={{ backgroundColor: `oklch(0.75 0.12 ${h} / 0.16)`, color: `oklch(0.55 0.15 ${h})` }}
+      className={cn("grid size-10 shrink-0 place-items-center rounded-md border bg-secondary text-sm font-medium text-muted-foreground uppercase", className)}
     >
       {name.trim().slice(0, 1)}
     </span>
   );
 }
 
+/** Kept for the job page's header line; levels are plain text everywhere (design.md). */
 export const levelTone: Record<string, string> = {
-  intern: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  entry: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
-  mid: "bg-muted text-foreground/80",
-  senior: "bg-muted text-foreground/80",
+  intern: "text-foreground",
+  entry: "text-foreground",
+  mid: "text-foreground",
+  senior: "text-foreground",
 };
 
 /**
- * An "Asks for N+ yrs" chip. It turns amber when an internship or entry-level role asks for 3+
+ * "Asks for N+ yrs". It turns into a warning when an internship or entry-level role asks for 3+
  * years, which usually means the title undersells the bar.
  */
 export function ExperienceChip({ years, level }: { years: number | null; level: string }) {
@@ -55,14 +48,27 @@ export function ExperienceChip({ years, level }: { years: number | null; level: 
   const mismatch = (level === "intern" || level === "entry") && years >= 3;
   return (
     <span
-      className={cn(
-        "rounded-md px-2 py-0.5",
-        mismatch ? "bg-amber-500/15 font-medium text-amber-800 dark:text-amber-400" : "border text-muted-foreground",
-      )}
+      className={mismatch ? "font-medium text-warning" : undefined}
       title={mismatch ? "Listed as early-career, but the description asks for this much experience" : "Experience the description asks for"}
     >
       {years === 0 ? "No experience needed" : `Asks for ${years}+ yrs`}
+      {mismatch ? <span className="sr-only"> (more than the level suggests)</span> : null}
     </span>
+  );
+}
+
+/** Metadata as one plain line, items separated by middle dots. */
+function MetaLine({ items, className }: { items: React.ReactNode[]; className?: string }) {
+  const shown = items.filter(Boolean);
+  return (
+    <p className={cn("min-w-0 text-label text-muted-foreground", className)}>
+      {shown.map((item, i) => (
+        <span key={i}>
+          {i > 0 ? <span aria-hidden> · </span> : null}
+          {item}
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -70,99 +76,88 @@ export function ExperienceChip({ years, level }: { years: number | null; level: 
 export function JobRow({ job }: { job: JobListItem }) {
   const days = daysSince(job.postedAt);
   return (
-    <li
-      className={cn(
-        "group relative flex gap-4 px-4 py-4 transition-colors hover:bg-muted/50 sm:px-5",
-        job.featured && "bg-brand/[0.04]",
-      )}
-    >
+    <li className="group relative flex gap-4 px-4 py-4 transition-colors hover:bg-muted/50 sm:px-5">
       <CompanyTile name={job.company} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-medium leading-snug text-pretty">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="min-w-0 leading-snug font-medium wrap-anywhere">
             <Link
               href={jobPath(job)}
               prefetch
-              className="outline-none after:absolute after:inset-0 group-hover:text-brand focus-visible:underline"
+              className="outline-none after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4 focus-visible:underline"
             >
               {job.title}
               <span className="sr-only"> at {job.company}</span>
             </Link>
           </h2>
-          <span className="flex shrink-0 items-center gap-2 pt-0.5 text-xs text-muted-foreground">
-            {days <= 3 ? (
-              <span className="rounded-full bg-emerald-600/10 px-1.5 py-px font-medium text-emerald-700 dark:text-emerald-400">New</span>
-            ) : null}
+          <span className="shrink-0 text-label text-muted-foreground tabular-nums">
+            {days <= 3 ? <span className="font-medium text-success">New · </span> : null}
             <time dateTime={job.postedAt}>{ago(days)}</time>
           </span>
         </div>
-        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-          <span className="shrink-0 font-medium text-foreground/90">{job.company}</span>
+        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          <span className="shrink-0 font-medium text-foreground">{job.company}</span>
           {job.location ? (
             <>
               <span aria-hidden>·</span>
-              <MapPin className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{job.location}</span>
             </>
           ) : null}
         </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-          {job.featured ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-2 py-0.5 font-medium text-brand">
-              <Star className="size-3 fill-current" aria-hidden /> Featured
-            </span>
-          ) : null}
-          {job.remote ? (
-            <span className="rounded-md bg-emerald-600/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-400">Remote</span>
-          ) : null}
-          <span className={cn("rounded-md px-2 py-0.5 font-medium", levelTone[job.level])}>{levelLabel[job.level]}</span>
-          <span className="rounded-md border px-2 py-0.5 text-muted-foreground">{roleLabel[job.role]}</span>
-          <ExperienceChip years={job.experienceYears} level={job.level} />
-          {job.salary ? <span className="rounded-md border px-2 py-0.5 text-muted-foreground">{job.salary}</span> : null}
-          {job.deadline ? (
-            <span className="rounded-md bg-amber-500/10 px-2 py-0.5 font-medium text-amber-800 dark:text-amber-400">
-              Apply by {deadlineFormat.format(new Date(job.deadline))}
-            </span>
-          ) : null}
+        <div className="mt-2 flex items-center gap-3">
+          <MetaLine
+            className="flex-1"
+            items={[
+              job.featured ? (
+                <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                  <Star className="size-3 fill-current" aria-hidden /> Featured
+                </span>
+              ) : null,
+              job.remote ? <span className="font-medium text-foreground">Remote</span> : null,
+              levelLabel[job.level],
+              roleLabel[job.role],
+              job.experienceYears !== null ? <ExperienceChip years={job.experienceYears} level={job.level} /> : null,
+              job.salary,
+              job.deadline ? <span className="font-medium text-warning">Apply by {deadlineFormat.format(new Date(job.deadline))}</span> : null,
+            ]}
+          />
           <a
             href={job.applyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="relative z-10 ml-auto hidden items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background focus-visible:border-foreground sm:inline-flex"
+            className="relative z-10 hidden h-8 shrink-0 items-center gap-1 rounded-md border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:inline-flex"
           >
             Apply <ArrowUpRight className="size-3.5" aria-hidden />
             <span className="sr-only"> for {job.title} at {job.company} (opens the company&apos;s site)</span>
           </a>
         </div>
-        {job.note ? <p className="mt-2 text-sm text-pretty text-muted-foreground">{job.note}</p> : null}
+        {job.note ? <p className="mt-2 text-sm text-muted-foreground">{job.note}</p> : null}
       </div>
     </li>
   );
 }
 
+/** A list of job rows: hairlines between rows, no box around the list. */
+export function JobList({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <ul className={cn("divide-y border-y", className)}>{children}</ul>;
+}
+
 /** Same structure and line heights as JobRow, so rows don't resize when they load. */
 export function JobListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <ul className="divide-y overflow-hidden rounded-2xl border" aria-hidden>
+    <ul className="divide-y border-y" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
         <li key={i} className="flex gap-4 px-4 py-4 sm:px-5">
-          <Skeleton className="size-11 shrink-0 rounded-xl" />
+          <Skeleton className="size-10 shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-baseline justify-between gap-3">
               <SkeletonText as="span" className="block flex-1 leading-snug font-medium" width={`${70 - (i % 3) * 12}%`} />
-              <SkeletonText as="span" className="block pt-0.5 text-xs" width="3rem" />
+              <SkeletonText as="span" className="block text-label" width="3rem" />
             </div>
-            <SkeletonText className="mt-1 text-sm" width={`${45 - (i % 2) * 10}%`} />
-            <div className="mt-2.5 flex items-center gap-1.5 text-xs">
-              <span className="rounded-md bg-muted px-2 py-0.5">
-                <span className="invisible">Senior &amp; lead</span>
-              </span>
-              <span className="rounded-md border px-2 py-0.5">
-                <span className="invisible">Software</span>
-              </span>
-              <span className="ml-auto hidden rounded-md border px-2.5 py-1 sm:inline-flex">
-                <span className="invisible">Apply ↗</span>
-              </span>
+            <SkeletonText className="mt-0.5 text-sm" width={`${45 - (i % 2) * 10}%`} />
+            <div className="mt-2 flex items-center gap-3">
+              <SkeletonText className="flex-1 text-label" width="55%" />
+              <span className="hidden h-8 w-20 rounded-md border sm:block" />
             </div>
           </div>
         </li>

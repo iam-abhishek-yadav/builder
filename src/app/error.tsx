@@ -14,8 +14,8 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
 
   return (
     <div role="alert" className="mx-auto max-w-md space-y-4 px-4 py-24 text-center">
-      <p className="font-mono text-xs font-medium tracking-widest text-brand uppercase">Something went wrong</p>
-      <h1 className="text-2xl font-semibold tracking-tight">This page didn&apos;t load</h1>
+      <p className="text-label font-medium text-muted-foreground">Something went wrong</p>
+      <h1 className="text-heading">This page didn&apos;t load</h1>
       <p className="text-muted-foreground">
         It&apos;s probably a temporary hiccup on our side. Try again, and if it keeps happening, come back in a few minutes.
       </p>

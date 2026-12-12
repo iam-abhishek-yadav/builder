@@ -128,7 +128,7 @@ function BlockRow({
   const label = blockCatalog.find((c) => c.type === b.type)?.label ?? b.type;
   const nested = (title: string, list: Block[], put: (l: Block[]) => void, allowAwait = false, onDrop?: () => void) => (
     <div className="mt-2 ml-1 border-l-2 pl-3">
-      <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <p className="text-label mb-1.5 flex items-center gap-1 font-medium text-muted-foreground">
         {title}
         {onDrop ? (
           <button type="button" onClick={onDrop} className="rounded p-0.5 hover:bg-muted hover:text-foreground" aria-label={`Remove ${title}`}>

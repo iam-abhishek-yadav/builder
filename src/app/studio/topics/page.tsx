@@ -15,7 +15,7 @@ export default function TopicsPage() {
       <StudioNav active="topics" />
       <header className="mt-6 space-y-2 border-b pb-8">
         <Eyebrow>Studio</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight">Topics</h1>
+        <h1 className="text-title-sm">Topics</h1>
         <p className="text-muted-foreground">
           Group Learn articles by topic. A topic appears on the public Learn page once it has a published article.
           Lower order numbers come first.
@@ -35,11 +35,11 @@ async function TopicList() {
   return (
     <div className="mt-8 space-y-8">
       <section className="space-y-3">
-        <h2 className="font-mono text-xs tracking-widest text-muted-foreground uppercase">Add a topic</h2>
+        <h2 className="text-label text-muted-foreground font-medium">Add a topic</h2>
         <TopicForm topic={null} nextPosition={nextPosition} />
       </section>
       <section className="space-y-3">
-        <h2 className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+        <h2 className="text-label text-muted-foreground font-medium">
           {topics.length} {topics.length === 1 ? "topic" : "topics"}
         </h2>
         {topics.map((t) => (

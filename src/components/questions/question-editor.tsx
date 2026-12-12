@@ -130,7 +130,7 @@ export function QuestionEditor({
       >
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="answer" value={answer} />
-        <div className="sticky top-[5.75rem] z-30 border-b bg-background/95 backdrop-blur sm:top-14">
+        <div className="sticky top-[5.75rem] z-30 border-b bg-background sm:top-14">
           <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
             <Link href="/studio/questions" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft className="size-3.5" /> Questions

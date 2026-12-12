@@ -128,7 +128,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
             aria-valuemax={all.length}
             aria-label="Problems solved"
           >
-            <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${tracked ? (solvedCount(all) / all.length) * 100 : 0}%` }} />
+            <div className="h-full bg-foreground transition-[width]" style={{ width: `${tracked ? (solvedCount(all) / all.length) * 100 : 0}%` }} />
           </div>
           {!signedIn && !pending ? (
             <p className="mt-3 text-sm text-muted-foreground">
@@ -183,7 +183,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
           options={[["all", "All"], ["unsolved", "Unsolved"], ["solved", "Solved"], ["starred", "Starred"]]}
         />
         <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <input type="checkbox" checked={hidePremium} onChange={(e) => setHidePremium(e.target.checked)} className="size-4 accent-brand" />
+          <input type="checkbox" checked={hidePremium} onChange={(e) => setHidePremium(e.target.checked)} className="size-4 accent-foreground" />
           Hide Premium
         </label>
       </div>
@@ -209,7 +209,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
         shownTopics.map((topic) => (
           <section key={topic.name} aria-labelledby={`topic-${topic.name}`} className="overflow-hidden rounded-2xl border">
             <header className="flex items-center justify-between gap-4 border-b bg-muted/40 px-4 py-3">
-              <h2 id={`topic-${topic.name}`} className="font-semibold">
+              <h2 id={`topic-${topic.name}`} className="font-heading">
                 {topic.name}
               </h2>
               <span className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -227,7 +227,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
                   <li
                     key={p.key}
                     id={problemAnchor(p.key)}
-                    className={cn("flex scroll-mt-24 items-center gap-3 px-4 py-3 transition-colors duration-700 data-flash:bg-brand/10", solved && "bg-muted/30")}
+                    className={cn("flex scroll-mt-24 items-center gap-3 px-4 py-3 transition-colors duration-700 data-flash:bg-muted", solved && "bg-muted/30")}
                   >
                     <button
                       type="button"
@@ -240,7 +240,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
                       <span
                         className={cn(
                           "grid size-5 place-items-center rounded-md border transition-colors",
-                          solved ? "border-brand bg-brand text-brand-foreground" : "group-hover/check:border-foreground/50",
+                          solved ? "border-success bg-success text-background" : "group-hover/check:border-foreground/50",
                         )}
                       >
                         {solved ? <Check className="size-3.5" /> : null}
@@ -250,7 +250,7 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
                       href={p.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={cn("group min-w-0 flex-1 font-medium hover:text-brand sm:truncate", solved && "text-muted-foreground")}
+                      className={cn("group min-w-0 flex-1 font-medium hover:underline hover:underline-offset-4 sm:truncate", solved && "text-muted-foreground")}
                     >
                       {p.title}
                       <ExternalLink className="ml-1.5 inline size-3.5 opacity-0 transition-opacity group-hover:opacity-60" />
@@ -272,8 +272,8 @@ export function SheetView({ topics, states, serverSignedIn, pending = false }: P
                         title={viz.exact ? `Watch ${p.title} solved step by step` : `Same technique, visualized: ${viz.name}`}
                         aria-label={viz.exact ? `Visualize ${p.title}` : `See the technique behind ${p.title}: ${viz.name}`}
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-brand hover:text-brand",
-                          viz.exact ? "border-brand/40 text-brand" : "text-muted-foreground",
+                          "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-foreground/50",
+                          viz.exact ? "text-foreground" : "text-muted-foreground",
                         )}
                       >
                         <ChartNoAxesColumnIncreasing className="size-3.5" aria-hidden />

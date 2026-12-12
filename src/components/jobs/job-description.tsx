@@ -18,7 +18,7 @@ const components: Components = {
 
 export function JobDescription({ markdown }: { markdown: string }) {
   return (
-    <div className="prose prose-neutral max-w-none dark:prose-invert prose-headings:text-base prose-headings:font-semibold prose-h3:mt-8 prose-h3:mb-2 prose-p:leading-7 prose-li:my-1 prose-a:text-brand">
+    <div className="prose prose-neutral max-w-none prose-headings:text-base prose-headings:font-semibold prose-h3:mt-8 prose-h3:mb-2 prose-p:leading-7 prose-li:my-1 prose-a:text-brand">
       <ReactMarkdown components={components} disallowedElements={["img"]} unwrapDisallowed>
         {markdown}
       </ReactMarkdown>

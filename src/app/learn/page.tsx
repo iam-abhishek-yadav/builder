@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PenLine, X } from "lucide-react";
-import { Container, Eyebrow } from "@/components/container";
+import { Container } from "@/components/container";
 import { LearnTabs } from "@/components/learn-tabs";
 import { ArticleRow, ArticleRowSkeleton } from "@/components/learn/article-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,8 +25,7 @@ export default function LearnPage({ searchParams }: PageProps<"/learn">) {
       <LearnTabs active="/learn" />
       <header className="mt-8 flex flex-wrap items-end justify-between gap-6 border-b pb-8">
         <div className="max-w-2xl space-y-2">
-          <Eyebrow>Learn</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Learn from real engineering</h1>
+          <h1 className="text-title-sm sm:text-title">Learn from real engineering</h1>
           <p className="text-muted-foreground">
             In-depth write-ups on how software is designed, built and scaled, from fundamentals to production case
             studies.
