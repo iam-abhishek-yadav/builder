@@ -1,4 +1,5 @@
 import GithubSlugger from "github-slugger";
+import { canonicalSkill } from "@/lib/skills";
 
 /**
  * Roadmap outline format (Markdown-like, written in Studio):
@@ -12,6 +13,7 @@ import GithubSlugger from "github-slugger";
  *     - [Resource label](https://example.com)
  *     - [On-site page](/learn/dsa)      (a path on this site: rendered as an internal link)
  *     - learn: some-article-slug        (links a Learn article)
+ *     - skill: Caching                  (the readiness skill it builds; see lib/skills.ts)
  *     - Any other indented line adds detail text to the step.
  *
  * Each step gets a stable `key` ("stage-slug/step-slug") used for progress tracking.
@@ -29,6 +31,8 @@ export type RoadmapStep = {
   details: string[];
   resources: Resource[];
   articleSlugs: string[];
+  /** Readiness skill the step builds, used by study plans. */
+  skill: string | null;
 };
 
 export type RoadmapStage = {
@@ -51,6 +55,7 @@ const LINK = /^\[([^\]]+)\]\((https?:\/\/\S+|\/[^\s/]\S*)\)\s*$/;
 const BARE_URL = /^(https?:\/\/\S+)$/;
 const LEARN = /^learn:\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/i;
 const KIND = /^\((optional|alt|alternative)\)\s*/i;
+const SKILL = /^skill:\s*(.+)$/i;
 
 /** A path on this site, like /learn/dsa: rendered as an internal link. */
 export const isSitePath = (url: string) => /^\/[^\s/]\S*$/.test(url);
@@ -116,6 +121,7 @@ export function parseOutline(source: string): ParsedOutline {
         details: [],
         resources: [],
         articleSlugs: [],
+        skill: null,
       };
       stage.steps.push(step);
       return;
@@ -127,7 +133,12 @@ export function parseOutline(source: string): ParsedOutline {
       const link = LINK.exec(text);
       const bare = BARE_URL.exec(text);
       const learn = LEARN.exec(text);
-      if (link) step.resources.push({ label: link[1].trim(), url: link[2] });
+      const skill = SKILL.exec(text);
+      if (skill) {
+        const name = canonicalSkill(skill[1]);
+        if (name) step.skill = name;
+        else errors.push(`Line ${lineNo}: "${skill[1].trim()}" isn't a readiness skill. Use one from Studio → Coverage.`);
+      } else if (link) step.resources.push({ label: link[1].trim(), url: link[2] });
       else if (bare) step.resources.push({ label: new URL(bare[1]).hostname.replace(/^www\./, ""), url: bare[1] });
       else if (learn) step.articleSlugs.push(learn[1].toLowerCase());
       else step.details.push(text);
@@ -163,6 +174,7 @@ export type DraftStep = {
   details: string[];
   resources: Resource[];
   articleSlugs: string[];
+  skill: string | null;
 };
 export type DraftStage = { title: string; description: string; steps: DraftStep[] };
 
@@ -187,6 +199,7 @@ export function serializeOutline(stages: DraftStage[]): string {
       const marker = step.kind === "optional" ? "(optional) " : step.kind === "alt" ? "(alt) " : "";
       const summary = oneLine(step.summary);
       out.push(`- ${marker}${stepTitle}${summary ? ` :: ${summary}` : ""}`);
+      if (step.skill) out.push(`  - skill: ${step.skill}`);
       for (const r of step.resources) {
         const url = r.url.trim();
         if (!isResourceUrl(url)) continue;

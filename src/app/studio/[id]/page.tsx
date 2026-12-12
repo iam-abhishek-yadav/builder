@@ -42,6 +42,7 @@ async function EditArticle({
         topicId: article.topicId,
         featured: article.featured ? "on" : "",
         tags: article.tags.join(", "),
+        skills: article.skills.join(", "),
         body: article.body,
         sourceUrl: article.sourceUrl ?? "",
         sourceName: article.sourceName ?? "",

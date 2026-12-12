@@ -1,9 +1,9 @@
 import "server-only";
-import { and, eq, gte, isNotNull, like, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull, like, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { problemProgress, reviewAnswer, reviewCard, roadmapProgress, studyPlan, studyPlanDay, usageEvent, type PlanTask } from "@/db/schema";
 import { getMastery } from "@/lib/review/queries";
-import { DAILY_GOAL, isoDay, utcDayStart } from "@/lib/review/srs";
+import { DAILY_GOAL, isoDay } from "@/lib/review/srs";
 import { getTrack, type TrackSlug } from "@/lib/review/tracks";
 import { addDays, buildPlan, daysBetween } from "./build";
 import { getTrackContent } from "./content";
@@ -53,20 +53,35 @@ export async function getPlanView(userId: string) {
   const today = isoDay(now);
   const daysLeft = daysBetween(today, plan.goalDate);
 
-  const [content, mastery, done, frozen, answered] = await Promise.all([
+  // Saving a plan clears its day rows, so every row here belongs to this plan.
+  const [content, mastery, done, dayRows] = await Promise.all([
     getTrackContent(track.slug as TrackSlug, plan.stage),
     getMastery(userId),
     finishedIds(userId, plan.done),
     db
-      .select({ tasks: studyPlanDay.tasks })
+      .select({ day: studyPlanDay.day, tasks: studyPlanDay.tasks })
       .from(studyPlanDay)
-      .where(and(eq(studyPlanDay.userId, userId), eq(studyPlanDay.day, today)))
-      .limit(1),
-    db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(reviewAnswer)
-      .where(and(eq(reviewAnswer.userId, userId), eq(reviewAnswer.source, "review"), gte(reviewAnswer.answeredAt, utcDayStart(now)))),
+      .where(and(eq(studyPlanDay.userId, userId), lte(studyPlanDay.day, today)))
+      .orderBy(asc(studyPlanDay.day)),
   ]);
+  const frozen = dayRows.filter((r) => r.day === today);
+  const past = dayRows.filter((r) => r.day < today);
+  const startDay = past[0]?.day ?? today;
+  const answersByDay = new Map(
+    (
+      await db
+        .select({ day: sql<string>`to_char(${reviewAnswer.answeredAt} at time zone 'UTC', 'YYYY-MM-DD')`, n: sql<number>`count(*)::int` })
+        .from(reviewAnswer)
+        .where(
+          and(
+            eq(reviewAnswer.userId, userId),
+            eq(reviewAnswer.source, "review"),
+            gte(reviewAnswer.answeredAt, new Date(`${startDay}T00:00:00Z`)),
+          ),
+        )
+        .groupBy(sql`1`)
+    ).map((r) => [r.day, r.n]),
+  );
 
   const masteryMap = new Map(mastery.skills.map((s) => [s.skill.toLowerCase(), s.percent]));
   const base = {
@@ -92,18 +107,43 @@ export async function getPlanView(userId: string) {
     }
   }
 
-  const isDone = (t: PlanTask) => (t.kind === "review" ? (answered[0]?.n ?? 0) >= DAILY_GOAL : done.has(t.id));
+  const isDone = (t: PlanTask, day: string) => (t.kind === "review" ? (answersByDay.get(day) ?? 0) >= DAILY_GOAL : done.has(t.id));
+  const withDone = (day: string, tasks: PlanTask[]) => tasks.map((t) => ({ ...t, done: isDone(t, day) }));
+
+  // What the plan covers: each track skill's planned and finished tasks, next to its mastery.
+  const planned = [...todayTasks, ...rest.days.flatMap((d) => d.tasks)].filter((t) => t.kind !== "review");
+  const foundationIds = new Set(content.steps.map((t) => t.id));
+  const skills = [
+    ...track.skills.map((skill) => {
+      const k = skill.toLowerCase();
+      return {
+        skill,
+        planned: planned.filter((t) => !foundationIds.has(t.id) && t.skill.toLowerCase() === k && !done.has(t.id)).length,
+        done: content.pool.filter((t) => t.skill.toLowerCase() === k && done.has(t.id)).length,
+        mastery: masteryMap.get(k) ?? null,
+      };
+    }),
+    {
+      skill: "Roadmap foundations",
+      planned: planned.filter((t) => foundationIds.has(t.id) && !done.has(t.id)).length,
+      done: content.steps.filter((t) => done.has(t.id)).length,
+      mastery: null,
+    },
+  ].filter((s) => s.planned + s.done > 0);
 
   return {
     plan,
     track: { slug: track.slug, name: track.name },
     today,
     daysLeft,
-    todayTasks: todayTasks.map((t) => ({ ...t, done: isDone(t) })),
+    startDay,
+    todayTasks: withDone(today, todayTasks),
+    past: past.map((r) => ({ day: r.day, tasks: withDone(r.day, r.tasks) })),
     upcoming: rest.days,
     dropped: rest.dropped,
     uncovered: rest.uncovered,
-    reviewAnswered: answered[0]?.n ?? 0,
+    reviewAnswered: answersByDay.get(today) ?? 0,
+    skills,
   };
 }
 

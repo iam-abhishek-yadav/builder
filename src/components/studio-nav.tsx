@@ -11,6 +11,7 @@ const items = [
   { href: "/studio/jobs", label: "Jobs", key: "jobs" },
   { href: "/studio/contribute", label: "Contribute", key: "contribute" },
   { href: "/studio/feedback", label: "Feedback", key: "feedback" },
+  { href: "/studio/coverage", label: "Coverage", key: "coverage" },
   { href: "/studio/metrics", label: "Metrics", key: "metrics" },
 ] as const;
 

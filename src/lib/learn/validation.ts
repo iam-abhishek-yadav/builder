@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalSkill } from "@/lib/skills";
 
 const optionalUrl = z
   .union([z.literal(""), z.url({ protocol: /^https?$/, error: "Enter a valid http(s) URL" })])
@@ -29,6 +30,11 @@ export const articleSchema = z
       .string()
       .transform((v) => [...new Set(v.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean))])
       .pipe(z.array(z.string().max(24, "Each tag must be 24 characters or fewer")).max(8, "Up to 8 tags")),
+    skills: z
+      .string()
+      .transform((v) => v.split(",").map((t) => t.trim()).filter(Boolean))
+      .pipe(z.array(z.string().refine((s) => canonicalSkill(s) !== null, "Pick skills from the list")).max(4, "Up to 4 skills"))
+      .transform((list) => [...new Set(list.map((s) => canonicalSkill(s)!))]),
     body: z.string().trim().max(200_000, "Article is too long"),
     sourceUrl: optionalUrl,
     sourceName: z.string().trim().max(80).transform((v) => v || null),

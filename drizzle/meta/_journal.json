@@ -148,6 +148,13 @@
       "when": 1797053303160,
       "tag": "0020_study_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797054036986,
+      "tag": "0021_article_skills",
+      "breakpoints": true
     }
   ]
 }

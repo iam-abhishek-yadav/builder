@@ -2,31 +2,27 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ComponentProps } from "react";
-import { BookOpen, Check, Code2, ExternalLink, Map as MapIcon, Play, Repeat } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PlanDay } from "@/lib/plan/build";
+import { kindIcon, kindLabel, ProgressStrip, SkillMap, WeekTimeline, type SkillRow, type TimelineDay } from "./plan-overview";
 import { deletePlan, setTaskDone } from "@/lib/plan/actions";
 import type { PlanTaskView } from "@/lib/plan/queries";
 import { cn } from "@/lib/utils";
 import { PlanForm } from "./plan-form";
 
-const kindIcon = { review: Repeat, article: BookOpen, explainer: Play, problem: Code2, step: MapIcon };
-const kindLabel = { review: "Review", article: "Read", explainer: "Explore", problem: "Solve", step: "Roadmap" };
 
 const listOf = (items: string[]) =>
   items.length <= 3 ? new Intl.ListFormat("en", { type: "conjunction" }).format(items) : `${items.slice(0, 3).join(", ")} and ${items.length - 3} more`;
 
-const dayLabel = (day: string, today: string) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  const diff = Math.round((d.getTime() - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
-  if (diff === 1) return "Tomorrow";
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-};
-
 export function PlanView({
   header,
   today,
+  startDay,
+  goalDate,
   todayTasks,
+  past,
+  skills,
   upcoming,
   dropped,
   uncovered,
@@ -38,7 +34,11 @@ export function PlanView({
 }: {
   header: { trackName: string; stageLabel: string; goalLabel: string };
   today: string;
+  startDay: string;
+  goalDate: string;
   todayTasks: PlanTaskView[];
+  past: TimelineDay[];
+  skills: SkillRow[];
   upcoming: PlanDay[];
   dropped: number;
   uncovered: string[];
@@ -96,6 +96,8 @@ export function PlanView({
         </div>
       </div>
 
+      {daysLeft > 0 ? <ProgressStrip startDay={startDay} today={today} goalDate={goalDate} past={past} /> : null}
+
       {uncovered.length ? (
         <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
           There isn&apos;t time to reach {listOf(uncovered)} before your interview. Add time a day or pick a later date.
@@ -107,9 +109,9 @@ export function PlanView({
         </p>
       ) : null}
 
-      <section aria-labelledby="today">
+      <section aria-labelledby="today-heading" id="today" className="scroll-mt-24">
         <div className="flex items-baseline justify-between gap-3 border-b pb-2">
-          <h2 id="today" className="text-lg font-semibold tracking-tight">
+          <h2 id="today-heading" className="text-lg font-semibold tracking-tight">
             Today
           </h2>
           <span className="text-sm text-muted-foreground tabular-nums">
@@ -143,35 +145,10 @@ export function PlanView({
         ) : null}
       </section>
 
-      {upcoming.length ? (
-        <section aria-labelledby="upcoming">
-          <h2 id="upcoming" className="border-b pb-2 text-lg font-semibold tracking-tight">
-            Coming up
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Rebuilt every day from what you&apos;ve finished and how your reviews go, so a missed day or a weak topic reshapes it.
-          </p>
-          <ol className="mt-4 space-y-4">
-            {upcoming.slice(0, 7).map((d) => (
-              <li key={d.day} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
-                <span className="text-sm font-medium">{dayLabel(d.day, today)}</span>
-                <span className="text-sm text-muted-foreground">
-                  {d.final
-                    ? "Daily review only. Rest, and skim your notes."
-                    : d.tasks
-                        .filter((t) => t.kind !== "review")
-                        .map((t) => t.title)
-                        .join(" · ") || "Daily review"}
-                </span>
-              </li>
-            ))}
-          </ol>
-          {upcoming.length > 7 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              …and {upcoming.length - 7} more {upcoming.length - 7 === 1 ? "day" : "days"} after that.
-            </p>
-          ) : null}
-        </section>
+      {skills.length ? <SkillMap skills={skills} /> : null}
+
+      {upcoming.length || past.length ? (
+        <WeekTimeline today={today} days={[...past, { day: today, tasks }, ...upcoming]} />
       ) : null}
     </div>
   );

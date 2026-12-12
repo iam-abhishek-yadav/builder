@@ -60,7 +60,11 @@ async function Plan() {
         goalLabel: `interview ${goal}`,
       }}
       today={view.today}
+      startDay={view.startDay}
+      goalDate={view.plan.goalDate}
       todayTasks={view.todayTasks}
+      past={view.past}
+      skills={view.skills}
       upcoming={view.upcoming}
       dropped={view.dropped}
       uncovered={view.uncovered}

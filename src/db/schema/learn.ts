@@ -30,6 +30,8 @@ export const article = pgTable(
       .notNull()
       .references(() => topic.id, { onDelete: "restrict" }),
     tags: text().array().notNull().default([]),
+    /** Readiness skills it teaches (names from lib/skills.ts). Study plans schedule it by these. */
+    skills: text().array().notNull().default([]),
     /**
      * Markdown (GitHub-flavored). Rendered without raw HTML.
      * Empty for link-only entries: those open `sourceUrl` directly.

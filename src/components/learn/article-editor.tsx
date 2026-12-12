@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteArticle, saveArticle, type ArticleFormState } from "@/lib/learn/actions";
 import type { ArticleFormat } from "@/lib/learn/validation";
+import { readinessSkills } from "@/lib/skills";
 import { cn } from "@/lib/utils";
 
 export type TopicOption = { id: string; name: string; slug: string };
@@ -27,6 +28,8 @@ export type EditableArticle = {
   /** "on" when featured (matches the checkbox form value). */
   featured: string;
   tags: string;
+  /** Comma-separated readiness skills. */
+  skills: string;
   body: string;
   sourceUrl: string;
   sourceName: string;
@@ -279,6 +282,12 @@ export function ArticleEditor({
                 <Input {...field("tags")} placeholder="rust, migrations, latency" />
                 {err("tags")}
               </div>
+              <SkillPicker
+                key={state.values?.skills ?? article?.skills ?? ""}
+                initial={(v?.skills ?? "").split(",").map((s) => s.trim()).filter(Boolean)}
+                error={errors.skills?.[0]}
+                onChange={() => setDirty(true)}
+              />
               <div className="space-y-1">
                 <Label htmlFor="slug">URL slug</Label>
                 <Input {...field("slug")} placeholder="from title if empty" className="font-mono" />
@@ -354,6 +363,61 @@ export function ArticleEditor({
           </Button>
         </form>
       ) : null}
+    </div>
+  );
+}
+
+const MAX_SKILLS = 4;
+
+/** Readiness skills the article teaches. Study plans and Studio → Coverage read these. */
+function SkillPicker({ initial, error, onChange }: { initial: string[]; error?: string; onChange: () => void }) {
+  const [skills, setSkills] = useState(initial);
+  const update = (next: string[]) => {
+    setSkills(next);
+    onChange();
+  };
+  const available = readinessSkills.filter((s) => !skills.includes(s));
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="skill-picker">Skills</Label>
+      <input type="hidden" name="skills" value={skills.join(", ")} />
+      {skills.length ? (
+        <div className="flex flex-wrap gap-1.5">
+          {skills.map((s) => (
+            <span key={s} className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
+              {s}
+              <button
+                type="button"
+                aria-label={`Remove ${s}`}
+                onClick={() => update(skills.filter((x) => x !== s))}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {skills.length < MAX_SKILLS ? (
+        <select
+          id="skill-picker"
+          value=""
+          onChange={(e) => e.target.value && update([...skills, e.target.value])}
+          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <option value="">Add a skill it teaches…</option>
+          {available.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {error ? (
+        <p className="text-xs text-destructive">{error}</p>
+      ) : (
+        <p className="text-xs text-muted-foreground">Study plans schedule the article with these skills.</p>
+      )}
     </div>
   );
 }

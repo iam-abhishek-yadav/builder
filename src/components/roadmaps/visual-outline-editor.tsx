@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { isResourceUrl, type DraftStage, type DraftStep, type RoadmapStage, type StepKind } from "@/lib/roadmaps/outline";
+import { readinessSkills } from "@/lib/skills";
 import { cn } from "@/lib/utils";
 
 // Visual editing of a roadmap outline. Items carry local ids so inputs keep focus
@@ -31,11 +32,12 @@ export function toVisual(stages: RoadmapStage[]): VStage[] {
       details: st.details,
       resources: st.resources,
       articleSlugs: st.articleSlugs,
+      skill: st.skill,
     })),
   }));
 }
 
-const newStep = (): VStep => ({ id: uid(), title: "", kind: "core", summary: "", details: [], resources: [], articleSlugs: [] });
+const newStep = (): VStep => ({ id: uid(), title: "", kind: "core", summary: "", details: [], resources: [], articleSlugs: [], skill: null });
 const newStage = (): VStage => ({ id: uid(), title: "", description: "", steps: [newStep()] });
 
 function move<T>(list: T[], from: number, to: number) {
@@ -146,9 +148,10 @@ export function VisualOutlineEditor({
                       onDelete={() => updateStage(si, { steps: stage.steps.filter((_, j) => j !== ti) })}
                     />
                   </div>
-                  {!open && (step.resources.length || step.articleSlugs.length || step.details.length) ? (
+                  {!open && (step.skill || step.resources.length || step.articleSlugs.length || step.details.length) ? (
                     <p className="mt-1 ml-7 font-mono text-[11px] text-muted-foreground">
                       {[
+                        step.skill,
                         step.resources.length && `${step.resources.length} resource${step.resources.length === 1 ? "" : "s"}`,
                         step.articleSlugs.length && `${step.articleSlugs.length} article${step.articleSlugs.length === 1 ? "" : "s"}`,
                         step.details.length && "details",
@@ -213,6 +216,24 @@ function StepExtras({
   const available = Object.entries(articles).filter(([slug]) => !step.articleSlugs.includes(slug));
   return (
     <div className="mt-3 ml-7 space-y-4 rounded-lg border bg-background p-3">
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium">Skill</p>
+        <select
+          value={step.skill ?? ""}
+          onChange={(e) => onChange({ skill: e.target.value || null })}
+          aria-label="Readiness skill"
+          className={cn(selectClass, "w-full")}
+        >
+          <option value="">None: a foundations step in study plans</option>
+          {readinessSkills.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-muted-foreground">Study plans schedule the step with this skill, so weak skills pull it forward.</p>
+      </div>
+
       <div className="space-y-1.5">
         <p className="text-xs font-medium">Details</p>
         <Textarea

@@ -68,16 +68,24 @@ export type TargetOption = { key: string; label: string; group: string; skill?: 
 /** Everything a question can be attached to, grouped for the editor's picker. */
 export async function getTargetOptions(): Promise<Record<QuestionTarget, TargetOption[]>> {
   const [articles, roadmaps, sheets] = await Promise.all([
-    db.select({ id: article.id, title: article.title, status: article.status }).from(article).orderBy(desc(article.updatedAt)),
+    db
+      .select({ id: article.id, title: article.title, status: article.status, skills: article.skills })
+      .from(article)
+      .orderBy(desc(article.updatedAt)),
     db.select({ id: roadmap.id, title: roadmap.title, outline: roadmap.outline }).from(roadmap).orderBy(desc(roadmap.updatedAt)),
     getSheetProblemIndex(),
   ]);
   const seen = new Set<string>();
   return {
-    article: articles.map((a) => ({ key: a.id, label: a.status === "draft" ? `${a.title} (draft)` : a.title, group: "Articles" })),
+    article: articles.map((a) => ({
+      key: a.id,
+      label: a.status === "draft" ? `${a.title} (draft)` : a.title,
+      group: "Articles",
+      skill: a.skills[0],
+    })),
     roadmap_step: roadmaps.flatMap((r) =>
       parseOutline(r.outline).stages.flatMap((s) =>
-        s.steps.map((step) => ({ key: `${r.id}:${step.key}`, label: step.title, group: `${r.title} · ${s.title}` })),
+        s.steps.map((step) => ({ key: `${r.id}:${step.key}`, label: step.title, group: `${r.title} · ${s.title}`, skill: step.skill ?? undefined })),
       ),
     ),
     problem: sheets.flatMap((s) =>

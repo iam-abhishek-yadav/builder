@@ -2,12 +2,11 @@ import "server-only";
 import { and, eq, ne } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { article, question, roadmap, topic, type PlanTask } from "@/db/schema";
+import { article, roadmap, type PlanTask } from "@/db/schema";
 import { learnTags } from "@/lib/learn/tags";
 import { getSheetProblemIndex } from "@/lib/practice/queries";
 import { practiceTags } from "@/lib/practice/tags";
 import { predictExplainers } from "@/lib/questions/predict-explainers";
-import { questionTags } from "@/lib/questions/tags";
 import { patternOf } from "@/lib/review/patterns";
 import { getTrack, type TrackSlug } from "@/lib/review/tracks";
 import { parseOutline } from "@/lib/roadmaps/outline";
@@ -28,53 +27,26 @@ function trackRoadmaps(track: TrackSlug, stage: Stage): string[] {
   }
 }
 
-/** Article tags and topics that name a readiness skill. Unmapped articles stay out of plans. */
-const tagSkill: Record<string, string> = {
-  caching: "Caching",
-  databases: "Databases",
-  sharding: "Databases",
-  storage: "Databases",
-  "id-generation": "Distributed systems",
-  realtime: "Distributed systems",
-  payments: "Distributed systems",
-  messaging: "Messaging",
-  notifications: "Messaging",
-  "rate-limiting": "Scalability",
-  redirects: "APIs",
-  api: "APIs",
-  apis: "APIs",
-  javascript: "JavaScript",
-  "event-loop": "Event loop",
-  browser: "Browser",
-  performance: "Web performance",
-};
-const topicSkill: Record<string, string> = { "system-design": "System design" };
-
 const leetcodeUrl = (key: string) => (key.startsWith("lc:") ? `https://leetcode.com/problems/${key.slice(3)}/` : null);
 
 /**
- * Everything a plan for this track can schedule: articles, explainers and sheet problems tagged
- * with a track skill, and the track's roadmap steps. The same for every builder, so cached.
+ * Everything a plan for this track can schedule: articles, explainers, sheet problems and roadmap
+ * steps tagged with a track skill (`pool`), and the track's untagged roadmap steps (`steps`). The same for every builder, so cached.
  */
 export async function getTrackContent(track: TrackSlug, stage: Stage) {
   "use cache";
-  cacheTag(learnTags.articles, roadmapTags.roadmaps, practiceTags.sheets, questionTags.questions);
+  cacheTag(learnTags.articles, roadmapTags.roadmaps, practiceTags.sheets);
   cacheLife("hours");
 
   const def = getTrack(track)!;
   const skillName = new Map(def.skills.map((s) => [s.toLowerCase(), s as string]));
   const inTrack = (skill: string | undefined) => (skill ? skillName.get(skill.toLowerCase()) : undefined);
 
-  const [articles, articleSkills, roadmaps, sheets] = await Promise.all([
+  const [articles, roadmaps, sheets] = await Promise.all([
     db
-      .select({ id: article.id, slug: article.slug, title: article.title, tags: article.tags, minutes: article.readingMinutes, topic: topic.slug })
+      .select({ slug: article.slug, title: article.title, skills: article.skills, minutes: article.readingMinutes })
       .from(article)
-      .innerJoin(topic, eq(topic.id, article.topicId))
       .where(and(eq(article.status, "published"), ne(article.body, ""))),
-    db
-      .selectDistinct({ id: question.targetKey, skill: question.skill })
-      .from(question)
-      .where(and(eq(question.status, "published"), eq(question.targetType, "article"))),
     db.select({ id: roadmap.id, slug: roadmap.slug, outline: roadmap.outline }).from(roadmap).where(eq(roadmap.status, "published")),
     getSheetProblemIndex(),
   ]);
@@ -82,11 +54,8 @@ export async function getTrackContent(track: TrackSlug, stage: Stage) {
   const pool: PlanTask[] = [];
 
   for (const a of articles) {
-    // The skill its questions test is the surest; then its tags, then its topic.
-    const skill =
-      articleSkills.filter((q) => q.id === a.id).map((q) => inTrack(q.skill)).find(Boolean) ??
-      a.tags.map((t) => inTrack(tagSkill[t])).find(Boolean) ??
-      inTrack(topicSkill[a.topic]);
+    // Its first skill in this track (set in Studio).
+    const skill = a.skills.map((s) => inTrack(s)).find(Boolean);
     if (skill) pool.push({ id: `article:${a.slug}`, kind: "article", title: a.title, href: `/learn/${a.slug}`, skill, minutes: minutesFor.article(a.minutes) });
   }
 
@@ -125,14 +94,18 @@ export async function getTrackContent(track: TrackSlug, stage: Stage) {
     for (const st of stages) {
       for (const step of st.steps) {
         if (step.kind !== "core") continue;
-        steps.push({
+        const skill = inTrack(step.skill ?? undefined);
+        const task: PlanTask = {
           id: `step:${r.id}:${step.key}`,
           kind: "step",
           title: step.title,
           href: `/roadmaps/${r.slug}#${st.key}`,
-          skill: st.title,
+          skill: skill ?? st.title,
           minutes: minutesFor.step,
-        });
+        };
+        // A step tagged with a track skill is scheduled with that skill, by weakness; the rest
+        // are foundations, taken in roadmap order.
+        (skill ? pool : steps).push(task);
       }
     }
   }
