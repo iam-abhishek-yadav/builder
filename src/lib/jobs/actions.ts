@@ -21,7 +21,12 @@ const BOARD_URL = [
   { kind: "greenhouse", re: /(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io\/(?:embed\/job_board\?for=)?([\w-]+)/i },
   { kind: "lever", re: /jobs\.lever\.co\/([\w.-]+)/i },
   { kind: "ashby", re: /jobs\.ashbyhq\.com\/([\w.%-]+)/i },
+  { kind: "smartrecruiters", re: /(?:jobs|careers)\.smartrecruiters\.com\/([\w-]+)/i },
+  { kind: "workable", re: /apply\.workable\.com\/(?!api\/|j\/)([\w-]+)/i },
 ] as const;
+
+/** A Workday careers URL, e.g. https://nvidia.wd5.myworkdayjobs.com/en-US/NVIDIAExternalCareerSite. */
+const WORKDAY_URL = /([\w-]+\.wd\d+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([\w-]+)/;
 
 const sourceSchema = z.object({
   kind: z.enum(jobSourceKind.enumValues),
@@ -41,15 +46,21 @@ export async function addSource(_prev: ActionState, formData: FormData): Promise
 
   // Accept a pasted board URL as well as the bare name; the URL also decides the provider.
   let { kind, token } = parsed.data;
-  for (const b of BOARD_URL) {
-    const m = b.re.exec(token);
-    if (m) {
-      kind = b.kind;
-      token = decodeURIComponent(m[1]);
-      break;
+  const wd = WORKDAY_URL.exec(token);
+  if (wd) {
+    kind = "workday";
+    token = `${wd[1].toLowerCase()}/${wd[2]}`;
+  } else {
+    for (const b of BOARD_URL) {
+      const m = b.re.exec(token);
+      if (m) {
+        kind = b.kind;
+        token = decodeURIComponent(m[1]);
+        break;
+      }
     }
   }
-  if (!/^[\w.-]{1,100}$/.test(token)) return { error: "That board name doesn't look right.", fieldErrors: { token: ["Letters, numbers, dots and dashes only"] } };
+  if (kind === "workday" ? !/^[\w-]+\.wd\d+\.myworkdayjobs\.com\/[\w-]+$/i.test(token) : !/^[\w.-]{1,100}$/.test(token)) return { error: "That board name doesn't look right.", fieldErrors: { token: ["Letters, numbers, dots and dashes only"] } };
 
   const [existing] = await db
     .select({ id: jobSource.id })
@@ -59,7 +70,7 @@ export async function addSource(_prev: ActionState, formData: FormData): Promise
   if (existing) return { error: `${providers[kind].label} board "${token}" is already added.` };
 
   try {
-    await providers[kind].fetch(token);
+    await providers[kind].fetch(token, { probe: true });
   } catch (e) {
     return { error: `Couldn't read ${providers[kind].label} board "${token}": ${e instanceof Error ? e.message : "fetch failed"}` };
   }

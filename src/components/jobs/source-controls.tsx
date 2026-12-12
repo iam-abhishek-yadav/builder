@@ -44,6 +44,9 @@ export function AddSourceForm() {
             <option value="greenhouse">Greenhouse</option>
             <option value="lever">Lever</option>
             <option value="ashby">Ashby</option>
+            <option value="workday">Workday</option>
+            <option value="smartrecruiters">SmartRecruiters</option>
+            <option value="workable">Workable</option>
           </select>
         </div>
         <div className="space-y-1.5">
@@ -59,8 +62,9 @@ export function AddSourceForm() {
         </Submit>
       </div>
       <p className="text-xs text-muted-foreground">
-        Find the board name in the company&apos;s careers links: boards.greenhouse.io/<b>name</b>, jobs.lever.co/<b>name</b>, or
-        jobs.ashbyhq.com/<b>name</b>. Pasting the URL picks the provider for you.
+        Find the board name in the company&apos;s careers links: boards.greenhouse.io/<b>name</b>, jobs.lever.co/<b>name</b>,
+        jobs.ashbyhq.com/<b>name</b>, jobs.smartrecruiters.com/<b>name</b> or apply.workable.com/<b>name</b>. For Workday, paste the
+        careers URL (<b>company.wd5.myworkdayjobs.com/Site</b>). Pasting a URL picks the provider for you.
       </p>
       <Message state={state} />
     </form>

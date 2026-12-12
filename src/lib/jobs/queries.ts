@@ -15,6 +15,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { job, jobSource, type JobLevel, type JobRole } from "@/db/schema";
+import { jobExperience, type JobExperienceKey } from "./classify";
 import { jobsTags } from "./tags";
 
 export const JOBS_PAGE_SIZE = 30;
@@ -24,6 +25,8 @@ const PICKS_PER_COMPANY = 3;
 export type JobFilters = {
   role?: JobRole;
   level?: JobLevel;
+  /** Years-of-experience bucket, from jobExperience. */
+  exp?: JobExperienceKey;
   /** A city key from jobCities, or "remote". */
   where?: string;
   q?: string;
@@ -51,7 +54,24 @@ const listFields = {
   experienceYears: job.experienceYears,
 };
 
-type FacetKey = "role" | "level" | "where";
+type FacetKey = "role" | "level" | "where" | "exp";
+
+/**
+ * The experience bucket a job falls in (SQL), or null when the posting doesn't say. The bounds are
+ * inlined (they're constants) so GROUP BY can match the same expression in the select list.
+ */
+const expBucket = sql<string | null>`case
+  ${sql.raw(
+    jobExperience
+      .map((b) =>
+        b.max === null
+          ? `when "job"."experience_years" >= ${b.min} then '${b.key}'`
+          : `when "job"."experience_years" between ${b.min} and ${b.max} then '${b.key}'`,
+      )
+      .join(" "),
+  )}
+  when ${job.experienceYears} is null and ${job.level} in ('intern', 'entry') then '0-1'
+end`;
 
 /** WHERE clause for open jobs matching the filters, optionally ignoring one facet (for its counts). */
 /** Jobs stay listed for 40 days after posting (or until a later application deadline). */
@@ -64,6 +84,7 @@ function jobWhere(filters: Omit<JobFilters, "page">, omit?: FacetKey) {
     conditions.push(eq(job.role, filters.role));
   if (filters.level && omit !== "level")
     conditions.push(eq(job.level, filters.level));
+  if (filters.exp && omit !== "exp") conditions.push(sql`${expBucket} = ${filters.exp}`);
   if (omit !== "where") {
     if (filters.where === "remote") conditions.push(eq(job.remote, true));
     else if (filters.where)
@@ -130,7 +151,7 @@ export async function getJobFacets(filters: Omit<JobFilters, "page">) {
 
   const whereNoPlace = jobWhere(filters, "where");
   const city = sql<string>`unnest(${job.cities})`;
-  const [roles, levels, cities, [place]] = await Promise.all([
+  const [roles, levels, exps, cities, [place]] = await Promise.all([
     db
       .select({ key: job.role, n: count() })
       .from(job)
@@ -141,6 +162,11 @@ export async function getJobFacets(filters: Omit<JobFilters, "page">) {
       .from(job)
       .where(jobWhere(filters, "level"))
       .groupBy(job.level),
+    db
+      .select({ key: expBucket, n: count() })
+      .from(job)
+      .where(jobWhere(filters, "exp"))
+      .groupBy(expBucket),
     db
       .select({ key: city, n: count() })
       .from(job)
@@ -159,6 +185,9 @@ export async function getJobFacets(filters: Omit<JobFilters, "page">) {
   return {
     role: toMap(roles) as Record<string, number>,
     level: toMap(levels) as Record<string, number>,
+    exp: toMap(exps.filter((r): r is { key: string; n: number } => r.key !== null)) as Record<string, number>,
+    /** Jobs matching the other filters, whatever experience they ask for (or none stated). */
+    anyExp: exps.reduce((n, r) => n + Number(r.n), 0),
     where: { ...toMap(cities), remote: Number(place.remote) } as Record<
       string,
       number
@@ -177,11 +206,60 @@ export async function getJobStats() {
     .select({
       open: count(),
       companies: sql<number>`count(distinct ${job.company})::int`,
+      /** Posted in the last 3 days: the same window as the "New" label on rows. */
+      recent: sql<number>`count(*) filter (where ${job.postedAt} >= now() - interval '3 days')::int`,
     })
     .from(job)
     .where(and(eq(job.status, "open"), fresh));
   return row;
 }
+
+/**
+ * Real numbers about one slice of the board (a landing page or a company), for its FAQ: how many,
+ * how fresh, who's hiring, where, and at what level.
+ */
+export async function getSliceSummary(filters: Omit<JobFilters, "page">) {
+  "use cache";
+  cacheTag(jobsTags.feed);
+  cacheLife("hours");
+
+  const where = jobWhere(filters);
+  const city = sql<string>`unnest(${job.cities})`;
+  const top = <T,>(rows: T[], n = 5) => rows.slice(0, n);
+  const [[totals], companies, cities, roles, levels] = await Promise.all([
+    db
+      .select({
+        total: count(),
+        week: sql<number>`count(*) filter (where ${job.postedAt} >= now() - interval '7 days')::int`,
+        remote: sql<number>`count(*) filter (where ${job.remote})::int`,
+      })
+      .from(job)
+      .where(where),
+    db
+      .select({ name: sql<string>`min(${job.company})`, n: count() })
+      .from(job)
+      .where(where)
+      .groupBy(sql`lower(${job.company})`)
+      .orderBy(desc(count()), sql`min(${job.company})`)
+      .limit(5),
+    db.select({ key: city, n: count() }).from(job).where(where).groupBy(city).orderBy(desc(count())),
+    db.select({ key: job.role, n: count() }).from(job).where(where).groupBy(job.role).orderBy(desc(count())),
+    db.select({ key: job.level, n: count() }).from(job).where(where).groupBy(job.level),
+  ]);
+  const num = <T extends { n: number }>(rows: T[]) => rows.map((r) => ({ ...r, n: Number(r.n) }));
+  return {
+    total: Number(totals.total),
+    week: Number(totals.week),
+    remote: Number(totals.remote),
+    companies: num(companies),
+    // "india" is a marker on every Indian job, not a city.
+    cities: top(num(cities).filter((c) => c.key !== "india")),
+    roles: top(num(roles)),
+    levels: Object.fromEntries(num(levels).map((l) => [l.key, l.n])) as Partial<Record<JobLevel, number>>,
+  };
+}
+
+export type SliceSummary = Awaited<ReturnType<typeof getSliceSummary>>;
 
 /** One job for its page, open or closed. Null when it was deleted (or never existed). */
 export async function getJob(id: string) {

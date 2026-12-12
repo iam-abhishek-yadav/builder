@@ -27,6 +27,7 @@ async function Landing({ params }: { params: Promise<{ place: string; facet?: st
       trail={content.trail}
       filters={content.landing.filters}
       groups={content.groups}
+      faqs={content.faqs}
     />
   );
 }

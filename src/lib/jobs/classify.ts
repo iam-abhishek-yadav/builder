@@ -34,9 +34,21 @@ export const jobLevels: { key: JobLevel; label: string }[] = [
   { key: "senior", label: "Senior & lead" },
 ];
 
+/**
+ * Buckets for the fewest years of experience a posting asks for. Internships and entry-level roles
+ * that don't say count as 0–1; other roles that don't say match no bucket.
+ */
+export const jobExperience = [
+  { key: "0-1", label: "0–1 yrs", min: 0, max: 1 },
+  { key: "2-3", label: "2–3 yrs", min: 2, max: 3 },
+  { key: "4-5", label: "4–5 yrs", min: 4, max: 5 },
+  { key: "6-plus", label: "6+ yrs", min: 6, max: null },
+] as const;
+export type JobExperienceKey = (typeof jobExperience)[number]["key"];
+
 // Words in titles that mention "engineer" etc. but aren't builder roles.
 const NOT_TECH =
-  /\b(sales|pre-?sales|solutions?|support|customer|field|account|recruit\w*|talent|legal|counsel|finance|financial|accountant|marketing|hr|people|civil|mechanical|electrical|chemical|hardware|manufacturing|facilities|technician|business analyst|investigat\w*|collections?|gtm|go-to-market|consulting|technical services|business development|partnerships?|procurement|compliance)\b/i;
+  /\b(sales|pre-?sales|solutions?|support|customer|field|account|recruit\w*|talent|legal|counsel|finance|financial|accountant|marketing|hr|people|civil|mechanical|electrical|chemical|hardware|manufacturing|facilities|technician|business analyst|investigat\w*|collections?|gtm|go-to-market|consulting|technical services|business development|partnerships?|procurement|compliance|logistics|supply chain|planner|purchas\w*|buyer|warehouse|plant|manufactur\w*|production planning|automotive|vehicle|powertrain|homologation)\b/i;
 
 // Order matters: the first match wins.
 const ROLE_RULES: [JobRole, RegExp][] = [

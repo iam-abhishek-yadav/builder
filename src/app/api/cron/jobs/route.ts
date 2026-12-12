@@ -7,7 +7,7 @@ import { scheduledTask } from "@/lib/schedules/run";
 export const maxDuration = 300;
 
 /**
- * Daily job import, run by the "jobs-sync" Vercel Schedule (see vercel.json). The schedule/v1beta
+ * Job import every 6 hours, run by the "jobs-sync" Vercel Schedule (see vercel.json). The schedule/v1beta
  * trigger makes this a private function: no public URL, so only Vercel's scheduler can call it.
  */
 export const POST = scheduledTask(
@@ -16,6 +16,6 @@ export const POST = scheduledTask(
     revalidateTag(jobsTags.feed, "max");
     return result;
   },
-  // Daily: a run more than 6 hours late is skipped, and tomorrow's picks up everything.
-  { maxLatenessMs: 6 * 3_600_000, maxRunMs: (maxDuration + 60) * 1000 },
+  // Every 6 hours: a run more than 3 hours late is skipped, and the next one picks up everything.
+  { maxLatenessMs: 3 * 3_600_000, maxRunMs: (maxDuration + 60) * 1000 },
 );

@@ -11,7 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { isAdmin } from "@/lib/admin";
-import { jobCities, jobLevels, jobRoles } from "@/lib/jobs/classify";
+import { jobCities, jobExperience, jobLevels, jobRoles } from "@/lib/jobs/classify";
 import { jobsHref, parseJobFilters } from "@/lib/jobs/params";
 import { landingCount, MIN_INDEXED_JOBS } from "@/lib/jobs/landing";
 import { companyPath, landingFacets, landingPath, landingPlaces, parseLanding } from "@/lib/jobs/pages";
@@ -58,11 +58,12 @@ export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
 }
 
 async function Stats() {
-  const { open, companies } = await getJobStats();
+  const { open, companies, recent } = await getJobStats();
   if (!open) return null;
   const items = [
     { value: open.toLocaleString("en-IN"), label: "open roles" },
     { value: String(companies), label: "companies" },
+    ...(recent ? [{ value: recent.toLocaleString("en-IN"), label: "new in the last 3 days" }] : []),
   ];
   return (
     <ul className="flex flex-wrap items-center gap-x-1.5 text-sm">
@@ -148,7 +149,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
   const [{ jobs, total }, facets] = await Promise.all([getJobs(filters), getJobFacets(filters)]);
   const pages = Math.max(1, Math.ceil(total / JOBS_PAGE_SIZE));
   const page = Math.min(filters.page, pages);
-  const activeCount = [filters.level, filters.where, filters.role].filter(Boolean).length;
+  const activeCount = [filters.level, filters.exp, filters.where, filters.role].filter(Boolean).length;
   const from = total ? (page - 1) * JOBS_PAGE_SIZE + 1 : 0;
   const to = Math.min(page * JOBS_PAGE_SIZE, total);
 
@@ -177,7 +178,7 @@ async function JobBoard({ searchParams }: { searchParams: PageProps<"/jobs">["se
           </div>
         </details>
 
-        <JobSearch q={filters.q} hidden={{ level: filters.level, where: filters.where, role: filters.role, sort: filters.sort }} />
+        <JobSearch q={filters.q} hidden={{ level: filters.level, exp: filters.exp, where: filters.where, role: filters.role, sort: filters.sort }} />
 
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <div className="flex flex-wrap items-center gap-2" role="status">
@@ -254,7 +255,7 @@ function FilterPanel({ filters, facets }: { filters: JobFilters; facets: Facets 
   const allRoles = Object.values(facets.role).reduce((n, v) => n + v, 0);
   return (
     <div className="space-y-7">
-      <FilterGroup title="Experience">
+      <FilterGroup title="Level">
         <Option href={jobsHref({ ...filters, level: undefined, page: 1 })} active={!filters.level} label="All levels" count={allLevels} />
         {jobLevels.map((l) => (
           <Option
@@ -263,6 +264,18 @@ function FilterPanel({ filters, facets }: { filters: JobFilters; facets: Facets 
             active={filters.level === l.key}
             label={l.label}
             count={facets.level[l.key] ?? 0}
+          />
+        ))}
+      </FilterGroup>
+      <FilterGroup title="Experience asked" hint="The fewest years the posting asks for. Postings that don't say are left out.">
+        <Option href={jobsHref({ ...filters, exp: undefined, page: 1 })} active={!filters.exp} label="Any" count={facets.anyExp} />
+        {jobExperience.map((e) => (
+          <Option
+            key={e.key}
+            href={jobsHref({ ...filters, exp: e.key, page: 1 })}
+            active={filters.exp === e.key}
+            label={e.label}
+            count={facets.exp[e.key] ?? 0}
           />
         ))}
       </FilterGroup>
@@ -295,10 +308,12 @@ function FilterPanel({ filters, facets }: { filters: JobFilters; facets: Facets 
   );
 }
 
-function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FilterGroup({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="text-label mb-2 px-2.5 font-medium text-muted-foreground">{title}</h3>
+      <h3 className="text-label mb-2 px-2.5 font-medium text-muted-foreground" title={hint}>
+        {title}
+      </h3>
       <ul className="space-y-0.5">{children}</ul>
     </section>
   );
@@ -331,6 +346,12 @@ function ActiveChips({ filters }: { filters: JobFilters }) {
     filters.q ? { label: `“${filters.q}”`, href: jobsHref({ ...filters, q: undefined, page: 1 }) } : null,
     filters.level
       ? { label: jobLevels.find((l) => l.key === filters.level)?.label ?? filters.level, href: jobsHref({ ...filters, level: undefined, page: 1 }) }
+      : null,
+    filters.exp
+      ? {
+          label: `${jobExperience.find((e) => e.key === filters.exp)?.label ?? filters.exp} experience`,
+          href: jobsHref({ ...filters, exp: undefined, page: 1 }),
+        }
       : null,
     filters.where
       ? {
@@ -381,7 +402,7 @@ function StatsSkeleton() {
 }
 
 function FilterPanelSkeleton() {
-  const groups = [5, 6, 6];
+  const groups = [5, 5, 6, 6];
   return (
     <div className="space-y-7" aria-hidden>
       {groups.map((n, g) => (

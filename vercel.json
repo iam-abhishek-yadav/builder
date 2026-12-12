@@ -10,7 +10,7 @@
   },
   "schedules": {
     "jobs-sync": {
-      "schedule": "30 1 * * *",
+      "schedule": "30 1,7,13,19 * * *",
       "function": "api/cron/jobs"
     },
     "contribute-sync": {

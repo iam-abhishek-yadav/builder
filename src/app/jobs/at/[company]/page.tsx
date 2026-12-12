@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JobsLanding } from "@/components/jobs/jobs-landing";
-import { companyMetadata, findCompany, otherCompanies } from "@/lib/jobs/landing";
+import { companyFaqs, companyMetadata, findCompany, otherCompanies } from "@/lib/jobs/landing";
 import { companyPath } from "@/lib/jobs/pages";
 import { jobsHref } from "@/lib/jobs/params";
 import { LandingSkeleton } from "../../in/[place]/landing-route";
@@ -24,6 +24,7 @@ async function CompanyJobs({ params }: { params: PageProps<"/jobs/at/[company]">
   // Companies with no open roles have no page; their jobs' pages still link here, and 404 is honest.
   if (!found) notFound();
   const { company, n } = found;
+  const [others, faqs] = await Promise.all([otherCompanies(company), companyFaqs(company)]);
   return (
     <JobsLanding
       eyebrow="Hiring now"
@@ -32,7 +33,8 @@ async function CompanyJobs({ params }: { params: PageProps<"/jobs/at/[company]">
       trail={[[company, companyPath(company)]]}
       filters={{ company }}
       boardHref={jobsHref({ q: company })}
-      groups={[{ title: "Other companies hiring", links: await otherCompanies(company) }]}
+      groups={[{ title: "Other companies hiring", links: others }]}
+      faqs={faqs}
     />
   );
 }

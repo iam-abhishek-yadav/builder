@@ -2,8 +2,63 @@ import "server-only";
 import type { Metadata } from "next";
 import { notFoundMetadata, pageMetadata } from "@/lib/seo/metadata";
 import type { LinkGroup } from "@/components/jobs/jobs-landing";
-import { companyPath, landingFacets, landingPath, landingPlaces, parseLanding, slugify, type Landing } from "./pages";
-import { getCompanies, getJobs, getLandingCounts } from "./queries";
+import { jobCities } from "./classify";
+import { companyPath, landingFacets, landingPath, landingPlaces, parseLanding, roleLabel, slugify, type Landing } from "./pages";
+import { getCompanies, getJobs, getLandingCounts, getSliceSummary, type JobFilters, type SliceSummary } from "./queries";
+
+export type Faq = { q: string; a: string };
+
+const n = (x: number) => x.toLocaleString("en-IN");
+const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
+/** "A, B and C". */
+const andList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? ""));
+const cityLabel = (key: string) => jobCities.find((c) => c.key === key)?.label ?? key;
+
+const HOW_TO_APPLY: Faq = {
+  q: "How do I apply?",
+  a: "Open a role and choose Apply. It takes you to the company's own careers page, so your application goes straight to them. We don't collect applications or charge anything.",
+};
+
+/** Questions people search for about a slice of the board, answered from live numbers. */
+function sliceFaqs(s: SliceSummary, opts: { noun: string; where: string; filters: Omit<JobFilters, "page"> }): Faq[] {
+  if (s.total === 0) return [];
+  const { noun, where, filters } = opts;
+  const faqs: Faq[] = [
+    {
+      q: `How many ${noun} are open ${where}?`,
+      a: `${plural(s.total, "open role")} right now${s.week ? `, ${n(s.week)} of them posted in the last 7 days` : ""}. We check each company's careers site daily and remove roles once they close.`,
+    },
+  ];
+  if (!filters.company && s.companies.length) {
+    faqs.push({
+      q: `Which companies are hiring for ${noun} ${where}?`,
+      a: `The most open roles are at ${andList(s.companies.map((c) => `${c.name} (${n(c.n)})`))}.`,
+    });
+  }
+  if (!filters.where && s.cities.length) {
+    faqs.push({
+      q: `Which cities have the most ${noun}?`,
+      a: `${andList(s.cities.map((c) => `${cityLabel(c.key)} (${n(c.n)})`))}.${s.remote ? ` ${plural(s.remote, "role is", "roles are")} remote and open to India.` : ""}`,
+    });
+  }
+  if (!filters.role && s.roles.length > 1) {
+    faqs.push({
+      q: filters.company ? `What roles is ${filters.company} hiring for?` : `What kinds of roles are open?`,
+      a: `${andList(s.roles.map((r) => `${roleLabel[r.key as keyof typeof roleLabel]} (${n(r.n)})`))}.`,
+    });
+  }
+  if (!filters.level) {
+    const early = (s.levels.intern ?? 0) + (s.levels.entry ?? 0);
+    faqs.push({
+      q: filters.company ? `Does ${filters.company} hire freshers in India?` : `Are there ${noun} for freshers ${where}?`,
+      a: early
+        ? `Yes: ${plural(s.levels.intern ?? 0, "internship")} and ${plural(s.levels.entry ?? 0, "fresher or entry-level role")} right now.`
+        : "Not right now: the open roles are for people with some experience. New roles come in daily, so check back.",
+    });
+  }
+  faqs.push(HOW_TO_APPLY);
+  return faqs;
+}
 
 /** Pages with fewer open jobs than this stay out of search results and the sitemap. */
 export const MIN_INDEXED_JOBS = 3;
@@ -40,7 +95,7 @@ export async function landingMetadata(placeKey: string, facetKey?: string): Prom
 export async function landingContent(placeKey: string, facetKey?: string) {
   const landing = parseLanding(placeKey, facetKey);
   if (!landing) return null;
-  const [counts, { list, total }] = await Promise.all([getLandingCounts(), topCompanies(landing.filters)]);
+  const [counts, { list, total }, summary] = await Promise.all([getLandingCounts(), topCompanies(landing.filters), getSliceSummary(landing.filters)]);
   const place = landingPlaces.find((p) => p.key === placeKey)!;
 
   const link = (p: string, f?: string, label?: string) => ({ href: landingPath(p, f), label: label ?? parseLanding(p, f)!.heading, count: landingCount(counts, p, f) });
@@ -73,7 +128,8 @@ export async function landingContent(placeKey: string, facetKey?: string) {
       ]
     : [[landing.heading, landing.path]];
 
-  return { landing, intro, groups, trail };
+  const faqs = sliceFaqs(summary, { noun: landing.noun, where: landing.where, filters: landing.filters });
+  return { landing, intro, groups, trail, faqs };
 }
 
 // ---- Company pages ----
@@ -102,4 +158,10 @@ export async function otherCompanies(except: string, limit = 15) {
     .filter((c) => c.company.toLowerCase() !== except.toLowerCase())
     .slice(0, limit)
     .map((c) => ({ href: companyPath(c.company), label: c.company, count: c.n }));
+}
+
+/** FAQ for a company page. */
+export async function companyFaqs(company: string) {
+  const filters = { company };
+  return sliceFaqs(await getSliceSummary(filters), { noun: `${company} jobs`, where: "in India and remote", filters });
 }

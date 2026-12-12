@@ -1,10 +1,10 @@
 import "server-only";
-import { and, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { job, jobSource, type JobSource } from "@/db/schema";
 import { classifyLevel, classifyLocation, classifyRole } from "./classify";
 import { experienceYears } from "./description";
-import { providers } from "./providers";
+import { providers, type RawJob } from "./providers";
 import { JOB_MAX_AGE_DAYS } from "./queries";
 
 export type SyncResult = { company: string; ok: boolean; kept: number; fetched: number; error?: string };
@@ -20,14 +20,24 @@ const CONCURRENCY = 4;
  */
 export async function syncSource(source: JobSource): Promise<SyncResult> {
   const runStart = new Date();
-  let raw;
+  // Open jobs we already hold, so providers with per-job detail calls only fetch new postings.
+  const held = await db
+    .select({ externalId: job.externalId })
+    .from(job)
+    .where(and(eq(job.sourceId, source.id), eq(job.status, "open"), isNotNull(job.description)));
+  const known = new Set(held.map((h) => h.externalId!));
+
+  let fetched;
   try {
-    raw = await providers[source.kind].fetch(source.token);
+    fetched = await providers[source.kind].fetch(source.token, { known });
   } catch (e) {
     const error = e instanceof Error ? e.message : "Fetch failed";
     await db.update(jobSource).set({ lastSyncedAt: runStart, lastError: error.slice(0, 300) }).where(eq(jobSource.id, source.id));
     return { company: source.company, ok: false, kept: 0, fetched: 0, error };
   }
+
+  const raw = fetched.filter((r): r is RawJob => !("known" in r));
+  const stillListed = fetched.filter((r) => "known" in r && known.has(r.externalId)).map((r) => r.externalId);
 
   const seen = new Set<string>();
   const rows = [];
@@ -90,6 +100,21 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
       });
   }
 
+  // Known jobs still on the board: only mark them seen. Their stored details stay, and the age
+  // cutoff still applies, so old ones close below.
+  for (let i = 0; i < stillListed.length; i += 500) {
+    await db
+      .update(job)
+      .set({ lastSeenAt: runStart })
+      .where(
+        and(
+          eq(job.sourceId, source.id),
+          inArray(job.externalId, stillListed.slice(i, i + 500)),
+          gte(job.postedAt, new Date(cutoff)),
+        ),
+      );
+  }
+
   // Anything this run didn't see is gone from the board (or no longer qualifies).
   await db
     .update(job)
@@ -97,10 +122,10 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
     .where(and(eq(job.sourceId, source.id), eq(job.status, "open"), or(isNull(job.lastSeenAt), lt(job.lastSeenAt, runStart))));
   await db
     .update(jobSource)
-    .set({ lastSyncedAt: runStart, lastError: null, openCount: rows.length })
+    .set({ lastSyncedAt: runStart, lastError: null, openCount: rows.length + stillListed.length })
     .where(eq(jobSource.id, source.id));
 
-  return { company: source.company, ok: true, kept: rows.length, fetched: raw.length };
+  return { company: source.company, ok: true, kept: rows.length + stillListed.length, fetched: fetched.length };
 }
 
 /** Syncs every enabled source, then closes expired hand-picked jobs and prunes old closed imports. */

@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { buttonVariants } from "@/components/ui/button";
 import { jobsHref } from "@/lib/jobs/params";
 import { getJobs, type JobFilters } from "@/lib/jobs/queries";
+import type { Faq } from "@/lib/jobs/landing";
 import { breadcrumbs } from "@/lib/seo/schema";
 
 export type LinkGroup = { title: string; links: { href: string; label: string; count?: number }[] };
@@ -23,6 +24,7 @@ export function JobsLanding({
   filters,
   boardHref,
   groups,
+  faqs = [],
 }: {
   eyebrow: string;
   heading: string;
@@ -33,6 +35,8 @@ export function JobsLanding({
   /** The full board with these filters, for "See all". */
   boardHref?: string;
   groups: LinkGroup[];
+  /** Questions answered from live numbers, shown under the list and marked up as FAQPage. */
+  faqs?: Faq[];
 }) {
   return (
     <Container className="py-12">
@@ -85,6 +89,29 @@ export function JobsLanding({
             ))}
         </aside>
       </div>
+
+      {faqs.length ? (
+        <section aria-labelledby="jobs-faq" className="mt-16 max-w-2xl border-t pt-10">
+          <JsonLd
+            data={{
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+            }}
+          />
+          <h2 id="jobs-faq" className="font-heading text-heading">
+            Common questions
+          </h2>
+          <dl className="mt-6 space-y-6">
+            {faqs.map((f) => (
+              <div key={f.q} className="space-y-1.5">
+                <dt className="font-medium">{f.q}</dt>
+                <dd className="text-pretty text-muted-foreground">{f.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
     </Container>
   );
 }
