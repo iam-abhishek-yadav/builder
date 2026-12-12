@@ -88,7 +88,7 @@ export function PlanView({
             variant="ghost"
             size="sm"
             onClick={() => {
-              if (confirm("Delete your study plan? Your progress on problems, roadmaps and reviews stays.")) startTransition(() => deletePlan());
+              if (confirm("Delete your study plan? Your progress on problems and reviews stays.")) startTransition(() => deletePlan());
             }}
           >
             Delete

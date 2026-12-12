@@ -2,7 +2,7 @@ import Link from "next/link";
 import { learnSections, type LearnSectionHref } from "@/lib/learn/sections";
 import { cn } from "@/lib/utils";
 
-/** Tabs across the Learn hub: Articles · Roadmaps · DSA sheets. */
+/** Tabs across the Learn hub (see lib/learn/sections.ts). */
 export function LearnTabs({ active }: { active: LearnSectionHref }) {
   return (
     <nav aria-label="Learn" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
