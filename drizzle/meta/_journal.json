@@ -141,6 +141,13 @@
       "when": 1797052289931,
       "tag": "0019_readiness_share",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797053303160,
+      "tag": "0020_study_plan",
+      "breakpoints": true
     }
   ]
 }

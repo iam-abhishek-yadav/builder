@@ -1,7 +1,7 @@
 "use client";
 
 import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
-import { Bookmark, Loader2, Repeat, Settings, UserRound } from "lucide-react";
+import { Bookmark, CalendarCheck, Loader2, Repeat, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -23,6 +23,7 @@ export function HeaderAuth({ serverSignedIn }: { serverSignedIn: boolean }) {
           <UserButton>
             <UserButton.MenuItems>
               <UserButton.Link label="Daily review" labelIcon={<Repeat className="size-4" />} href="/review" />
+              <UserButton.Link label="Study plan" labelIcon={<CalendarCheck className="size-4" />} href="/plan" />
               <UserButton.Link label="Your profile" labelIcon={<UserRound className="size-4" />} href="/me" />
               <UserButton.Link label="Profile settings" labelIcon={<Settings className="size-4" />} href="/settings/profile" />
               <UserButton.Link label="Bookmarks" labelIcon={<Bookmark className="size-4" />} href="/bookmarks" />

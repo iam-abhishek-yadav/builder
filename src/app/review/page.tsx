@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Container, Eyebrow } from "@/components/container";
 import { ReviewSession } from "@/components/review/review-session";
@@ -17,6 +18,13 @@ export default function ReviewPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Five minutes, then go build</h1>
         <p className="text-pretty text-muted-foreground">
           Questions on what you&apos;ve read and solved. Get one right and it comes back later; miss it and it comes back sooner.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Interview coming up?{" "}
+          <Link href="/plan" className="underline underline-offset-4 hover:text-foreground">
+            Make a study plan
+          </Link>{" "}
+          back from the date.
         </p>
       </header>
       <div className="mt-8">
