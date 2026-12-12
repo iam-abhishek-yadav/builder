@@ -6,4 +6,6 @@ export type PredictPuzzle = {
   answer: string;
   /** What actually happens, shown after answering. */
   explanation: string;
+  /** Grid cells to label on the board (pathfinding and maze questions), e.g. A, B, C. */
+  marks?: { index: number; label: string }[];
 };

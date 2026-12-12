@@ -2,8 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { PlaybackControls, SpeedSlider, usePlayback } from "@/components/dsa/player";
+import { PredictPanel, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { simulate, type Group, type Kind, type Rec, type Step } from "@/lib/internals/kafka/engine";
 import { defaultKafkaPreset, kafkaPresets } from "@/lib/internals/kafka/presets";
+import { kafkaCheckpoints, kafkaPuzzle } from "@/lib/predict/kafka";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,6 +20,10 @@ export function KafkaVisualizer() {
   const steps = useMemo(() => simulate(preset.scenario), [preset]);
   const pb = usePlayback(steps.length - 1, 2);
   const step = steps[pb.at];
+  const [predicting, setPredicting] = useState(false);
+  const checkpoints = useMemo(() => kafkaCheckpoints(steps), [steps]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: "how-it-works/kafka", enabled: predicting });
+  const puzzle = predict.pending !== null ? kafkaPuzzle(steps, predict.pending) : null;
   // Width of the longest partition across the whole scenario, so lanes don't jump as records arrive.
   const width = Math.max(1, ...steps.at(-1)!.partitions.map((p) => p.length));
 
@@ -30,6 +37,7 @@ export function KafkaVisualizer() {
             onClick={() => {
               setPresetId(p.id);
               pb.goTo(0);
+              predict.reset();
             }}
             aria-pressed={presetId === p.id}
             className={cn(
@@ -44,19 +52,38 @@ export function KafkaVisualizer() {
       <p className="text-sm text-muted-foreground">{preset.teaches}</p>
 
       <div className="rounded-xl border bg-muted/20 p-4">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            Step {pb.at + 1}/{pb.end + 1}
-          </span>
-          <KindBadge kind={step.kind} />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              Step {pb.at + 1}/{pb.end + 1}
+            </span>
+            <KindBadge kind={step.kind} />
+          </div>
+          <PredictToggle
+            on={predicting}
+            onChange={(on) => {
+              setPredicting(on);
+              pb.goTo(0);
+              predict.reset();
+            }}
+          />
         </div>
         <p aria-live="polite" className="mt-2 min-h-12 text-[15px] leading-6 text-pretty">
-          {step.message}
+          {puzzle ? "Paused. What happens next? Pick your answer below." : step.message}
         </p>
         <PlaybackControls pb={pb} racing={false} />
         <div className="mt-3 w-48">
           <SpeedSlider pb={pb} />
         </div>
+        {predicting ? (
+          <PredictPanel
+            mode={predict}
+            puzzle={puzzle}
+            onContinue={pb.togglePlay}
+            emptyText="No questions in this scenario. Pick another one."
+            idleText={pb.at === 0 ? `Press Play. The scenario stops ${predict.score.total} times for you to guess what Kafka does next.` : undefined}
+          />
+        ) : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">

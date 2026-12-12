@@ -17,6 +17,9 @@ import {
   Stats,
   usePlayback,
 } from "@/components/dsa/player";
+import { describeMarks, GridMark, markMap } from "@/components/predict/grid-mark";
+import { PredictPanel, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { Button } from "@/components/ui/button";
 import {
   colOf,
@@ -42,6 +45,7 @@ import {
   type PathRun,
 } from "@/lib/dsa/pathfinding/engine";
 import { randomSeed, stepAtTick } from "@/lib/dsa/shared";
+import { pathCheckpoints, pathPuzzle } from "@/lib/predict/grid";
 import { cn } from "@/lib/utils";
 
 type Tool = "wall" | "mud" | "erase";
@@ -72,6 +76,7 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
   const [heuristic, setHeuristic] = useState<Heuristic>("manhattan");
   const [opponent, setOpponent] = useState<PathfindingSlug | null>(null);
   const [copied, setCopied] = useState(false);
+  const [predicting, setPredicting] = useState(false);
 
   const main = useMemo(() => makeLane(slug, grid, heuristic), [slug, grid, heuristic]);
   const rival = useMemo(() => (opponent ? makeLane(opponent, grid, heuristic) : null), [opponent, grid, heuristic]);
@@ -80,6 +85,16 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
   const { at, end } = pb;
   const stepIdx = (lane: Lane) => (rival ? stepAtTick(lane.ops, at) : at);
   const step = main.run.steps[stepIdx(main)];
+
+  const checkpoints = useMemo(() => (rival ? [] : pathCheckpoints(main.run)), [rival, main.run]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: `dsa/pathfinding/${slug}`, enabled: predicting && !rival });
+  const puzzle = predict.pending !== null ? pathPuzzle(main.run, predict.pending, pathfindingShort[slug], COLS) : null;
+  const marks = markMap(puzzle);
+
+  function restart() {
+    pb.reset();
+    predict.reset();
+  }
 
   // A shared link (?w=…&s=…&t=…) opens that grid. Read after mount so the page stays prerendered.
   const loadedLink = useRef(false);
@@ -105,13 +120,13 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
   function edit(next: Grid) {
     setGrid(next);
     setLayout("custom");
-    pb.reset();
+    restart();
   }
 
   function loadLayout(l: Layout, seed?: number) {
     setGrid(makeLayout(l, seed));
     setLayout(l);
-    pb.reset();
+    restart();
   }
 
   async function copyLink() {
@@ -134,7 +149,7 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
   const lanes = rival ? [main, rival] : [main];
   const bidirectional = slug === "bidirectional-bfs" || opponent === "bidirectional-bfs";
 
-  let statusText = step.note;
+  let statusText = puzzle ? "Paused. Which marked cell comes next? Pick your answer below." : step.note;
   if (rival) {
     statusText = raceStatus(main, rival, at, "cells explored", "on the same grid");
     if (at >= end) {
@@ -159,14 +174,25 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
         <section aria-label="Visualization" className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium">{rival ? "Race" : pathfindingShort[slug]}</p>
-            <RacePicker
-              value={opponent}
-              options={pathfindingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: pathfindingShort[s] }))}
-              onChange={(v) => {
-                setOpponent(v);
-                pb.reset();
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <PredictToggle
+                on={predicting && !rival}
+                onChange={(on) => {
+                  setPredicting(on);
+                  if (on) setOpponent(null);
+                  restart();
+                }}
+              />
+              <RacePicker
+                value={opponent}
+                options={pathfindingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: pathfindingShort[s] }))}
+                onChange={(v) => {
+                  setOpponent(v);
+                  if (v) setPredicting(false);
+                  restart();
+                }}
+              />
+            </div>
           </div>
 
           {rival ? (
@@ -192,7 +218,7 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
               })}
             </div>
           ) : (
-            <Board grid={grid} run={main.run} k={at} onEdit={edit} tool={tool} />
+            <Board grid={grid} run={main.run} k={at} onEdit={edit} tool={tool} marks={marks} />
           )}
 
           <p className="mt-4 min-h-10 text-sm text-pretty" aria-live={pb.running ? "off" : "polite"}>
@@ -203,6 +229,15 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
             racing={rival !== null}
             hint={rival ? "Each tick is one cell explored, for both algorithms." : "Draw on the grid, or drag S and G."}
           />
+          {predicting && !rival ? (
+            <PredictPanel
+              mode={predict}
+              puzzle={puzzle}
+              onContinue={pb.togglePlay}
+              emptyText="No questions on this grid. Try another layout."
+              idleText={at === 0 ? `Press Play. The search stops ${predict.score.total} times for you to guess the next cell.` : undefined}
+            />
+          ) : null}
         </section>
 
         <section aria-label="Settings" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
@@ -275,7 +310,7 @@ export function PathfindingVisualizer({ slug, initialLayout }: { slug: Pathfindi
                 value={heuristic}
                 onChange={(e) => {
                   setHeuristic(e.target.value as Heuristic);
-                  pb.reset();
+                  restart();
                 }}
                 className={cn(selectClass, "w-full")}
               >
@@ -377,7 +412,22 @@ const cellName = (g: Grid, i: number) =>
  * The grid. Pointer: paint with the tool (painting over the same type erases), or drag S / G.
  * Keyboard: arrows move a cursor, Space or Enter paints, S and G move the start and goal.
  */
-function Board({ grid, run, k, onEdit, tool }: { grid: Grid; run: PathRun; k: number; onEdit: (g: Grid) => void; tool: Tool }) {
+function Board({
+  grid,
+  run,
+  k,
+  onEdit,
+  tool,
+  marks,
+}: {
+  grid: Grid;
+  run: PathRun;
+  k: number;
+  onEdit: (g: Grid) => void;
+  tool: Tool;
+  /** Predict mode: labelled cells the open question asks about. */
+  marks?: Map<number, string>;
+}) {
   const drag = useRef<{ kind: "start" | "goal" } | { kind: "paint"; value: Cell } | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -534,12 +584,14 @@ function Board({ grid, run, k, onEdit, tool }: { grid: Grid; run: PathRun; k: nu
                   {i === grid.start ? "S" : i === grid.goal ? "G" : null}
                 </span>
               ) : null}
+              {marks?.has(i) ? <GridMark label={marks.get(i)!} /> : null}
             </div>
           );
         })}
       </div>
       <p id={hintId} className="sr-only">
         Arrow keys move the cursor. Space or Enter paints the selected tool. S moves the start and G moves the goal to the cursor.
+        {marks?.size ? ` ${describeMarks(marks, COLS)}` : ""}
       </p>
       <p className="sr-only" aria-live="polite">
         {announce}

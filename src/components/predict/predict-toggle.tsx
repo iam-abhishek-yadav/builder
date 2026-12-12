@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Lightbulb } from "lucide-react";
+import type { PredictPuzzle } from "@/lib/predict/types";
+import { PredictCard } from "./predict-card";
 import type { PredictMode } from "./use-predict-mode";
 import { cn } from "@/lib/utils";
 
@@ -45,5 +47,36 @@ export function PredictScore({ mode, emptyText }: { mode: PredictMode; emptyText
         "Sign in to get these back in a daily review."
       )}
     </p>
+  );
+}
+
+/**
+ * Everything predict mode adds under a visualizer's controls: the open question (if playback
+ * is paused at one) and the score line.
+ */
+export function PredictPanel({
+  mode,
+  puzzle,
+  onContinue,
+  emptyText,
+  idleText,
+  mono,
+}: {
+  mode: PredictMode;
+  puzzle: PredictPuzzle | null;
+  onContinue: () => void;
+  emptyText: string;
+  /** Shown before the first question, e.g. "Press Play…". */
+  idleText?: string;
+  mono?: boolean;
+}) {
+  return (
+    <div className="mt-4 space-y-3 border-t pt-4">
+      {puzzle ? (
+        <PredictCard key={mode.pending} puzzle={puzzle} mono={mono} onAnswer={mode.answer} onContinue={onContinue} continueLabel="Keep playing" />
+      ) : null}
+      <PredictScore mode={mode} emptyText={emptyText} />
+      {!puzzle && mode.score.total > 0 && mode.score.answered === 0 && idleText ? <p className="text-sm text-muted-foreground">{idleText}</p> : null}
+    </div>
   );
 }

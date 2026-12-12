@@ -190,11 +190,7 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
               ) : null}
               <PredictScore
                 mode={predict}
-                emptyText={
-                  slug === "merge-sort"
-                    ? "Merge sort works through a buffer, so predict mode has nothing to ask here yet. Try it on another sort."
-                    : "No questions in this run. Shuffle for a new array."
-                }
+                emptyText="No questions in this run. Shuffle for a new array."
               />
               {!puzzle && predict.score.total > 0 && at === 0 ? (
                 <p className="text-sm text-muted-foreground">Press Play. The run stops at {predict.score.total} moments for you to guess the next step.</p>

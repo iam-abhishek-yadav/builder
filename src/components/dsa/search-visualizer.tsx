@@ -16,6 +16,8 @@ import {
   Stats,
   usePlayback,
 } from "@/components/dsa/player";
+import { PredictPanel, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -35,6 +37,7 @@ import {
   type SearchStep,
 } from "@/lib/dsa/searching/engine";
 import { stepAtTick } from "@/lib/dsa/shared";
+import { searchCheckpoints, searchPuzzle } from "@/lib/predict/searching";
 import { cn } from "@/lib/utils";
 
 const INITIAL_SIZE = 16;
@@ -63,6 +66,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
   const [mode, setMode] = useState<SearchMode>("exact");
   const [unsorted, setUnsorted] = useState(false);
   const [opponent, setOpponent] = useState<SearchingSlug | null>(null);
+  const [predicting, setPredicting] = useState(false);
 
   const racing = opponent !== null;
   // Binary search and lower bound need sorted data; linear search can show off on unsorted data.
@@ -80,10 +84,20 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
   const step = stepOf(main);
   const code = getSearchCode(slug, mode);
 
+  const binary = slug !== "linear-search";
+  const checkpoints = useMemo(() => (rival ? [] : searchCheckpoints(main.steps, binary)), [rival, main.steps, binary]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: `dsa/searching/${slug}`, enabled: predicting && !rival });
+  const puzzle = predict.pending !== null ? searchPuzzle(main.steps, predict.pending, array, target, mode, binary) : null;
+
+  function restart() {
+    pb.reset();
+    predict.reset();
+  }
+
   function chooseTarget(v: number) {
     setTarget(v);
     setTargetText(String(v));
-    pb.reset();
+    restart();
   }
 
   function newArray(size: number) {
@@ -99,7 +113,9 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
   const lanes = rival ? [main, rival] : [main];
   const statusText = rival
     ? raceStatus(main, rival, at, "checks", `looking for ${target} in the same ${array.length} sorted values`)
-    : step.note;
+    : puzzle
+      ? "Paused. What happens next? Pick your answer below."
+      : step.note;
   const left = step.range ? step.range[1] - step.range[0] + 1 : 0;
 
   return (
@@ -113,14 +129,25 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
                 target <span className="font-mono text-foreground">{target}</span>
               </span>
             </p>
-            <RacePicker
-              value={opponent}
-              options={searchingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: searchingNames[s] }))}
-              onChange={(v) => {
-                setOpponent(v);
-                pb.reset();
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <PredictToggle
+                on={predicting && !rival}
+                onChange={(on) => {
+                  setPredicting(on);
+                  if (on) setOpponent(null);
+                  restart();
+                }}
+              />
+              <RacePicker
+                value={opponent}
+                options={searchingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: searchingNames[s] }))}
+                onChange={(v) => {
+                  setOpponent(v);
+                  if (v) setPredicting(false);
+                  restart();
+                }}
+              />
+            </div>
           </div>
 
           {slug === "binary-search" ? (
@@ -128,7 +155,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
               mode={mode}
               onChange={(m) => {
                 setMode(m);
-                pb.reset();
+                restart();
               }}
             />
           ) : null}
@@ -166,6 +193,16 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
             racing={rival !== null}
             hint={rival ? "Each tick is one check (one value compared with the target) for both algorithms." : "Click a bar to search for its value."}
           />
+          {predicting && !rival ? (
+            <PredictPanel
+              mode={predict}
+              puzzle={puzzle}
+              onContinue={pb.togglePlay}
+              mono
+              emptyText="No questions in this run. Pick another target or shuffle the array."
+              idleText={at === 0 ? `Press Play. The run stops at ${predict.score.total} moments for you to guess the next step.` : undefined}
+            />
+          ) : null}
         </section>
 
         <section aria-label="Settings" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-3 sm:p-5">
@@ -186,7 +223,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
                   const v = Number(e.target.value);
                   if (e.target.value !== "" && Number.isInteger(v) && v >= 0 && v <= MAX_TARGET) {
                     setTarget(v);
-                    pb.reset();
+                    restart();
                   }
                 }}
                 className="min-w-0 font-mono"
@@ -229,7 +266,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
                   disabled={!canUnsort}
                   onChange={(e) => {
                     setUnsorted(e.target.value === "unsorted");
-                    pb.reset();
+                    restart();
                   }}
                   className={selectClass}
                 >

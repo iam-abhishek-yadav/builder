@@ -37,7 +37,7 @@ export function PredictCard({
         <Lightbulb className="size-3.5" aria-hidden /> Predict the next step
       </p>
       <h3 id={headingId} className="mt-1.5 font-medium text-pretty">
-        {puzzle.prompt}
+        <Inline text={puzzle.prompt} />
       </h3>
       <div className="mt-3 grid gap-2" role="group" aria-label="Choices">
         {puzzle.options.map((o) => {
@@ -87,5 +87,18 @@ export function PredictCard({
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** Prompt text where `backticked` parts are code. */
+function Inline({ text }: { text: string }) {
+  return text.split("`").map((part, i) =>
+    i % 2 ? (
+      <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
   );
 }

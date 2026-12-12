@@ -16,10 +16,14 @@ import {
   Stats,
   usePlayback,
 } from "@/components/dsa/player";
+import { describeMarks, GridMark, markMap } from "@/components/predict/grid-mark";
+import { PredictPanel, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { generateMaze, mazeCode, mazeShort, mazeSlugs, type MazeRun, type MazeSlug } from "@/lib/dsa/maze/engine";
+import { generateMaze, mazeCode, mazeShort, mazeSlugs, mazeTraits, type MazeRun, type MazeSlug } from "@/lib/dsa/maze/engine";
 import { COLS, encodeGrid, ROWS } from "@/lib/dsa/pathfinding/engine";
 import { randomSeed, stepAtTick } from "@/lib/dsa/shared";
+import { mazeCheckpoints, mazePuzzle } from "@/lib/predict/grid";
 import { cn } from "@/lib/utils";
 
 type Lane = { slug: MazeSlug; name: string; run: MazeRun; ops: number[]; total: number };
@@ -49,6 +53,7 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
   const [opponent, setOpponent] = useState<MazeSlug | null>(null);
   const [showPath, setShowPath] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [predicting, setPredicting] = useState(false);
 
   const main = useMemo(() => makeLane(slug, seed), [slug, seed]);
   const rival = useMemo(() => (opponent ? makeLane(opponent, seed) : null), [opponent, seed]);
@@ -58,6 +63,15 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
   const stepIdx = (lane: Lane) => (rival ? stepAtTick(lane.ops, at) : at);
   const step = main.run.steps[stepIdx(main)];
   const done = at >= end;
+
+  const checkpoints = useMemo(() => (rival ? [] : mazeCheckpoints(main.run)), [rival, main.run]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: `dsa/maze-generation/${slug}`, enabled: predicting && !rival });
+  const puzzle = predict.pending !== null ? mazePuzzle(main.run, predict.pending, mazeTraits[slug].builds, COLS) : null;
+
+  function restart() {
+    pb.reset();
+    predict.reset();
+  }
 
   // ?seed=…&vs=… opens that maze. Read after mount so the page stays prerendered.
   const loadedLink = useRef(false);
@@ -99,7 +113,7 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
   const lanes = rival ? [main, rival] : [main];
   const pathLen = (l: Lane) => l.run.path.length - 1;
 
-  let statusText = step.note;
+  let statusText = puzzle ? "Paused. Which marked cell changes next? Pick your answer below." : step.note;
   if (rival) {
     statusText = raceStatus(main, rival, at, "steps", "with the same random seed");
     if (done)
@@ -114,14 +128,25 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
         <section aria-label="Visualization" className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium">{rival ? "Compare" : mazeShort[slug]}</p>
-            <RacePicker
-              value={opponent}
-              options={mazeSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: mazeShort[s] }))}
-              onChange={(v) => {
-                setOpponent(v);
-                pb.reset();
-              }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <PredictToggle
+                on={predicting && !rival}
+                onChange={(on) => {
+                  setPredicting(on);
+                  if (on) setOpponent(null);
+                  restart();
+                }}
+              />
+              <RacePicker
+                value={opponent}
+                options={mazeSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: mazeShort[s] }))}
+                onChange={(v) => {
+                  setOpponent(v);
+                  if (v) setPredicting(false);
+                  restart();
+                }}
+              />
+            </div>
           </div>
 
           {rival ? (
@@ -147,7 +172,7 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
               })}
             </div>
           ) : (
-            <MazeBoard run={main.run} k={at} showPath={showPath} />
+            <MazeBoard run={main.run} k={at} showPath={showPath} marks={markMap(puzzle)} />
           )}
 
           <p className="mt-4 min-h-10 text-sm text-pretty" aria-live={pb.running ? "off" : "polite"}>
@@ -158,6 +183,15 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
             racing={rival !== null}
             hint={rival ? "Each tick is one step for both: a wall carved, checked or built, or a backtrack." : undefined}
           />
+          {predicting && !rival ? (
+            <PredictPanel
+              mode={predict}
+              puzzle={puzzle}
+              onContinue={pb.togglePlay}
+              emptyText="No questions in this maze. Make a new one."
+              idleText={at === 0 ? `Press Play. The build stops ${predict.score.total} times for you to guess the next cell.` : undefined}
+            />
+          ) : null}
         </section>
 
         <section aria-label="Settings" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
@@ -168,7 +202,7 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
                 variant="outline"
                 onClick={() => {
                   setSeed(randomSeed());
-                  pb.reset();
+                  restart();
                 }}
               >
                 <Shuffle />
@@ -236,7 +270,18 @@ const cellClass = {
   goal: "bg-rose-600",
 };
 
-function MazeBoard({ run, k, showPath }: { run: MazeRun; k: number; showPath: boolean }) {
+function MazeBoard({
+  run,
+  k,
+  showPath,
+  marks: labels,
+}: {
+  run: MazeRun;
+  k: number;
+  showPath: boolean;
+  /** Predict mode: labelled cells the open question asks about. */
+  marks?: Map<number, string>;
+}) {
   const last = run.steps.length - 1;
   const step = run.steps[Math.min(k, last)];
   const finished = k >= last;
@@ -248,7 +293,7 @@ function MazeBoard({ run, k, showPath }: { run: MazeRun; k: number; showPath: bo
   return (
     <div
       role="img"
-      aria-label={`Maze, ${ROWS} rows by ${COLS} columns. ${finished ? run.steps[last].note : step.note}`}
+      aria-label={`Maze, ${ROWS} rows by ${COLS} columns. ${finished ? run.steps[last].note : step.note}${labels?.size ? ` ${describeMarks(labels, COLS)}` : ""}`}
       className="grid gap-px overflow-hidden rounded-md border bg-border select-none"
       style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
     >
@@ -281,6 +326,7 @@ function MazeBoard({ run, k, showPath }: { run: MazeRun; k: number; showPath: bo
                 {i === start ? "S" : i === goal ? "G" : null}
               </span>
             ) : null}
+            {labels?.has(i) ? <GridMark label={labels.get(i)!} /> : null}
           </div>
         );
       })}

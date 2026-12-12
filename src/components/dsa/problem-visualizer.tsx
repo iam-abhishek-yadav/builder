@@ -16,30 +16,15 @@ import {
   usePlayback,
 } from "@/components/dsa/player";
 import { StepView } from "@/components/dsa/views";
+import { PredictPanel, PredictToggle } from "@/components/predict/predict-toggle";
+import { usePredictMode } from "@/components/predict/use-predict-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { arrayHashingProblems } from "@/lib/dsa/problems/arrays-hashing";
-import { backtrackingProblems } from "@/lib/dsa/problems/backtracking";
-import { dpProblems } from "@/lib/dsa/problems/dp";
-import { graphProblems } from "@/lib/dsa/problems/graphs";
-import { gridGraphProblems } from "@/lib/dsa/problems/grid-graphs";
-import { heapProblems } from "@/lib/dsa/problems/heaps";
-import { treeProblems } from "@/lib/dsa/problems/trees";
-import { twoPointerProblems } from "@/lib/dsa/problems/two-pointers";
-import type { AnyProblem, Run } from "@/lib/dsa/problems/types";
+import { problemRegistries as registries } from "@/lib/dsa/problems/registry";
+import type { Run } from "@/lib/dsa/problems/types";
 import { stepAtTick } from "@/lib/dsa/shared";
+import { problemCheckpoints, problemPuzzle, problemSuccessors } from "@/lib/predict/problems";
 import { cn } from "@/lib/utils";
-
-const registries: Record<string, Record<string, AnyProblem>> = {
-  "arrays-hashing": arrayHashingProblems,
-  "two-pointers": twoPointerProblems,
-  backtracking: backtrackingProblems,
-  "dynamic-programming": dpProblems,
-  "grid-graphs": gridGraphProblems,
-  graphs: graphProblems,
-  trees: treeProblems,
-  heaps: heapProblems,
-};
 
 type Lane = { id: string; name: string; run: Run; ops: number[]; total: number; code: string[] };
 
@@ -59,6 +44,7 @@ export function ProblemVisualizer({ category, slug }: { category: string; slug: 
   const [text, setText] = useState(() => problem.format(problem.presets[0].input));
   const [error, setError] = useState<string | null>(null);
   const [rivalId, setRivalId] = useState<string | null>(null);
+  const [predicting, setPredicting] = useState(false);
 
   const rival = problem.rivals?.find((r) => r.id === rivalId) ?? null;
   const rivalBlocked = rival?.unavailable?.(input) ?? null;
@@ -76,9 +62,21 @@ export function ProblemVisualizer({ category, slug }: { category: string; slug: 
   const step = stepOf(main);
   const [one, many] = problem.opsLabel;
 
+  // Where each line can go next, learned from every example, so short runs still have branches to ask about.
+  const examples = useMemo(() => problem.presets.map((p) => problem.solve(p.input)), [problem]);
+  const next = useMemo(() => problemSuccessors([main.run, ...examples]), [main.run, examples]);
+  const checkpoints = useMemo(() => (other ? [] : problemCheckpoints(main.run, problem.code, next)), [other, main.run, problem.code, next]);
+  const predict = usePredictMode({ pb, checkpoints, explainerKey: `dsa/${category}/${slug}`, enabled: predicting && !other });
+  const puzzle = predict.pending !== null ? problemPuzzle(main.run, predict.pending, problem.code, next) : null;
+
+  function restart() {
+    pb.reset();
+    predict.reset();
+  }
+
   function load(next: unknown) {
     setInput(next);
-    pb.reset();
+    restart();
   }
 
   const presetId = useId();
@@ -86,7 +84,11 @@ export function ProblemVisualizer({ category, slug }: { category: string; slug: 
   const errorId = useId();
 
   const lanes = other ? [main, other] : [main];
-  const statusText = other ? raceStatus(main, other, at, many, "on the same input") : step.note;
+  const statusText = other
+    ? raceStatus(main, other, at, many, "on the same input")
+    : puzzle
+      ? "Paused. What happens next? Pick your answer below."
+      : step.note;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
@@ -94,16 +96,27 @@ export function ProblemVisualizer({ category, slug }: { category: string; slug: 
         <section aria-label="Visualization" className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium">{other ? "Race" : problem.name}</p>
-            {problem.rivals?.length ? (
-              <RacePicker
-                value={rivalId}
-                options={problem.rivals.map((r) => ({ value: r.id, label: r.label }))}
-                onChange={(v) => {
-                  setRivalId(v);
-                  pb.reset();
+            <div className="flex flex-wrap items-center gap-3">
+              <PredictToggle
+                on={predicting && !other}
+                onChange={(on) => {
+                  setPredicting(on);
+                  if (on) setRivalId(null);
+                  restart();
                 }}
               />
-            ) : null}
+              {problem.rivals?.length ? (
+                <RacePicker
+                  value={rivalId}
+                  options={problem.rivals.map((r) => ({ value: r.id, label: r.label }))}
+                  onChange={(v) => {
+                    setRivalId(v);
+                    if (v) setPredicting(false);
+                    restart();
+                  }}
+                />
+              ) : null}
+            </div>
           </div>
           {rivalBlocked ? (
             <p className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">{rivalBlocked}</p>
@@ -138,6 +151,16 @@ export function ProblemVisualizer({ category, slug }: { category: string; slug: 
             {statusText}
           </p>
           <PlaybackControls pb={pb} racing={other !== null} hint={other ? (problem.raceHint ?? `Each tick is one ${one} for both.`) : undefined} />
+          {predicting && !other ? (
+            <PredictPanel
+              mode={predict}
+              puzzle={puzzle}
+              onContinue={pb.togglePlay}
+              mono
+              emptyText="No questions on this input. Try another example."
+              idleText={at === 0 ? `Press Play. The run stops at ${predict.score.total} moments for you to guess the next step.` : undefined}
+            />
+          ) : null}
         </section>
 
         <section aria-label="Settings" className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2 sm:p-5">
