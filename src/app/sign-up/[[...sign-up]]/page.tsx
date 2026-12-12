@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { SignUp } from "@clerk/nextjs";
 import { Suspense } from "react";
-import { Bookmark, Check, Code2, Rocket, Route, UserRound } from "lucide-react";
+import { Bookmark, CalendarCheck, Check, Code2, Rocket, UserRound } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Sign up",
-  description: "Create a free account to keep your roadmap and DSA progress, save repos and launch your projects.",
+  description: "Create a free account to get a study plan, keep your DSA progress, save repos and launch your projects.",
 };
 
 /** What an account adds. Everything else on the site stays open without one. */
 const perks = [
-  { icon: Route, title: "Keep your roadmap progress", body: "Tick off steps and pick up where you left off, on any device." },
+  { icon: CalendarCheck, title: "A study plan to your interview", body: "Set your interview date and get a day-by-day plan that adapts as you go." },
   { icon: Code2, title: "Track DSA sheets", body: "Mark problems solved on Blind 75 and other sheets, and star the ones to revisit." },
   { icon: Bookmark, title: "Save what you find", body: "Bookmark open source repos and launches to come back to." },
   { icon: Rocket, title: "Launch your projects", body: "Ship to the weekly board and get upvotes and feedback from other engineers." },
@@ -23,7 +23,7 @@ export default function SignUpPage() {
       <section className="max-w-md lg:pt-6">
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Free account, saved progress</h1>
         <p className="mt-3 text-pretty text-muted-foreground">
-          The visualizers, roadmaps, articles, jobs and issues are open to everyone. An account remembers where you are.
+          The visualizers, sheets, articles, jobs and issues are open to everyone. An account remembers where you are.
         </p>
         <ul className="mt-8 space-y-5">
           {perks.map((p) => (

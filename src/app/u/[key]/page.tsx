@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { UserAvatar } from "@/components/user-avatar";
 import { profilePath } from "@/lib/profiles/handle";
-import { getProfileByKey, getProfileRoadmaps, getProfileWork, type PublicProfile } from "@/lib/profiles/queries";
+import { getProfileByKey, getProfileWork, type PublicProfile } from "@/lib/profiles/queries";
 import { getLeetCodeStats } from "@/lib/leetcode/stats";
 import { getSheetProgress } from "@/lib/practice/queries";
 import { getMastery, getStreak } from "@/lib/review/queries";
@@ -51,14 +51,12 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
   const canonical = profilePath(profile);
   if (`/u/${key}` !== canonical) permanentRedirect(canonical);
 
-  const [viewer, work, roadmaps, practice] = await Promise.all([
+  const [viewer, work, practice] = await Promise.all([
     getCurrentUser(),
     getProfileWork(profile.id),
-    profile.showRoadmapProgress ? getProfileRoadmaps(profile.id) : Promise.resolve([]),
     profile.showPracticeProgress ? getSheetProgress(profile.id).then((l) => l.filter((x) => x.solved > 0)) : Promise.resolve([]),
   ]);
   const isOwner = viewer?.id === profile.id;
-  const finished = roadmaps.filter((r) => r.finished);
   // Mastery is always visible to its owner; visitors see it only when the builder opted in.
   const [mastery, streak] = await Promise.all([
     isOwner || profile.showMastery ? getMastery(profile.id) : Promise.resolve(null),
@@ -73,11 +71,7 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
         <Stat label="Launches" value={work.launches.length} />
         <Stat label="Upvotes received" value={work.totalVotes} />
         <Stat label="Skills shipped" value={work.skills.length} />
-        {profile.showRoadmapProgress ? (
-          <Stat label="Roadmaps finished" value={finished.length} />
-        ) : (
-          <Stat label="Member since" text={memberSince.format(profile.createdAt)} />
-        )}
+        <Stat label="Member since" text={memberSince.format(profile.createdAt)} />
       </dl>
 
       <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -137,50 +131,6 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
               <p className="mt-4 text-sm text-muted-foreground">Skills appear from the tech stack of launched projects.</p>
             )}
           </section>
-
-          {profile.showRoadmapProgress ? (
-            <section aria-labelledby="roadmaps">
-              <SectionTitle id="roadmaps" icon={Award} title="Roadmaps" />
-              {roadmaps.length ? (
-                <ul className="mt-4 space-y-3">
-                  {roadmaps.map((r) => (
-                    <li key={r.slug}>
-                      <Link href={`/roadmaps/${r.slug}`} prefetch className="group block rounded-xl border p-4 transition-colors hover:border-foreground/25">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-medium group-hover:text-brand">{r.title}</span>
-                          {r.finished ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-medium text-brand-foreground">
-                              <Award className="size-3.5" /> Finished
-                            </span>
-                          ) : (
-                            <span className="font-mono text-xs text-muted-foreground tabular-nums">{r.percent}%</span>
-                          )}
-                        </div>
-                        <div
-                          className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
-                          role="progressbar"
-                          aria-valuenow={r.percent}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-label={`${r.title} progress`}
-                        >
-                          <div className="h-full rounded-full bg-brand" style={{ width: `${r.percent}%` }} />
-                        </div>
-                        <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                          {r.coreDone}/{r.coreTotal} core steps
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty
-                  text={isOwner ? "Tick off steps on a roadmap and your progress shows up here." : "No roadmap progress yet."}
-                  action={isOwner ? { href: "/roadmaps", label: "Pick a roadmap" } : undefined}
-                />
-              )}
-            </section>
-          ) : null}
 
           {profile.leetcodeUsername ? (
             <section aria-labelledby="leetcode">
@@ -244,11 +194,11 @@ async function Profile({ params }: { params: Promise<{ key: string }> }) {
             </section>
           ) : null}
 
-          {isOwner && (!profile.showRoadmapProgress || !profile.showPracticeProgress) ? (
+          {isOwner && !profile.showPracticeProgress ? (
             <section className="rounded-xl border border-dashed p-5 text-sm">
               <p className="font-medium">Show your progress?</p>
               <p className="mt-1 text-muted-foreground">
-                Roadmap and DSA progress are hidden by default. Turn them on in settings to show them here.
+                DSA progress is hidden by default. Turn it on in settings to show it here.
               </p>
               <Link href="/settings/profile#visibility" className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}>
                 Profile settings

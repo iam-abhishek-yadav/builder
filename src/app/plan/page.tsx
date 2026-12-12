@@ -20,7 +20,7 @@ export default function PlanPage() {
         <Eyebrow>Study plan</Eyebrow>
         <h1 className="text-3xl font-semibold tracking-tight">A plan back from your interview date</h1>
         <p className="text-pretty text-muted-foreground">
-          Tell us when, and we&apos;ll lay out each day from the roadmaps, articles and problems here. Weak topics come first, and a
+          Tell us when, and we&apos;ll lay out each day from the articles, explainers and problems here. Weak topics come first, and a
           missed day just spreads over the days left.
         </p>
       </header>

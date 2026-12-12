@@ -192,11 +192,8 @@ export function ProfileForm({ initial }: { initial: Initial }) {
 
       {/* Visibility */}
       <Section id="visibility" title="Visibility" description="Your profile, launches and skills are always public.">
-        <Toggle
-          name="showRoadmapProgress"
-          defaultChecked={initial.showRoadmapProgress}
-          label="Show my roadmap progress and finished-roadmap badges"
-        />
+        {/* Roadmaps are paused: keep the stored choice without showing the toggle. */}
+        {initial.showRoadmapProgress ? <input type="hidden" name="showRoadmapProgress" value="on" /> : null}
         <Toggle name="showPracticeProgress" defaultChecked={initial.showPracticeProgress} label="Show my DSA sheet progress (problems solved)" />
         <Toggle
           name="showMastery"

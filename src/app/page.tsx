@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, GitPullRequest, Rocket, Route, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Briefcase, ChartNoAxesColumnIncreasing, ChevronUp, GitPullRequest, Rocket, ListChecks, Star } from "lucide-react";
 import { Container, Eyebrow } from "@/components/container";
 import { ArticleLink, ArticleTags, articleByline } from "@/components/learn/article-card";
-import { RoadmapCard, RoadmapCardSkeleton } from "@/components/roadmaps/roadmap-card";
 import { compact } from "@/components/contribute/issue-row";
 import { CompanyTile, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +19,6 @@ import { getJobs, getJobStats } from "@/lib/jobs/queries";
 import { getLeaderboard, getRecentPastLaunches } from "@/lib/launchpad/queries";
 import { currentWeek, formatLaunchDate, launchpadHref } from "@/lib/launchpad/weeks";
 import { getHighlightedArticles, getPublicTopics, type ArticleSummary } from "@/lib/learn/queries";
-import { getPublishedRoadmaps } from "@/lib/roadmaps/queries";
 import { mazeAlgorithms } from "@/lib/dsa/maze/content";
 import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
@@ -35,7 +33,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 export const metadata: Metadata = {
   ...pageMetadata({ title: SITE_NAME, description: SITE_DESCRIPTION, path: "/" }),
   // 61 characters: fits the ~70 search engines show.
-  title: { absolute: `${SITE_NAME}: DSA Visualizer, DSA Sheets, Roadmaps & Jobs` },
+  title: { absolute: `${SITE_NAME}: DSA Visualizer, DSA Sheets, Case Studies & Jobs` },
 };
 
 // Public landing page: no sign-in required. Static parts prerender into the shell;
@@ -58,11 +56,11 @@ export default function LandingPage() {
             cta="Watch one run"
           />
           <Pillar
-            icon={Route}
-            title="Roadmaps & sheets"
-            body="Step-by-step paths and DSA sheets like Blind 75, with progress you tick off."
-            href="/roadmaps"
-            cta="Pick a roadmap"
+            icon={ListChecks}
+            title="DSA sheets"
+            body="Curated sheets like Blind 75 and Grind 75, with progress you tick off."
+            href="/practice"
+            cta="Pick a sheet"
           />
           <Pillar
             icon={GitPullRequest}
@@ -159,21 +157,6 @@ function HomeSectionContent({ section, stage }: { section: HomeSection; stage: S
           </Suspense>
         </>
       );
-    case "roadmaps":
-      return (
-        <>
-          <SectionHeading
-            eyebrow="Roadmaps"
-            title="Know what to learn next"
-            description="Step-by-step paths from fundamentals to production."
-            href="/roadmaps"
-            linkLabel="All roadmaps"
-          />
-          <Suspense fallback={<RoadmapHighlightsSkeleton />}>
-            <RoadmapHighlights />
-          </Suspense>
-        </>
-      );
     case "contribute": {
       // Experienced readers get issues where maintainers want real help, not first-timer tasks.
       const help = stage === "mid" || stage === "senior";
@@ -249,14 +232,14 @@ function Hero() {
             Learn, build, contribute. <span className="text-brand">Get hired.</span>
           </h1>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            Watch algorithms run, follow a roadmap, ship open source and find your next role. Free.
+            Watch algorithms run, practise interview problems, ship open source and find your next role. Free.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href="/learn/dsa" className={buttonVariants({ size: "lg" })}>
               Explore the DSA visualizer <ArrowRight />
             </Link>
-            <Link href="/roadmaps" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              Pick a roadmap
+            <Link href="/practice" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Practise a DSA sheet
             </Link>
           </div>
           <Suspense fallback={<HeroStatsSkeleton />}>
@@ -555,16 +538,6 @@ function LearnSkeleton() {
   );
 }
 
-function RoadmapHighlightsSkeleton() {
-  return (
-    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
-      {[0, 1, 2].map((i) => (
-        <RoadmapCardSkeleton key={i} />
-      ))}
-    </div>
-  );
-}
-
 /** Mirrors TrendingLaunches' cards. */
 function TrendingSkeleton() {
   return (
@@ -582,22 +555,6 @@ function TrendingSkeleton() {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** Hidden entirely until at least one roadmap is published. Featured first, at most six. */
-async function RoadmapHighlights() {
-  await connection();
-  const roadmaps = await getPublishedRoadmaps(6);
-  if (roadmaps.length === 0) return null;
-  return (
-    <ul className={cn("mt-10 grid gap-4 sm:grid-cols-2", roadmaps.length > 2 && "lg:grid-cols-3")}>
-      {roadmaps.map((r) => (
-        <li key={r.id}>
-          <RoadmapCard roadmap={r} />
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -678,10 +635,9 @@ function VoteCount({ count }: { count: number }) {
 
 /** Live counts under the hero; each links to its section. Hidden until there's something to count. */
 async function HeroStats() {
-  const [jobs, contribute, roadmaps] = await Promise.all([getJobStats(), getContributeStats(), getPublishedRoadmaps()]);
+  const [jobs, contribute] = await Promise.all([getJobStats(), getContributeStats()]);
   const items = [
     { href: "/learn/dsa", value: VISUALIZER_COUNT, label: "interactive visualizers" },
-    roadmaps.length ? { href: "/roadmaps", value: roadmaps.length, label: roadmaps.length === 1 ? "roadmap" : "roadmaps" } : null,
     jobs.open ? { href: "/jobs", value: jobs.open, label: "open roles" } : null,
     contribute.open ? { href: "/contribute", value: contribute.open, label: "good first issues" } : null,
   ].filter((i) => i !== null);

@@ -59,6 +59,14 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  // Roadmaps are paused while they're rebuilt one by one. Temporary (307), so search engines
+  // keep the URLs for when they come back. Remove a roadmap's line here when it's republished.
+  async redirects() {
+    return [
+      { source: "/roadmaps", destination: "/learn", permanent: false },
+      { source: "/roadmaps/:slug*", destination: "/learn", permanent: false },
+    ];
+  },
   images: {
     // Avatar hosts (keep in sync with OPTIMIZED_HOSTS in src/components/user-avatar.tsx).
     remotePatterns: [

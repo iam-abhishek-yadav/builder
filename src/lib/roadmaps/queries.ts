@@ -4,7 +4,9 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { article, roadmap, roadmapProgress } from "@/db/schema";
 import { learnTags } from "@/lib/learn/tags";
+import { practiceTags } from "@/lib/practice/tags";
 import { parseOutline } from "./outline";
+import { getSkillPractice } from "./practice";
 import { roadmapTags } from "./tags";
 
 /** Published roadmaps with their parsed step counts, featured first. */
@@ -43,7 +45,7 @@ export type RoadmapSummary = Awaited<ReturnType<typeof getPublishedRoadmaps>>[nu
 
 export async function getPublishedRoadmap(slug: string) {
   "use cache";
-  cacheTag(roadmapTags.roadmaps, roadmapTags.roadmap(slug), learnTags.articles);
+  cacheTag(roadmapTags.roadmaps, roadmapTags.roadmap(slug), learnTags.articles, practiceTags.sheets);
   cacheLife("hours");
 
   const [row] = await db
@@ -61,8 +63,12 @@ export async function getPublishedRoadmap(slug: string) {
   if (!row) return null;
 
   const parsed = parseOutline(row.outline);
-  const articles = await getLinkedArticles(parsed.stages.flatMap((s) => s.steps.flatMap((st) => st.articleSlugs)));
-  return { ...row, parsed, articles };
+  const steps = parsed.stages.flatMap((s) => s.steps);
+  const [articles, practice] = await Promise.all([
+    getLinkedArticles(steps.flatMap((st) => st.articleSlugs)),
+    getSkillPractice(steps.flatMap((st) => (st.skill ? [st.skill] : []))),
+  ]);
+  return { ...row, parsed, articles, practice };
 }
 
 /** Titles for `learn:` links that point at published articles; unknown/draft slugs are dropped. */

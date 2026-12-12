@@ -19,7 +19,7 @@ const page = (path: string, extra: Omit<Entry, "url"> = {}): Entry => ({
 });
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ articles, roadmaps, sheets, projects }, jobs, companies, counts] = await Promise.all([
+  const [{ articles, sheets, projects }, jobs, companies, counts] = await Promise.all([
     getSitemapEntries(),
     getSitemapJobs(),
     getCompanies(),
@@ -42,7 +42,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/learn/dsa", { changeFrequency: "monthly", priority: 0.8 }),
     page(HOW_IT_WORKS_PATH, { changeFrequency: "monthly", priority: 0.8 }),
     ...concepts.map((c) => page(`${HOW_IT_WORKS_PATH}/${c.slug}`, { changeFrequency: "monthly", priority: 0.8 })),
-    page("/roadmaps", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(roadmaps) }),
     page("/practice", { changeFrequency: "weekly", priority: 0.7, lastModified: latest(sheets) }),
     page("/jobs", { changeFrequency: "daily", priority: 0.7 }),
     ...landings.map((path) => page(path, { changeFrequency: "daily", priority: 0.6 })),
@@ -84,9 +83,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
     ...articles.map((a) =>
       page(`/learn/${a.slug}`, { lastModified: a.updatedAt, priority: 0.7 }),
-    ),
-    ...roadmaps.map((r) =>
-      page(`/roadmaps/${r.slug}`, { lastModified: r.updatedAt, priority: 0.6 }),
     ),
     ...sheets.map((s) =>
       page(`/practice/${s.slug}`, { lastModified: s.updatedAt, priority: 0.6 }),

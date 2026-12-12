@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { useOptimistic, useState, useTransition } from "react";
-import { BookOpen, Check, ExternalLink, Sparkles } from "lucide-react";
+import { BookOpen, Check, Code2, ExternalLink, Play, Sparkles } from "lucide-react";
 import { useSignedIn } from "@/components/auth/use-signed-in";
 import { Button } from "@/components/ui/button";
 import { setStepDone } from "@/lib/roadmaps/actions";
 import { isSitePath, type RoadmapStage, type RoadmapStep, type StepKind } from "@/lib/roadmaps/outline";
+import type { PracticeLink } from "@/lib/roadmaps/practice";
 import { cn } from "@/lib/utils";
 
 type Props = {
   stages: RoadmapStage[];
   /** Linked Learn articles: slug -> title (published only). */
   articles: Record<string, string>;
+  /** On-site practice per skill, shown under steps tagged with that skill. */
+  practice?: Record<string, PracticeLink[]>;
   /** Null in Studio preview: progress tracking is disabled. */
   roadmapId: string | null;
   doneKeys?: string[];
@@ -24,7 +27,7 @@ type Props = {
 
 const kindLabel: Record<StepKind, string> = { core: "Core", optional: "Optional", alt: "Alternative" };
 
-export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], serverSignedIn = false, pending = false }: Props) {
+export function RoadmapView({ stages, articles, practice = {}, roadmapId, doneKeys = [], serverSignedIn = false, pending = false }: Props) {
   const signedIn = useSignedIn(serverSignedIn);
   const [done, applyDone] = useOptimistic(new Set(doneKeys), (set, change: { key: string; done: boolean }) => {
     const next = new Set(set);
@@ -121,6 +124,7 @@ export function RoadmapView({ stages, articles, roadmapId, doneKeys = [], server
                 <StepDetails
                   step={openStep}
                   articles={articles}
+                  practice={openStep.skill ? (practice[openStep.skill] ?? []) : []}
                   tracking={tracking}
                   signedIn={signedIn}
                   done={done.has(openStep.key)}
@@ -177,6 +181,7 @@ function StepButton({ step, done, open, onClick }: { step: RoadmapStep; done: bo
 function StepDetails({
   step,
   articles,
+  practice,
   tracking,
   signedIn,
   done,
@@ -184,12 +189,15 @@ function StepDetails({
 }: {
   step: RoadmapStep;
   articles: Record<string, string>;
+  practice: PracticeLink[];
   tracking: boolean;
   signedIn: boolean;
   done: boolean;
   onToggle: () => void;
 }) {
   const linked = step.articleSlugs.filter((s) => articles[s]);
+  // Articles the step already links to aren't repeated under "Practise this here".
+  const extra = practice.filter((p) => !(p.kind === "article" && linked.some((slug) => p.href === `/learn/${slug}`)));
   return (
     <div id={`step-${step.key}`} className="mt-3 animate-in rounded-xl border bg-muted/30 p-5 fade-in slide-in-from-top-1">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -243,6 +251,48 @@ function StepDetails({
           ))}
         </ul>
       ) : null}
+      {extra.length ? <PracticeHere skill={step.skill!} links={extra} /> : null}
+    </div>
+  );
+}
+
+const practiceIcon = { article: BookOpen, explainer: Play, problem: Code2 };
+const practiceLabel = { article: "Read", explainer: "Explore", problem: "Solve" };
+
+/** The site's own articles, visualizers and problems for the step's skill. */
+function PracticeHere({ skill, links }: { skill: string; links: PracticeLink[] }) {
+  return (
+    <div className="mt-5 border-t pt-4">
+      <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Practise this here · {skill}</p>
+      <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+        {links.map((l) => {
+          const Icon = practiceIcon[l.kind];
+          const body = (
+            <>
+              <Icon className="size-4 shrink-0 text-brand" aria-hidden />
+              <span className="min-w-0 truncate font-medium">{l.title}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {practiceLabel[l.kind]}
+                {l.difficulty ? ` · ${l.difficulty}` : ""}
+              </span>
+              {l.external ? <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-label="(opens in a new tab)" /> : null}
+            </>
+          );
+          return (
+            <li key={l.href}>
+              {l.external ? (
+                <a href={l.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-brand">
+                  {body}
+                </a>
+              ) : (
+                <Link href={l.href} className="flex items-center gap-2 hover:text-brand">
+                  {body}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

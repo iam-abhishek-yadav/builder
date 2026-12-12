@@ -27,20 +27,20 @@ export async function getStage(): Promise<Stage | null> {
   return isStage(value) ? value : null;
 }
 
-export type HomeSection = "visualize" | "learn" | "roadmaps" | "contribute" | "jobs" | "launchpad";
+export type HomeSection = "visualize" | "learn" | "contribute" | "jobs" | "launchpad";
 
 /** Homepage section order for each stage. No stage keeps the original order. Launchpad goes last until its weekly boards fill up. */
 export function homeSections(stage: Stage | null): HomeSection[] {
   switch (stage) {
     case "intern":
-      return ["visualize", "roadmaps", "contribute", "learn", "jobs", "launchpad"];
+      return ["visualize", "contribute", "learn", "jobs", "launchpad"];
     case "entry":
-      return ["visualize", "jobs", "roadmaps", "learn", "contribute", "launchpad"];
+      return ["visualize", "jobs", "learn", "contribute", "launchpad"];
     case "mid":
-      return ["learn", "jobs", "roadmaps", "contribute", "visualize", "launchpad"];
+      return ["learn", "jobs", "contribute", "visualize", "launchpad"];
     case "senior":
-      return ["learn", "jobs", "contribute", "roadmaps", "visualize", "launchpad"];
+      return ["learn", "jobs", "contribute", "visualize", "launchpad"];
     default:
-      return ["visualize", "learn", "roadmaps", "contribute", "jobs", "launchpad"];
+      return ["visualize", "learn", "contribute", "jobs", "launchpad"];
   }
 }
