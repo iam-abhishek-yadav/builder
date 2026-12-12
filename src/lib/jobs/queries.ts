@@ -74,8 +74,8 @@ const expBucket = sql<string | null>`case
 end`;
 
 /** WHERE clause for open jobs matching the filters, optionally ignoring one facet (for its counts). */
-/** Jobs stay listed for 40 days after posting (or until a later application deadline). */
-export const JOB_MAX_AGE_DAYS = 40;
+/** Jobs stay listed for 30 days after posting (or until a later application deadline). */
+export const JOB_MAX_AGE_DAYS = 30;
 const fresh = sql`(${job.postedAt} >= now() - make_interval(days => ${JOB_MAX_AGE_DAYS}) or ${job.deadline} >= now())`;
 
 function jobWhere(filters: Omit<JobFilters, "page">, omit?: FacetKey) {

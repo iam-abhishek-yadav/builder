@@ -48,7 +48,7 @@ export type JobExperienceKey = (typeof jobExperience)[number]["key"];
 
 // Words in titles that mention "engineer" etc. but aren't builder roles.
 const NOT_TECH =
-  /\b(sales|pre-?sales|solutions?|support|customer|field|account|recruit\w*|talent|legal|counsel|finance|financial|accountant|marketing|hr|people|civil|mechanical|electrical|chemical|hardware|manufacturing|facilities|technician|business analyst|investigat\w*|collections?|gtm|go-to-market|consulting|technical services|business development|partnerships?|procurement|compliance|logistics|supply chain|planner|purchas\w*|buyer|warehouse|plant|manufactur\w*|production planning|automotive|vehicle|powertrain|homologation)\b/i;
+  /\b(sales|pre-?sales|solutions?|support|customer|field|account|recruit\w*|talent|legal|counsel|finance|financial|accountant|marketing|hr|people|civil|mechanical|electrical|chemical|hardware|manufacturing|facilities|technician|business analyst|investigat\w*|collections?|gtm|go-to-market|consulting|technical services|business development|partnerships?|procurement|compliance|logistics|supply chain|planner|purchas\w*|plant|manufactur\w*|production planning|automotive|vehicle|powertrain|homologation|asic|vlsi|rtl|silicon|ecu|mechanics?|power systems?|e-?axle|brakes?|motorcycle|calibration|hw|requirements? engineer|order management|operations and engineering)\b/i;
 
 // Order matters: the first match wins.
 const ROLE_RULES: [JobRole, RegExp][] = [
@@ -71,10 +71,12 @@ const ROLE_RULES: [JobRole, RegExp][] = [
 
 // Unambiguous builder words: they beat NOT_TECH ("Software Engineer, Financial Infrastructure").
 const STRONG_TECH =
-  /\b(software|developer|sde|swe|programmer|(front|back)[\s-]?end (engineer|developer)|full[\s-]?stack|devops|sre|site reliability|data (scientist|engineer)|machine learning|android|ios)\b/i;
+  /\b(software|developer|sde|swe|programmer|(front|back)[\s-]?end (engineer|developer)|full[\s-]?stack|devops|sre|site reliability|data (scientist|engineer)|machine learning|android|ios|applied scientist|research scientist|business intelligence engineer|product manager\s*[-–,]?\s*tech(nical)?)\b/i;
 
 /** The builder role for a job title, or null when it isn't a tech role. */
-export function classifyRole(title: string): JobRole | null {
+export function classifyRole(rawTitle: string): JobRole | null {
+  // Some companies join title parts with underscores ("IN_Bosch_Manufacturing…"), which \b can't split.
+  const title = rawTitle.replace(/_/g, " ");
   // "Sales Engineer", "Customer Support Engineer", "GTM Manager, AI Services"…
   if (NOT_TECH.test(title) && !STRONG_TECH.test(title)) return null;
   for (const [role, re] of ROLE_RULES) if (re.test(title)) return role;
