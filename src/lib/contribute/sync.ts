@@ -1,7 +1,23 @@
 import "server-only";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { ossIssue, ossRepo, type OssRepo, type OssRepoStatus } from "@/db/schema";
+import {
+  ossIssue,
+  ossRepo,
+  type OssRepo,
+  type OssRepoStatus,
+} from "@/db/schema";
 import { fetchRepos, GitHubRateLimited } from "./github";
 import { languageSlug } from "./labels";
 
@@ -30,13 +46,28 @@ export type ContributeSyncResult = {
 };
 
 const day = 86_400_000;
-const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const fmt = (d: Date) =>
+  d.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
-function judge(archived: boolean, lastHuman: Date | null): { status: OssRepoStatus; reason: string | null } {
+function judge(
+  archived: boolean,
+  lastHuman: Date | null,
+): { status: OssRepoStatus; reason: string | null } {
   if (archived) return { status: "archived", reason: "Archived by its owner" };
-  if (!lastHuman) return { status: "inactive", reason: "No recent merged PR or commit by a person" };
+  if (!lastHuman)
+    return {
+      status: "inactive",
+      reason: "No recent merged PR or commit by a person",
+    };
   if (Date.now() - lastHuman.getTime() > ACTIVE_WITHIN_DAYS * day)
-    return { status: "inactive", reason: `No merged PR or commit by a person since ${fmt(lastHuman)}` };
+    return {
+      status: "inactive",
+      reason: `No merged PR or commit by a person since ${fmt(lastHuman)}`,
+    };
   return { status: "active", reason: null };
 }
 
@@ -48,11 +79,26 @@ async function syncBatch(repos: OssRepo[], runStart: Date) {
   const refs = repos.map((r) => ({ owner: r.owner, name: r.name }));
   let fetched;
   try {
-    fetched = await fetchRepos(refs, (m) => judge(m.archived, m.lastHumanActivityAt).status === "active");
+    fetched = await fetchRepos(
+      refs,
+      (m) => judge(m.archived, m.lastHumanActivityAt).status === "active",
+    );
   } catch (e) {
-    if (e instanceof GitHubRateLimited) return { active: 0, issues: 0, failed: 0, rateLimited: e.message };
-    const error = (e instanceof Error ? e.message : "Fetch failed").slice(0, 300);
-    await db.update(ossRepo).set({ lastError: error, lastSyncedAt: runStart }).where(inArray(ossRepo.id, repos.map((r) => r.id)));
+    if (e instanceof GitHubRateLimited)
+      return { active: 0, issues: 0, failed: 0, rateLimited: e.message };
+    const error = (e instanceof Error ? e.message : "Fetch failed").slice(
+      0,
+      300,
+    );
+    await db
+      .update(ossRepo)
+      .set({ lastError: error, lastSyncedAt: runStart })
+      .where(
+        inArray(
+          ossRepo.id,
+          repos.map((r) => r.id),
+        ),
+      );
     return { active: 0, issues: 0, failed: repos.length };
   }
 
@@ -63,7 +109,14 @@ async function syncBatch(repos: OssRepo[], runStart: Date) {
     if (!f.found) {
       await db
         .update(ossRepo)
-        .set({ status: "not_found", statusReason: "GitHub can't find this repo (renamed, private or deleted)", lastError: null, issueCount: 0, lastSyncedAt: runStart })
+        .set({
+          status: "not_found",
+          statusReason:
+            "GitHub can't find this repo (renamed, private or deleted)",
+          lastError: null,
+          issueCount: 0,
+          lastSyncedAt: runStart,
+        })
         .where(eq(ossRepo.id, repo.id));
       continue;
     }
@@ -88,7 +141,8 @@ async function syncBatch(repos: OssRepo[], runStart: Date) {
         lastSyncedAt: runStart,
       })
       .where(eq(ossRepo.id, repo.id));
-    for (const is of keep) issueRows.push({ repoId: repo.id, ...is, lastSeenAt: runStart });
+    for (const is of keep)
+      issueRows.push({ repoId: repo.id, ...is, lastSeenAt: runStart });
   }
 
   const excluded = (col: string) => sql.raw(`excluded.${col}`);
@@ -113,22 +167,47 @@ async function syncBatch(repos: OssRepo[], runStart: Date) {
       });
   }
   // Closed, relabeled or stale issues, and every issue of a repo that went inactive.
-  await db.delete(ossIssue).where(and(inArray(ossIssue.repoId, repos.map((r) => r.id)), lt(ossIssue.lastSeenAt, runStart)));
+  await db.delete(ossIssue).where(
+    and(
+      inArray(
+        ossIssue.repoId,
+        repos.map((r) => r.id),
+      ),
+      lt(ossIssue.lastSeenAt, runStart),
+    ),
+  );
   return { active, issues: issueRows.length, failed: 0 };
 }
 
 /** Syncs the given repos (or every enabled one, least recently synced first) within the time budget. */
-export async function syncRepos(only?: OssRepo[]): Promise<ContributeSyncResult> {
+export async function syncRepos(
+  only?: OssRepo[],
+): Promise<ContributeSyncResult> {
   const started = Date.now();
   const runStart = new Date();
   const repos =
     only ??
-    (await db.select().from(ossRepo).where(eq(ossRepo.enabled, true)).orderBy(sql`${ossRepo.lastSyncedAt} asc nulls first`, asc(ossRepo.fullName)));
+    (await db
+      .select()
+      .from(ossRepo)
+      // Abandoned repos are left to the weekly check; archived and missing ones are never synced again.
+      .where(and(eq(ossRepo.enabled, true), notInArray(ossRepo.status, REGULAR_SKIPS)))
+      .orderBy(
+        sql`${ossRepo.lastSyncedAt} asc nulls first`,
+        asc(ossRepo.fullName),
+      ));
 
   const batches: OssRepo[][] = [];
-  for (let i = 0; i < repos.length; i += BATCH) batches.push(repos.slice(i, i + BATCH));
+  for (let i = 0; i < repos.length; i += BATCH)
+    batches.push(repos.slice(i, i + BATCH));
 
-  const totals: ContributeSyncResult = { repos: 0, active: 0, issues: 0, failed: 0, skipped: 0 };
+  const totals: ContributeSyncResult = {
+    repos: 0,
+    active: 0,
+    issues: 0,
+    failed: 0,
+    skipped: 0,
+  };
   let next = 0;
   async function worker() {
     while (next < batches.length && !totals.rateLimited) {
@@ -147,7 +226,9 @@ export async function syncRepos(only?: OssRepo[]): Promise<ContributeSyncResult>
       totals.failed += r.failed;
     }
   }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker));
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker),
+  );
   totals.skipped = repos.length - totals.repos;
   return totals;
 }
@@ -169,16 +250,48 @@ export async function syncMissedRepos(): Promise<ContributeSyncResult> {
     .where(
       and(
         eq(ossRepo.enabled, true),
+        notInArray(ossRepo.status, REGULAR_SKIPS),
         or(
           isNull(ossRepo.lastSyncedAt),
-          lt(ossRepo.lastSyncedAt, new Date(Date.now() - MISSED_AFTER_HOURS * 3_600_000)),
+          lt(
+            ossRepo.lastSyncedAt,
+            new Date(Date.now() - MISSED_AFTER_HOURS * 3_600_000),
+          ),
           isNotNull(ossRepo.lastError),
         ),
       ),
     )
-    .orderBy(sql`${ossRepo.lastSyncedAt} asc nulls first`, asc(ossRepo.fullName));
-  return missed.length ? syncRepos(missed) : { repos: 0, active: 0, issues: 0, failed: 0, skipped: 0 };
+    .orderBy(
+      sql`${ossRepo.lastSyncedAt} asc nulls first`,
+      asc(ossRepo.fullName),
+    );
+  return missed.length
+    ? syncRepos(missed)
+    : { repos: 0, active: 0, issues: 0, failed: 0, skipped: 0 };
 }
+
+/**
+ * The weekly check of abandoned repos (Sundays). A repo where a person merged a PR or committed in
+ * the last ACTIVE_WITHIN_DAYS turns active again and rejoins the regular runs; the rest stay put.
+ */
+export async function syncAbandonedRepos(): Promise<ContributeSyncResult & { revived: number }> {
+  const abandoned = await db
+    .select()
+    .from(ossRepo)
+    .where(and(eq(ossRepo.enabled, true), eq(ossRepo.status, "inactive")))
+    .orderBy(sql`${ossRepo.lastSyncedAt} asc nulls first`, asc(ossRepo.fullName));
+  if (!abandoned.length) return { repos: 0, active: 0, issues: 0, failed: 0, skipped: 0, revived: 0 };
+  const result = await syncRepos(abandoned);
+  // Every repo here started abandoned, so any active one came back to life.
+  return { ...result, revived: result.active };
+}
+
+/**
+ * Never synced again by any run: archived and missing repos are final, and abandoned ones are only
+ * rechecked on Sundays (syncAbandonedRepos). A repo's own Sync button in Studio still works.
+ */
+export const FINAL_STATUSES: OssRepoStatus[] = ["archived", "not_found"];
+const REGULAR_SKIPS: OssRepoStatus[] = ["inactive", ...FINAL_STATUSES];
 
 /** Disabled repos drop their issues right away. */
 export async function clearRepoIssues(repoId: string) {

@@ -37,7 +37,9 @@ export default function StudioContributePage({ searchParams }: PageProps<"/studi
           <Eyebrow>Studio</Eyebrow>
           <h1 className="text-title-sm">Contribute</h1>
           <p className="text-muted-foreground">
-            Repos whose beginner issues are imported daily. Abandoned, archived and missing repos are hidden automatically.
+            Repos whose beginner issues are imported twice a day. Abandoned, archived and missing repos are hidden automatically;
+            abandoned ones are rechecked on Sundays and come back once someone works on them again. Archived and missing repos
+            aren&apos;t checked again.
           </p>
         </div>
         <StudioNav active="contribute" />
@@ -60,8 +62,10 @@ async function Repos({ searchParams }: { searchParams: PageProps<"/studio/contri
     t === "hidden" ? !r.enabled : t === "errors" ? Boolean(r.lastError) : r.enabled && r.status === t;
   const counts = Object.fromEntries(statusTabs.map((t) => [t.key, all.filter((r) => inTab(r, t.key)).length]));
   const rows = all.filter((r) => inTab(r, tab) && (!q || r.fullName.includes(q)));
-  // Hidden repos are never synced; every other tab can re-sync its (enabled) repos.
-  const syncable = tab === "hidden" ? 0 : all.filter((r) => r.enabled && inTab(r, tab)).length;
+  // Hidden, archived and missing repos are never bulk-synced; other tabs can re-sync their enabled repos.
+  const final = (s: string) => s === "archived" || s === "not_found";
+  const syncable =
+    tab === "hidden" || final(tab) ? 0 : all.filter((r) => r.enabled && inTab(r, tab) && !final(r.status)).length;
   const issues = all.filter((r) => r.enabled && r.status === "active").reduce((n, r) => n + r.issueCount, 0);
 
   return (

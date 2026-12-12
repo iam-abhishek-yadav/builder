@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/session";
 import { parseRepoRef } from "./labels";
 import { getProjectListing, listProjectRepo, unlistProjectRepo } from "./launchpad";
-import { clearRepoIssues, syncRepos } from "./sync";
+import { clearRepoIssues, FINAL_STATUSES, syncRepos } from "./sync";
 import { contributeTags } from "./tags";
 
 export type ActionState = { ok?: boolean; message?: string; error?: string };
@@ -120,10 +120,17 @@ export async function syncReposInTab(tab: string): Promise<ActionState> {
   await requireAdmin();
   const status = ossRepoStatus.enumValues.find((s) => s === tab);
   if (tab !== "errors" && !status) return { error: "Nothing to sync in this tab." };
+  // Archived and missing repos are final: no bulk re-sync (each row's own Sync button still works).
+  if (status && FINAL_STATUSES.includes(status)) return { error: "Archived and missing repos aren't synced again." };
   const repos = await db
     .select()
     .from(ossRepo)
-    .where(and(eq(ossRepo.enabled, true), status ? eq(ossRepo.status, status) : isNotNull(ossRepo.lastError)))
+    .where(
+      and(
+        eq(ossRepo.enabled, true),
+        status ? eq(ossRepo.status, status) : and(isNotNull(ossRepo.lastError), notInArray(ossRepo.status, FINAL_STATUSES)),
+      ),
+    )
     .orderBy(sql`${ossRepo.lastSyncedAt} asc nulls first`, asc(ossRepo.fullName));
   if (!repos.length) return { ok: true, message: "Nothing to sync here." };
 
