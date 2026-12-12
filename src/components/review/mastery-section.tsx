@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Flame, Gauge, Lock } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { Mastery } from "@/lib/review/queries";
+import { ShareReadinessButton } from "./share-readiness";
 import { cn } from "@/lib/utils";
 
 const TOP_SKILLS = 8;
@@ -60,9 +61,12 @@ export function MasterySection({
                     <span className="font-mono text-lg font-semibold tabular-nums">{t.percent}%</span>
                   </div>
                   <Bar percent={t.percent} label={`${t.name} readiness`} className="mt-2 h-2" />
-                  <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                    {t.practised}/{t.skills} skills practised
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {t.practised}/{t.skills} skills practised
+                    </p>
+                    {isOwner && t.practised > 0 ? <ShareReadinessButton track={t.slug} goal={t.goal} percent={t.percent} /> : null}
+                  </div>
                 </li>
               ))}
             </ul>

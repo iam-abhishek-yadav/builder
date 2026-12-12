@@ -98,3 +98,29 @@ export type Question = typeof question.$inferSelect;
 export type QuestionKind = (typeof questionKind.enumValues)[number];
 export type QuestionTarget = (typeof questionTarget.enumValues)[number];
 export type ReviewSource = (typeof reviewSource.enumValues)[number];
+
+/**
+ * A readiness card a builder chose to share: a frozen snapshot of one track's score, served at
+ * /ready/<id>. Frozen so the page always matches the image LinkedIn or X cached when the link
+ * was posted. The id is random and unguessable; the owner can delete the link.
+ */
+export const readinessShare = pgTable(
+  "readiness_share",
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** A track slug from lib/review/tracks.ts. */
+    track: text().notNull(),
+    percent: smallint().notNull(),
+    practised: smallint().notNull(),
+    skills: smallint().notNull(),
+    /** The track's strongest skills at the time, e.g. [{ skill: "Caching", percent: 80 }]. */
+    topSkills: jsonb().$type<{ skill: string; percent: number }[]>().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("readiness_share_user_track_idx").on(t.userId, t.track, t.createdAt)],
+);
+
+export type ReadinessShare = typeof readinessShare.$inferSelect;

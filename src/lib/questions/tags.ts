@@ -8,3 +8,8 @@ export const reviewTags = {
   /** A builder's cards and answers changed: mastery, streak, the profile card. */
   user: (userId: string) => `review:${userId}`,
 };
+
+export const readinessTags = {
+  /** One shared readiness card (/ready/<id>). */
+  share: (id: string) => `readiness-share:${id}`,
+};
