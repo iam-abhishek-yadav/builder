@@ -37,6 +37,74 @@ export const searchingAlgorithms: SearchingInfo[] = [
       "\"Binary search on the answer\": when a yes/no question flips from no to yes at some point (e.g. the smallest capacity that ships everything in D days), binary-search that point.",
     ],
   },
+  {
+    slug: "jump-search",
+    name: searchingNames["jump-search"],
+    summary: "Jumps through a sorted array in blocks of √n, then scans the one block that can hold the target.",
+    complexity: { best: "O(1)", average: "O(√n)", worst: "O(√n)", space: "O(1)" },
+    needsSorted: true,
+    howItWorks: [
+      "Split the sorted array into blocks of about √n values. Check only the last value of each block. While it's smaller than the target, the whole block is too small, so jump to the next one. The first block whose last value is ≥ the target is the only place the target can be.",
+      "Then scan that block from the left. That's at most √n jumps plus √n scans, so O(√n): between linear search's O(n) and binary search's O(log n).",
+      "Why use it? Jump search only ever moves forward, and only jumps back once. On storage where going backwards is expensive (tape, some linked or streamed data), that matters more than the number of checks. Race it against binary search to see the price everywhere else.",
+    ],
+    whenToUse: [
+      "Sorted data where stepping backwards is costly, or where jumps are cheap but random access isn't.",
+      "As an interview warm-up: why is √n the best block size? (It balances the jumps against the scan.)",
+      "In normal RAM, binary search wins: prefer it.",
+    ],
+  },
+  {
+    slug: "interpolation-search",
+    name: searchingNames["interpolation-search"],
+    summary: "Guesses where the target sits from the values at the ends, like opening a phone book near the right letter.",
+    complexity: { best: "O(1)", average: "O(log log n)", worst: "O(n)", space: "O(1)" },
+    needsSorted: true,
+    howItWorks: [
+      "Binary search always probes the middle. But if you're looking for 'Smith' in a phone book, you don't open it at 'M'. Interpolation search estimates the position from the values: if the target is 80% of the way from a[lo] to a[hi], probe 80% of the way from lo to hi.",
+      "On evenly spread values that guess lands very close, and the expected number of probes is O(log log n): about 5 for a billion values.",
+      "On skewed data the guess can be badly wrong, and in the worst case it moves one position per probe: O(n). Try a target at the edge of a cluster to see it crawl.",
+    ],
+    whenToUse: [
+      "Large sorted arrays of evenly spread numbers: IDs, timestamps at a steady rate, uniform random keys.",
+      "Not for skewed or clustered data, where binary search's guaranteed O(log n) is safer.",
+      "The same 'estimate, then correct' idea appears in learned indexes in databases.",
+    ],
+  },
+  {
+    slug: "exponential-search",
+    name: searchingNames["exponential-search"],
+    summary: "Doubles an index (1, 2, 4, 8…) until it passes the target, then binary-searches that last range.",
+    complexity: { best: "O(1)", average: "O(log i)", worst: "O(log n)", space: "O(1)" },
+    needsSorted: true,
+    howItWorks: [
+      "Check index 1, then 2, 4, 8, 16, doubling until the value there is at least the target (or you run off the end). If the target is at index i, that takes about log i doublings, and the target is now between bound / 2 and bound.",
+      "Finish with a binary search over that range, which also has about i values, so another log i checks. The total is O(log i), where i is the target's position, not the array's length.",
+      "That makes it the right tool when the array is huge or has no known end (an unbounded or infinite sorted list), or when the target is likely near the front.",
+    ],
+    whenToUse: [
+      "Search in a Sorted Array of Unknown Size (LeetCode 702) is exactly this.",
+      "Unbounded or streamed sorted data, where you can't compute a middle.",
+      "When targets are usually near the start: it beats binary search there.",
+    ],
+  },
+  {
+    slug: "ternary-search",
+    name: searchingNames["ternary-search"],
+    summary: "Splits the range into three with two probes and keeps the third that can hold the target.",
+    complexity: { best: "O(1)", average: "O(log n)", worst: "O(log n)", space: "O(1)" },
+    needsSorted: true,
+    howItWorks: [
+      "Pick two probes, m1 and m2, that cut the range into thirds. Compare the target with both: it's in the first third, the last third, or the middle one. Each round keeps a third of the range, so there are about log₃ n rounds.",
+      "That sounds better than binary search's log₂ n, but every round makes two checks instead of one: 2 log₃ n ≈ 1.26 log₂ n. On a sorted array it always does more work. Race the two to see it.",
+      "Where ternary search earns its place is on unimodal functions: something that goes up and then down (or the other way). Comparing f(m1) with f(m2) tells you which third can't hold the peak, so you can find a maximum without a derivative.",
+    ],
+    whenToUse: [
+      "Finding the peak or valley of a unimodal function: best price, minimum distance, optimal angle.",
+      "Competitive programming problems on convex functions.",
+      "Not for plain lookups in a sorted array: binary search does fewer checks.",
+    ],
+  },
 ];
 
 export function getSearchingInfo(slug: string) {

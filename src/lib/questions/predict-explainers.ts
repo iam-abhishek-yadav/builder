@@ -15,12 +15,19 @@ export type PredictExplainer = { title: string; skill: string };
 const categorySkill: Record<string, string> = {
   "arrays-hashing": "Hash map",
   "two-pointers": "Two pointers",
+  stacks: "Stack",
+  "binary-search": "Binary search",
+  "linked-lists": "Linked list pointers",
   backtracking: "Backtracking",
   "dynamic-programming": "Dynamic programming",
   "grid-graphs": "Graph BFS/DFS",
   graphs: "Graph BFS/DFS",
   trees: "Tree DFS",
   heaps: "Heap",
+  greedy: "Greedy",
+  intervals: "Intervals",
+  strings: "Two pointers",
+  "bit-manipulation": "Bit manipulation",
 };
 
 /** A problem's technique, when it names a more specific pattern than its category. */
@@ -32,6 +39,8 @@ function techniqueSkill(technique: string | undefined): string | null {
   if (t.includes("trie")) return "Trie";
   if (t.includes("prefix")) return "Prefix sums";
   if (t.includes("kadane")) return "Dynamic programming";
+  if (t.includes("monotonic")) return "Stack";
+  if (t.includes("rolling hash")) return "Sliding window";
   return null;
 }
 

@@ -37,6 +37,7 @@ function table(rowLabels: string[], colLabels: string[], grid: (number | null)[]
 function recordCalls(
   intro: string,
   body: (call: (label: string, line: number, fn: () => number) => number) => number,
+  fmt: (v: number) => string | null = show,
 ): Run {
   const r = new Recorder();
   const stack: string[] = [];
@@ -47,14 +48,16 @@ function recordCalls(
     stack.push(label);
     r.push(line, `Call ${label}.`, view());
     const v = fn();
-    r.push(line, `${label} returns ${show(v)}.`, view());
+    r.push(line, `${label} returns ${fmt(v)}.`, view());
     stack.pop();
     return v;
   };
   const result = body(call);
-  r.push(0, `Done: ${show(result)}, after ${r.ops.toLocaleString("en-US")} calls. Many of them solved the same subproblem again and again.`, view());
+  r.push(0, `Done: ${fmt(result)}, after ${r.ops.toLocaleString("en-US")} calls. Many of them solved the same subproblem again and again.`, view());
   return { steps: r.steps };
 }
+
+const yesNo = (v: number) => (v ? "true" : "false");
 
 const tooMany = (calls: number) =>
   calls > MAX_CALLS ? `Plain recursion would make over ${MAX_CALLS.toLocaleString("en-US")} calls here: too many to animate. Try a smaller input.` : null;
@@ -615,7 +618,529 @@ const knapsack = defineProblem<KnapInput>({
   legend: tableLegend,
 });
 
+/* ---------- House Robber ---------- */
+
+const houseRobber = defineProblem<number[]>({
+  slug: "house-robber",
+  name: "House Robber",
+  code: [
+    "procedure rob(houses)",
+    "  dp[0] = 0; dp[1] = houses[0]  // dp[i] = most from the first i houses",
+    "  for i = 2 to n",
+    "    dp[i] = max(dp[i - 1], dp[i - 2] + houses[i - 1])  // skip it, or rob it",
+    "  return dp[n]",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: RACE_HINT,
+  presets: [
+    { label: "[2, 7, 9, 3, 1]", input: [2, 7, 9, 3, 1] },
+    { label: "[2, 1, 1, 2]", input: [2, 1, 1, 2] },
+    { label: "Twelve houses", input: [6, 7, 1, 30, 8, 2, 4, 15, 9, 11, 3, 20] },
+  ],
+  inputHint: "money in each house, e.g. 2, 7, 9, 3, 1",
+  parse: (text) => parseInts(text, { min: 0, max: 99, minLen: 1, maxLen: 14 }),
+  format: (xs) => xs.join(", "),
+  solve(houses) {
+    const r = new Recorder();
+    const n = houses.length;
+    const dp: (number | null)[] = Array(n + 1).fill(null);
+    const cols = dp.map((_, i) => String(i));
+    const view = (extra: Partial<TableView>, vars: Var[] = []) => table(["house value", "best so far"], cols, [[null, ...houses], dp], extra, vars);
+    dp[0] = 0;
+    dp[1] = houses[0];
+    r.ops += 2;
+    r.push(1, `No houses: 0. Just the first house: rob it, ${houses[0]}.`, view({ current: [1, 1] }));
+    for (let i = 2; i <= n; i++) {
+      const skip = dp[i - 1] as number;
+      const take = (dp[i - 2] as number) + houses[i - 1];
+      dp[i] = Math.max(skip, take);
+      r.ops++;
+      r.push(3, `House ${i} (${houses[i - 1]}): skip it and keep ${skip}, or rob it on top of dp[${i - 2}] = ${dp[i - 2]} for ${take}. ${take > skip ? "Rob it." : "Skip it."}`, view({ current: [1, i], deps: [[1, i - 1], [1, i - 2], [0, i]] }));
+    }
+    const path: [number, number][] = [];
+    const robbed: number[] = [];
+    for (let i = n; i >= 1; ) {
+      if (i === 1 || (dp[i] as number) !== dp[i - 1]) {
+        robbed.push(i);
+        path.push([0, i]);
+        i -= 2;
+      } else i--;
+    }
+    r.push(4, `The most is ${dp[n]}: rob houses ${robbed.reverse().join(", ")}. Only the last two answers are ever needed, so two variables would do instead of a table.`, view({ path }, [{ label: "robbed", value: robbed.map((i) => houses[i - 1]).join(" + "), tone: "good" }]));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure best(i)  // the first i houses", "  if i <= 0: return 0", "  return max(best(i - 1), best(i - 2) + houses[i - 1])"],
+      unavailable: (houses) => tooMany(countCalls(MAX_CALLS, (tick) => {
+        const f = (i: number): void => { tick(); if (i > 0) { f(i - 1); f(i - 2); } };
+        f(houses.length);
+      })),
+      run: (houses) =>
+        recordCalls("Rob or skip the last house, recursively.", (call) => {
+          const f = (i: number): number => call(`best(${i})`, i <= 0 ? 1 : 2, () => (i <= 0 ? 0 : Math.max(f(i - 1), f(i - 2) + houses[i - 1])));
+          return f(houses.length);
+        }),
+    },
+  ],
+  legend: tableLegend,
+});
+
+/* ---------- Longest Increasing Subsequence ---------- */
+
+const lis = defineProblem<number[]>({
+  slug: "longest-increasing-subsequence",
+  name: "Longest Increasing Subsequence",
+  code: [
+    "procedure lengthOfLIS(nums)",
+    "  dp[i] = 1 for every i  // dp[i] = longest ending at nums[i]",
+    "  for i = 1 to n - 1",
+    "    for j = 0 to i - 1",
+    "      if nums[j] < nums[i]: dp[i] = max(dp[i], dp[j] + 1)",
+    "  return max(dp)",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: "Each tick is one comparison (DP), one call (recursion), or one binary-search step (patience sorting).",
+  presets: [
+    { label: "[10, 9, 2, 5, 3, 7, 101, 18]", input: [10, 9, 2, 5, 3, 7, 101, 18] },
+    { label: "[0, 1, 0, 3, 2, 3]", input: [0, 1, 0, 3, 2, 3] },
+    { label: "Zigzag", input: [3, 1, 8, 2, 5, 4, 9, 6, 7, 10, 0, 11] },
+  ],
+  inputHint: "numbers, e.g. 10, 9, 2, 5, 3, 7, 101, 18",
+  parse: (text) => parseInts(text, { min: -99, max: 999, minLen: 1, maxLen: 14 }),
+  format: (xs) => xs.join(", "),
+  solve(nums) {
+    const r = new Recorder();
+    const n = nums.length;
+    const dp: (number | null)[] = Array(n).fill(null);
+    const prev: number[] = Array(n).fill(-1);
+    const cols = nums.map((_, i) => String(i));
+    const view = (extra: Partial<TableView>, vars: Var[] = []) => table(["nums", "longest ending here"], cols, [nums, dp], extra, vars);
+    r.push(1, "dp[i] is the length of the longest increasing subsequence that ends exactly at nums[i]. On its own, every number is a subsequence of length 1.", view({}));
+    for (let i = 0; i < n; i++) {
+      dp[i] = 1;
+      for (let j = 0; j < i; j++) {
+        r.ops++;
+        if (nums[j] < nums[i] && (dp[j] as number) + 1 > (dp[i] as number)) {
+          dp[i] = (dp[j] as number) + 1;
+          prev[i] = j;
+          r.push(4, `${nums[j]} < ${nums[i]}: append ${nums[i]} to the best run ending at ${nums[j]} (${dp[j]}). dp[${i}] = ${dp[i]}.`, view({ current: [1, i], deps: [[1, j], [0, j]] }));
+        } else {
+          r.push(4, nums[j] < nums[i] ? `${nums[j]} < ${nums[i]}, but that gives ${(dp[j] as number) + 1}, no better than ${dp[i]}.` : `${nums[j]} ≥ ${nums[i]}: can't come before it.`, view({ current: [1, i], deps: [[0, j]] }));
+        }
+      }
+    }
+    let end = 0;
+    for (let i = 1; i < n; i++) if ((dp[i] as number) > (dp[end] as number)) end = i;
+    const seq: number[] = [];
+    const path: [number, number][] = [];
+    for (let i = end; i >= 0; i = prev[i]) {
+      seq.push(nums[i]);
+      path.push([1, i]);
+    }
+    r.push(5, `The longest increasing subsequence has length ${dp[end]}: ${seq.reverse().join(", ")}. O(n²).`, view({ path }, [{ label: "LIS", value: seq.join(", "), tone: "good" }]));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "patience",
+      label: "Patience sorting (O(n log n))",
+      code: ["procedure lengthOfLIS(nums)", "  tails ← []  // tails[k] = smallest end of a run of length k + 1", "  for each x in nums", "    k ← first index with tails[k] >= x  (binary search)", "    if k == length(tails): tails.push(x) else tails[k] ← x", "  return length(tails)"],
+      run(nums) {
+        const r = new Recorder();
+        const tails: number[] = [];
+        const view = (hot?: number): CallsView => ({ kind: "calls", stack: tails.map((t, k) => `length ${k + 1}: ends at ${t}${k === hot ? "  ←" : ""}`), vars: [{ label: "longest", value: String(tails.length), tone: "good" }] });
+        r.push(1, "Keep, for every length, the smallest number a run of that length can end with. Smaller ends leave more room to grow.", view());
+        for (const x of nums) {
+          let lo = 0;
+          let hi = tails.length;
+          while (lo < hi) {
+            r.ops++;
+            const mid = (lo + hi) >> 1;
+            if (tails[mid] < x) lo = mid + 1;
+            else hi = mid;
+          }
+          if (lo === tails.length) r.ops++;
+          if (lo === tails.length) tails.push(x);
+          else tails[lo] = x;
+          r.push(4, lo === tails.length - 1 && tails[lo] === x ? `${x} extends the longest run: length ${tails.length}.` : `${x} becomes a smaller end for runs of length ${lo + 1}.`, view(lo));
+        }
+        r.push(5, `Length ${tails.length}, using binary search on tails: O(n log n). (tails itself isn't the subsequence.)`, view());
+        return { steps: r.steps };
+      },
+    },
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure best(i, prev)  // longest from i on, above prev", "  if i == n: return 0", "  skip ← best(i + 1, prev)", "  if nums[i] > prev: take ← 1 + best(i + 1, nums[i])", "  return max(skip, take)"],
+      unavailable: (nums) => tooMany(countCalls(MAX_CALLS, (tick) => {
+        const f = (i: number, prev: number): void => { tick(); if (i < nums.length) { f(i + 1, prev); if (nums[i] > prev) f(i + 1, nums[i]); } };
+        f(0, -Infinity);
+      })),
+      run: (nums) =>
+        recordCalls("Take or skip each number, recursively.", (call) => {
+          const f = (i: number, prev: number): number =>
+            call(`best(${i}, ${prev === -Infinity ? "−∞" : prev})`, i === nums.length ? 1 : 2, () => {
+              if (i === nums.length) return 0;
+              const skip = f(i + 1, prev);
+              return nums[i] > prev ? Math.max(skip, 1 + f(i + 1, nums[i])) : skip;
+            });
+          return f(0, -Infinity);
+        }),
+    },
+  ],
+  legend: tableLegend,
+});
+
+/* ---------- Word Break ---------- */
+
+type WordBreakInput = { s: string; words: string[] };
+
+const wordBreak = defineProblem<WordBreakInput>({
+  slug: "word-break",
+  name: "Word Break",
+  code: [
+    "procedure wordBreak(s, words)",
+    "  ok[0] = true  // the empty prefix splits trivially",
+    "  for i = 1 to n",
+    "    for each word w ending at i",
+    "      if ok[i - len(w)] and s[i - len(w)..i - 1] == w",
+    "        ok[i] = true",
+    "  return ok[n]",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: RACE_HINT,
+  presets: [
+    { label: "leetcode ; leet, code", input: { s: "leetcode", words: ["leet", "code"] } },
+    { label: "catsandog (no)", input: { s: "catsandog", words: ["cats", "dog", "sand", "and", "cat"] } },
+    { label: "Many ways to start", input: { s: "aaaaaaaab", words: ["a", "aa", "aaa", "aaaa"] } },
+  ],
+  inputHint: "string ; words, e.g. leetcode ; leet, code",
+  parse(text) {
+    const parts = splitTwo(text, "string ; words");
+    if (typeof parts === "string") return parts;
+    const s = parts[0].toLowerCase();
+    if (!/^[a-z]{1,14}$/.test(s)) return "The string must be 1–14 letters.";
+    const words = [...new Set(parts[1].toLowerCase().split(/[\s,]+/).filter(Boolean))];
+    if (!words.length || words.length > 6 || words.some((w) => !/^[a-z]{1,8}$/.test(w))) return "Give 1–6 words of up to 8 letters.";
+    return { s, words };
+  },
+  format: ({ s, words }) => `${s} ; ${words.join(", ")}`,
+  solve({ s, words }) {
+    const r = new Recorder();
+    const n = s.length;
+    const ok: (string | null)[] = Array(n + 1).fill(null);
+    const via: string[] = Array(n + 1).fill("");
+    const view = (extra: Partial<TableView>, vars: Var[] = []): TableView => ({ kind: "table", rowLabels: ["letter", "splits?"], colLabels: ok.map((_, i) => String(i)), values: [["", ...s], [...ok]], vars, ...extra });
+    ok[0] = "✓";
+    r.ops++;
+    r.push(1, "ok[i] says whether the first i letters can be split into dictionary words. The empty prefix can.", view({ current: [1, 0] }));
+    for (let i = 1; i <= n; i++) {
+      ok[i] = "✗";
+      for (const w of words) {
+        if (w.length > i) continue;
+        r.ops++;
+        const start = i - w.length;
+        const hit = ok[start] === "✓" && s.slice(start, i) === w;
+        r.push(4, hit ? `"${s.slice(0, start)}" splits (ok[${start}]), and "${w}" fills letters ${start}–${i - 1}. So ok[${i}] = ✓.` : `"${w}" ending at ${i}: ${ok[start] !== "✓" ? `ok[${start}] is ✗` : `"${s.slice(start, i)}" isn't "${w}"`}.`, view({ current: [1, i], deps: [[1, start]] }));
+        if (hit) {
+          ok[i] = "✓";
+          via[i] = w;
+          break;
+        }
+      }
+    }
+    if (ok[n] !== "✓") {
+      r.push(6, `ok[${n}] is ✗: "${s}" can't be split.`, view({}));
+      return { steps: r.steps };
+    }
+    const parts: string[] = [];
+    const path: [number, number][] = [];
+    for (let i = n; i > 0; i -= via[i].length) {
+      parts.push(via[i]);
+      path.push([1, i]);
+    }
+    path.push([1, 0]);
+    r.push(6, `ok[${n}] is ✓: ${parts.reverse().join(" + ")}.`, view({ path }, [{ label: "split", value: parts.join(" "), tone: "good" }]));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure canSplit(i)  // from letter i on", "  if i == n: return true", "  for each word w that starts at i", "    if canSplit(i + len(w)): return true", "  return false"],
+      unavailable: ({ s, words }) => tooMany(countCalls(MAX_CALLS, (tick) => {
+        const f = (i: number): boolean => { tick(); if (i === s.length) return true; for (const w of words) if (s.startsWith(w, i) && f(i + w.length)) return true; return false; };
+        f(0);
+      })),
+      run: ({ s, words }) =>
+        recordCalls("Try every word that fits at the front, recursively.", (call) => {
+          const f = (i: number): number =>
+            call(`canSplit(${i})`, i === s.length ? 1 : 3, () => {
+              if (i === s.length) return 1;
+              for (const w of words) if (s.startsWith(w, i) && f(i + w.length)) return 1;
+              return 0;
+            });
+          return f(0);
+        }, yesNo),
+    },
+  ],
+  legend: tableLegend,
+});
+
+/* ---------- Partition Equal Subset Sum ---------- */
+
+const partitionSubset = defineProblem<number[]>({
+  slug: "partition-equal-subset-sum",
+  name: "Partition Equal Subset Sum",
+  code: [
+    "procedure canPartition(nums)",
+    "  if sum is odd: return false",
+    "  target = sum / 2; can[0][0] = true",
+    "  for i = 1 to n  // using the first i numbers",
+    "    for t = 0 to target",
+    "      can[i][t] = can[i - 1][t] or (t >= nums[i - 1] and can[i - 1][t - nums[i - 1]])",
+    "  return can[n][target]",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: RACE_HINT,
+  presets: [
+    { label: "[1, 5, 11, 5]", input: [1, 5, 11, 5] },
+    { label: "[1, 2, 3, 8] (no)", input: [1, 2, 3, 8] },
+    { label: "All even, odd half (no)", input: [2, 4, 2, 4, 2, 4, 4] },
+    { label: "[3, 1, 4, 2, 2, 6]", input: [3, 1, 4, 2, 2, 6] },
+  ],
+  inputHint: "positive numbers, e.g. 1, 5, 11, 5",
+  parse(text) {
+    const nums = parseInts(text, { min: 1, max: 20, minLen: 1, maxLen: 7 });
+    if (typeof nums === "string") return nums;
+    if (nums.reduce((s, v) => s + v, 0) > 40) return "Keep the total at 40 or less, so the table fits.";
+    return nums;
+  },
+  format: (xs) => xs.join(", "),
+  solve(nums) {
+    const r = new Recorder();
+    const sum = nums.reduce((s, v) => s + v, 0);
+    if (sum % 2) {
+      r.ops++;
+      r.push(1, `The total is ${sum}, which is odd: two equal halves are impossible.`, table(["sum"], [String(sum)], [[sum]], {}, []));
+      return { steps: r.steps };
+    }
+    const target = sum / 2;
+    const n = nums.length;
+    const can: (string | null)[][] = Array.from({ length: n + 1 }, () => Array(target + 1).fill(null));
+    const rows = ["none", ...nums.map((v, i) => `+${v} (#${i + 1})`)];
+    const view = (extra: Partial<TableView>, vars: Var[] = []): TableView => ({ kind: "table", rowLabels: rows, colLabels: can[0].map((_, t) => String(t)), values: can.map((row) => [...row]), vars: [{ label: "target", value: String(target) }, ...vars], ...extra });
+    for (let t = 0; t <= target; t++) can[0][t] = t === 0 ? "✓" : "✗";
+    r.ops += target + 1;
+    r.push(2, `The total is ${sum}, so look for a subset summing to ${target}: the rest is automatically the other half. With no numbers, only 0 is reachable. (This is 0/1 knapsack with yes/no answers.)`, view({ current: [0, 0] }));
+    for (let i = 1; i <= n; i++) {
+      const v = nums[i - 1];
+      for (let t = 0; t <= target; t++) {
+        r.ops++;
+        const skip = can[i - 1][t] === "✓";
+        const take = t >= v && can[i - 1][t - v] === "✓";
+        can[i][t] = skip || take ? "✓" : "✗";
+        if (t === 0 || (!skip && !take && t < v)) continue;
+        r.push(5, `Sum ${t} with the first ${i}: ${skip ? `already reachable without ${v}` : take ? `reachable by adding ${v} to ${t - v}` : `not reachable`}.`, view({ current: [i, t], deps: t >= v ? [[i - 1, t], [i - 1, t - v]] : [[i - 1, t]] }));
+      }
+    }
+    const yes = can[n][target] === "✓";
+    const path: [number, number][] = [];
+    const pick: number[] = [];
+    if (yes)
+      for (let i = n, t = target; i > 0; i--) {
+        path.push([i, t]);
+        if (can[i - 1][t] !== "✓") {
+          pick.push(nums[i - 1]);
+          t -= nums[i - 1];
+        }
+      }
+    r.push(6, yes ? `can[${n}][${target}] = ✓: ${pick.reverse().join(" + ")} = ${target}, and the rest makes the other ${target}.` : `can[${n}][${target}] = ✗: no subset sums to ${target}.`, view({ path }, yes ? [{ label: "half", value: pick.join(" + "), tone: "good" }] : []));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure can(i, t)  // reach t with numbers i.. on", "  if t == 0: return true", "  if i == n or t < 0: return false", "  return can(i + 1, t - nums[i]) or can(i + 1, t)"],
+      unavailable: (nums) => tooMany(countCalls(MAX_CALLS, (tick) => {
+        const target = nums.reduce((s, v) => s + v, 0) / 2;
+        const f = (i: number, t: number): boolean => { tick(); if (t === 0) return true; if (i === nums.length || t < 0) return false; return f(i + 1, t - nums[i]) || f(i + 1, t); };
+        if (Number.isInteger(target)) f(0, target);
+      })),
+      run: (nums) =>
+        recordCalls("Take or leave each number, recursively.", (call) => {
+          const sum = nums.reduce((s, v) => s + v, 0);
+          if (sum % 2) return 0;
+          const f = (i: number, t: number): number =>
+            call(`can(${i}, ${t})`, t === 0 ? 1 : 2, () => {
+              if (t === 0) return 1;
+              if (i === nums.length || t < 0) return 0;
+              return f(i + 1, t - nums[i]) || f(i + 1, t);
+            });
+          return f(0, sum / 2);
+        }, yesNo),
+    },
+  ],
+  legend: tableLegend,
+});
+
+/* ---------- Unique Paths ---------- */
+
+type GridSize = { m: number; n: number };
+
+const uniquePaths = defineProblem<GridSize>({
+  slug: "unique-paths",
+  name: "Unique Paths",
+  code: [
+    "procedure uniquePaths(m, n)",
+    "  dp[0][*] = 1; dp[*][0] = 1  // one way along an edge",
+    "  for i = 1 to m - 1",
+    "    for j = 1 to n - 1",
+    "      dp[i][j] = dp[i - 1][j] + dp[i][j - 1]  // from above or from the left",
+    "  return dp[m - 1][n - 1]",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: RACE_HINT,
+  presets: [
+    { label: "3 × 7", input: { m: 3, n: 7 } },
+    { label: "3 × 3", input: { m: 3, n: 3 } },
+    { label: "6 × 6", input: { m: 6, n: 6 } },
+  ],
+  inputHint: "rows ; columns, e.g. 3 ; 7",
+  parse(text) {
+    const parts = splitTwo(text, "rows ; columns");
+    if (typeof parts === "string") return parts;
+    const m = parseInt1(parts[0], "Rows", 1, 8);
+    if (typeof m === "string") return m;
+    const n = parseInt1(parts[1], "Columns", 1, 8);
+    if (typeof n === "string") return n;
+    return { m, n };
+  },
+  format: ({ m, n }) => `${m} ; ${n}`,
+  solve({ m, n }) {
+    const r = new Recorder();
+    const dp: (number | null)[][] = Array.from({ length: m }, () => Array(n).fill(null));
+    const view = (extra: Partial<TableView>) => table(dp.map((_, i) => String(i)), dp[0].map((_, j) => String(j)), dp, extra, []);
+    for (let i = 0; i < m; i++) dp[i][0] = 1;
+    for (let j = 0; j < n; j++) dp[0][j] = 1;
+    r.ops += m + n - 1;
+    r.push(1, "The robot only moves right or down. Every cell on the top row or left column has exactly one way in: a straight line.", view({ current: [0, 0] }));
+    for (let i = 1; i < m; i++)
+      for (let j = 1; j < n; j++) {
+        dp[i][j] = (dp[i - 1][j] as number) + (dp[i][j - 1] as number);
+        r.ops++;
+        r.push(4, `Cell (${i}, ${j}) is entered from above (${dp[i - 1][j]} ways) or from the left (${dp[i][j - 1]}): ${dp[i][j]}.`, view({ current: [i, j], deps: [[i - 1, j], [i, j - 1]] }));
+      }
+    r.push(5, `${dp[m - 1][n - 1]} paths to the bottom-right corner, from ${m * n} cells. (It's also C(${m + n - 2}, ${m - 1}): choose which moves go down.)`, view({ path: [[m - 1, n - 1]] }));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure paths(i, j)", "  if i == 0 or j == 0: return 1", "  return paths(i - 1, j) + paths(i, j - 1)"],
+      unavailable: ({ m, n }) => tooMany(countCalls(MAX_CALLS, (tick) => {
+        const f = (i: number, j: number): void => { tick(); if (i && j) { f(i - 1, j); f(i, j - 1); } };
+        f(m - 1, n - 1);
+      })),
+      run: ({ m, n }) =>
+        recordCalls("Count paths into the corner from above and from the left, recursively.", (call) => {
+          const f = (i: number, j: number): number => call(`paths(${i}, ${j})`, i === 0 || j === 0 ? 1 : 2, () => (i === 0 || j === 0 ? 1 : f(i - 1, j) + f(i, j - 1)));
+          return f(m - 1, n - 1);
+        }),
+    },
+  ],
+  legend: tableLegend,
+});
+
+/* ---------- Decode Ways ---------- */
+
+const decodeWays = defineProblem<{ s: string }>({
+  slug: "decode-ways",
+  name: "Decode Ways",
+  code: [
+    "procedure numDecodings(s)  // 'A' = 1 … 'Z' = 26",
+    "  dp[0] = 1  // dp[i] = ways to decode the first i digits",
+    "  for i = 1 to n",
+    "    if s[i - 1] ≠ '0': dp[i] += dp[i - 1]  // one-digit letter",
+    "    if 10 <= s[i - 2..i - 1] <= 26: dp[i] += dp[i - 2]  // two-digit letter",
+    "  return dp[n]",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: RACE_HINT,
+  presets: [
+    { label: "226", input: { s: "226" } },
+    { label: "11106", input: { s: "11106" } },
+    { label: "1111111111", input: { s: "1111111111" } },
+  ],
+  inputHint: "digits, e.g. 226",
+  parse(text) {
+    const s = text.trim();
+    if (!/^\d{1,14}$/.test(s)) return "Use 1 to 14 digits.";
+    // Wrapped in an object: a bare string result would read as a parse error.
+    return { s };
+  },
+  format: ({ s }) => s,
+  solve({ s }) {
+    const r = new Recorder();
+    const n = s.length;
+    const dp: (number | null)[] = Array(n + 1).fill(null);
+    const view = (extra: Partial<TableView>): TableView => ({ kind: "table", rowLabels: ["digit", "ways"], colLabels: dp.map((_, i) => String(i)), values: [["", ...s], dp.map((v) => (v === null ? null : String(v)))], vars: [], ...extra });
+    dp[0] = 1;
+    r.ops++;
+    r.push(1, "dp[i] = ways to decode the first i digits. The empty prefix has one decoding: nothing.", view({ current: [1, 0] }));
+    for (let i = 1; i <= n; i++) {
+      dp[i] = 0;
+      r.ops++;
+      const deps: [number, number][] = [];
+      const why: string[] = [];
+      if (s[i - 1] !== "0") {
+        dp[i] = (dp[i] as number) + (dp[i - 1] as number);
+        deps.push([1, i - 1]);
+        why.push(`'${s[i - 1]}' alone is ${String.fromCharCode(64 + Number(s[i - 1]))}: +${dp[i - 1]}`);
+      } else why.push("'0' can't stand alone");
+      const two = i >= 2 ? Number(s.slice(i - 2, i)) : 0;
+      if (i >= 2 && two >= 10 && two <= 26) {
+        dp[i] = (dp[i] as number) + (dp[i - 2] as number);
+        deps.push([1, i - 2]);
+        why.push(`'${two}' is ${String.fromCharCode(64 + two)}: +${dp[i - 2]}`);
+      } else if (i >= 2) why.push(`'${s.slice(i - 2, i)}' isn't a letter`);
+      r.push(deps.length > 1 ? 4 : 3, `Digit ${i}: ${why.join("; ")}. dp[${i}] = ${dp[i]}.`, view({ current: [1, i], deps }));
+    }
+    r.push(5, `${dp[n]} way${dp[n] === 1 ? "" : "s"} to decode "${s}". Like Climbing Stairs, with conditions on the steps.`, view({ path: [[1, n]] }));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure ways(i)  // from digit i on", "  if i == n: return 1", "  if s[i] == '0': return 0", "  total ← ways(i + 1)", "  if s[i..i + 1] <= 26: total += ways(i + 2)", "  return total"],
+      unavailable: ({ s }) => tooMany(countCalls(MAX_CALLS, (tick) => {
+        const f = (i: number): void => { tick(); if (i < s.length && s[i] !== "0") { f(i + 1); if (i + 1 < s.length && Number(s.slice(i, i + 2)) <= 26) f(i + 2); } };
+        f(0);
+      })),
+      run: ({ s }) =>
+        recordCalls("Decode one or two digits off the front, recursively.", (call) => {
+          const f = (i: number): number =>
+            call(`ways(${i})`, i === s.length ? 1 : 3, () => {
+              if (i === s.length) return 1;
+              if (s[i] === "0") return 0;
+              let total = f(i + 1);
+              if (i + 1 < s.length && Number(s.slice(i, i + 2)) <= 26) total += f(i + 2);
+              return total;
+            });
+          return f(0);
+        }),
+    },
+  ],
+  legend: tableLegend,
+});
+
 export const dpProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [climbingStairs, coinChange, lcs, editDistance, knapsack].map((p) => [p.slug, p]),
+  [climbingStairs, houseRobber, coinChange, lis, wordBreak, decodeWays, uniquePaths, lcs, editDistance, knapsack, partitionSubset].map((p) => [p.slug, p]),
 );
 

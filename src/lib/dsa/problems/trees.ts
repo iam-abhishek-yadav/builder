@@ -1041,7 +1041,584 @@ const trie = defineProblem<TrieInput>({
   ],
 });
 
+/* ---------- Pre-, in- and post-order traversals ---------- */
+
+type Order = "pre" | "in" | "post";
+
+const orderName: Record<Order, string> = { pre: "Preorder", in: "Inorder", post: "Postorder" };
+const orderWhen: Record<Order, string> = {
+  pre: "before its children: root, left, right",
+  in: "between its children: left, root, right",
+  post: "after its children: left, right, root",
+};
+
+function traversalCode(o: Order) {
+  const fn = `${o}order`;
+  const visit = "  visit(node)  // add node.val to the output";
+  const left = `  ${fn}(node.left)`;
+  const right = `  ${fn}(node.right)`;
+  const body = o === "pre" ? [visit, left, right] : o === "in" ? [left, visit, right] : [left, right, visit];
+  return [`procedure ${fn}(node)`, "  if node is null: return", ...body];
+}
+
+const visitLine: Record<Order, number> = { pre: 2, in: 3, post: 4 };
+
+function traversalTree(o: Order): BTree {
+  return o === "in" ? lo([4, 2, 6, 1, 3, 5, 7]) : lo([1, 2, 3, 4, 5, null, 6, null, null, 7, 8]);
+}
+
+function makeTraversal(o: Order, slug: string) {
+  return defineProblem<BTree>({
+    slug,
+    name: `Binary Tree ${orderName[o]} Traversal`,
+    code: traversalCode(o),
+    opsLabel: ["node visit", "node visits"],
+    raceHint: "Each tick is one node reached. Both are O(n); the difference is who keeps the stack: the language or you.",
+    presets: [
+      { label: o === "in" ? "BST [4, 2, 6, 1, 3, 5, 7]" : "[1, 2, 3, 4, 5, null, 6, null, null, 7, 8]", input: traversalTree(o) },
+      { label: "[1, null, 2, 3]", input: lo([1, null, 2, 3]) },
+      { label: "Full tree of 15", input: lo([8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15]) },
+    ],
+    ...treeInput,
+    solve(t) {
+      const r = new Recorder();
+      const stack: number[] = [];
+      const out: number[] = [];
+      const view = (tones: Record<number, Tone> = {}) => {
+        const base: Record<number, Tone> = {};
+        for (const id of stack) base[id] = "write";
+        for (const id of out) base[id] = "good";
+        return treeView(t, {
+          tones: { ...base, ...tones },
+          badges: Object.fromEntries(out.map((id, i) => [id, `#${i + 1}`])),
+          list: { label: "call stack", items: stack.map((id) => `${o}order(${t.val[id]})`) },
+          vars: [{ label: "output", value: fmtList(out.map((id) => t.val[id])) }],
+          results: { label: `${orderName[o]} so far`, items: out.map((id) => String(t.val[id])) },
+        });
+      };
+      r.push(0, `${orderName[o]} visits each node ${orderWhen[o]}. The recursion is the same three lines every time; only the position of visit() changes.`, view());
+      const go = (id: number, side: string) => {
+        if (id < 0) return;
+        r.ops++;
+        stack.push(id);
+        r.push(side === "left" ? (o === "pre" ? 3 : 2) : side === "right" ? (o === "post" ? 3 : 4) : 0, `Call ${o}order(${t.val[id]})${side ? `, the ${side} child` : " on the root"}.`, view({ [id]: "active" }));
+        const visit = () => {
+          out.push(id);
+          r.push(visitLine[o], `Visit ${t.val[id]}: output #${out.length}.`, view({ [id]: "active" }));
+        };
+        if (o === "pre") visit();
+        go(t.left[id], "left");
+        if (o === "in") visit();
+        go(t.right[id], "right");
+        if (o === "post") visit();
+        stack.pop();
+      };
+      go(t.root, "");
+      r.push(0, `${orderName[o]}: ${fmtList(out.map((id) => t.val[id]))}. Every node once, O(n); the call stack got as deep as the tree is tall.`, view());
+      return { steps: r.steps };
+    },
+    rivals: [
+      {
+        id: "iterative",
+        label: "Iterative, with your own stack",
+        code:
+          o === "pre"
+            ? ["procedure preorder(root)", "  stack ← [root]", "  while stack is not empty", "    node ← stack.pop(); visit(node)", "    push node.right, then node.left  // left comes out first"]
+            : o === "in"
+              ? ["procedure inorder(root)", "  stack ← []; node ← root", "  while node or stack", "    while node: stack.push(node); node ← node.left", "    node ← stack.pop(); visit(node)", "    node ← node.right"]
+              : ["procedure postorder(root)", "  stack ← [root]; out ← []", "  while stack is not empty", "    node ← stack.pop(); out.push(node)  // root, right, left", "    push node.left, then node.right", "  return reverse(out)  // left, right, root"],
+        run(t) {
+          const r = new Recorder();
+          const stack: number[] = [];
+          const out: number[] = [];
+          const view = (cur?: number) =>
+            treeView(t, {
+              tones: { ...Object.fromEntries(stack.map((id) => [id, "write" as Tone])), ...Object.fromEntries(out.map((id) => [id, "good" as Tone])), ...(cur === undefined ? {} : { [cur]: "active" as Tone }) },
+              list: { label: "stack", items: stack.map((id) => String(t.val[id])) },
+              vars: [{ label: o === "post" ? "collected" : "output", value: fmtList(out.map((id) => t.val[id])) }],
+            });
+          if (o === "in") {
+            let id = t.root;
+            r.push(1, "Dive left, pushing every node, then pop, visit, and turn right.", view());
+            while (id >= 0 || stack.length) {
+              while (id >= 0) {
+                r.ops++;
+                stack.push(id);
+                r.push(3, `Push ${t.val[id]}, go left.`, view(id));
+                id = t.left[id];
+              }
+              id = stack.pop()!;
+              out.push(id);
+              r.push(4, `Pop and visit ${t.val[id]}.`, view(id));
+              id = t.right[id];
+            }
+          } else {
+            stack.push(t.root);
+            r.ops++;
+            r.push(1, o === "pre" ? "Push the root. Pop a node, visit it, push its children right first so the left one is popped next." : "Do a 'root, right, left' preorder, then reverse it: that's exactly 'left, right, root'.", view());
+            while (stack.length) {
+              const id = stack.pop()!;
+              out.push(id);
+              const kids = (o === "pre" ? [t.right[id], t.left[id]] : [t.left[id], t.right[id]]).filter((c) => c >= 0);
+              for (const c of kids) {
+                stack.push(c);
+                r.ops++;
+              }
+              r.push(3, `Pop ${t.val[id]} and ${o === "pre" ? "visit it" : "collect it"}; push ${kids.length ? kids.map((c) => t.val[c]).join(" then ") : "nothing"}.`, view(id));
+            }
+            if (o === "post") out.reverse();
+          }
+          r.push(o === "post" ? 5 : 2, `${orderName[o]}: ${fmtList(out.map((id) => t.val[id]))}. Same O(n), and no recursion, so no risk of a call-stack overflow on a very deep tree.`, view());
+          return { steps: r.steps };
+        },
+      },
+    ],
+    legend: [
+      { label: "Current node", className: "bg-viz-current" },
+      { label: "On the stack", className: "border border-sky-500 bg-sky-500/20" },
+      { label: "Visited (number = order)", className: "border border-emerald-500 bg-emerald-500/20" },
+    ],
+  });
+}
+
+const preorder = makeTraversal("pre", "binary-tree-preorder-traversal");
+const inorder = makeTraversal("in", "binary-tree-inorder-traversal");
+const postorder = makeTraversal("post", "binary-tree-postorder-traversal");
+
+/* ---------- Invert Binary Tree ---------- */
+
+const invertTree = defineProblem<BTree>({
+  slug: "invert-binary-tree",
+  name: "Invert Binary Tree",
+  code: [
+    "procedure invertTree(node)",
+    "  if node is null: return null",
+    "  swap(node.left, node.right)",
+    "  invertTree(node.left)",
+    "  invertTree(node.right)",
+    "  return node",
+  ],
+  opsLabel: ["node visit", "node visits"],
+  presets: [
+    { label: "[4, 2, 7, 1, 3, 6, 9]", input: lo([4, 2, 7, 1, 3, 6, 9]) },
+    { label: "Lopsided", input: lo([1, 2, null, 3, 4, null, null, 5]) },
+    { label: "Full tree of 15", input: lo([8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15]) },
+  ],
+  ...treeInput,
+  solve(t0) {
+    const r = new Recorder();
+    const t = cloneTree(t0);
+    const done = new Set<number>();
+    const view = (tones: Record<number, Tone> = {}) => treeView(t, { tones: { ...Object.fromEntries([...done].map((id) => [id, "good" as Tone])), ...tones }, vars: [{ label: "swapped", value: String(done.size) }] });
+    r.push(0, "Mirror the tree: every node's left and right children trade places. Do it at every node and the whole tree flips.", view());
+    const go = (id: number) => {
+      if (id < 0) return;
+      r.ops++;
+      [t.left[id], t.right[id]] = [t.right[id], t.left[id]];
+      done.add(id);
+      const kids = [t.left[id], t.right[id]].filter((c) => c >= 0).length;
+      r.push(2, kids ? `At ${t.val[id]}: swap its children. Its whole left and right subtrees trade sides.` : `${t.val[id]} is a leaf: swapping two nulls changes nothing.`, view({ [id]: "active" }));
+      go(t.left[id]);
+      go(t.right[id]);
+    };
+    go(t.root);
+    r.push(5, `Done: ${formatTree(t)}. Every node was swapped once: O(n).`, view());
+    return { steps: r.steps };
+  },
+  legend: [
+    { label: "Swapping now", className: "bg-viz-current" },
+    { label: "Swapped", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
+/* ---------- Maximum Depth ---------- */
+
+const maxDepth = defineProblem<BTree>({
+  slug: "maximum-depth-of-binary-tree",
+  name: "Maximum Depth of Binary Tree",
+  code: [
+    "procedure maxDepth(node)",
+    "  if node is null: return 0",
+    "  left ← maxDepth(node.left)",
+    "  right ← maxDepth(node.right)",
+    "  return 1 + max(left, right)",
+  ],
+  opsLabel: ["node visit", "node visits"],
+  raceHint: "Each tick is one node visited. Both are O(n).",
+  presets: [
+    { label: "[3, 9, 20, null, null, 15, 7]", input: lo([3, 9, 20, null, null, 15, 7]) },
+    { label: "Deep on one side", input: lo([1, 2, 3, 4, null, null, null, 5, null, 6]) },
+    { label: "Full tree of 15", input: lo([8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15]) },
+  ],
+  ...treeInput,
+  solve(t) {
+    const r = new Recorder();
+    const depth: Record<number, number> = {};
+    const path: number[] = [];
+    const view = (tones: Record<number, Tone> = {}) =>
+      treeView(t, {
+        tones: { ...Object.fromEntries(path.map((id) => [id, "write" as Tone])), ...Object.fromEntries(Object.keys(depth).map((id) => [Number(id), "good" as Tone])), ...tones },
+        badges: Object.fromEntries(Object.entries(depth).map(([id, d]) => [Number(id), `depth ${d}`])),
+        vars: [],
+      });
+    r.push(0, "A tree's depth is 1 (for the root) plus the deeper of its two subtrees. Ask each child, then combine: the answers flow up from the leaves.", view());
+    const go = (id: number): number => {
+      if (id < 0) return 0;
+      r.ops++;
+      path.push(id);
+      r.push(2, `At ${t.val[id]}: ask both children for their depth.`, view({ [id]: "active" }));
+      const a = go(t.left[id]);
+      const b = go(t.right[id]);
+      path.pop();
+      depth[id] = 1 + Math.max(a, b);
+      r.push(4, `${t.val[id]}: left ${a}, right ${b}, so 1 + max = ${depth[id]}.`, view({ [id]: "active" }));
+      return depth[id];
+    };
+    const d = go(t.root);
+    r.push(4, `The tree is ${d} level${d === 1 ? "" : "s"} deep. O(n) time; the recursion is as deep as the tree.`, view());
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "bfs",
+      label: "Count levels with BFS",
+      code: ["procedure maxDepth(root)", "  queue ← [root]; depth ← 0", "  while queue is not empty", "    depth ← depth + 1", "    take every node on this level; queue their children", "  return depth"],
+      run(t) {
+        const r = new Recorder();
+        let queue = [t.root];
+        let d = 0;
+        const seen: number[] = [];
+        const view = () => treeView(t, { tones: { ...Object.fromEntries(seen.map((id) => [id, "good" as Tone])), ...Object.fromEntries(queue.map((id) => [id, "write" as Tone])) }, list: { label: "queue", items: queue.map((id) => String(t.val[id])) }, vars: [{ label: "depth", value: String(d) }] });
+        r.push(1, "Go level by level and count the levels.", view());
+        while (queue.length) {
+          d++;
+          const next: number[] = [];
+          for (const id of queue) {
+            r.ops++;
+            seen.push(id);
+            next.push(...[t.left[id], t.right[id]].filter((c) => c >= 0));
+          }
+          queue = next;
+          r.push(4, `Level ${d} done.`, view());
+        }
+        r.push(5, `${d} levels.`, view());
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Current node", className: "bg-viz-current" },
+    { label: "Waiting for its children", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Depth known", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
+/* ---------- Diameter ---------- */
+
+const diameter = defineProblem<BTree>({
+  slug: "diameter-of-binary-tree",
+  name: "Diameter of Binary Tree",
+  code: [
+    "procedure diameterOfBinaryTree(root)",
+    "  best ← 0; height(root); return best",
+    "procedure height(node)",
+    "  if node is null: return 0",
+    "  l ← height(node.left); r ← height(node.right)",
+    "  best ← max(best, l + r)  // longest path that bends at node",
+    "  return 1 + max(l, r)",
+  ],
+  opsLabel: ["node visit", "node visits"],
+  raceHint: "Each tick is one node visited. Computing heights again for every node costs O(n²).",
+  presets: [
+    { label: "[1, 2, 3, 4, 5]", input: lo([1, 2, 3, 4, 5]) },
+    { label: "Longest path skips the root", input: lo([1, 2, null, 3, 4, 5, null, null, 6, 7, null, null, 8]) },
+    { label: "Full tree of 15", input: lo([8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15]) },
+  ],
+  ...treeInput,
+  solve(t) {
+    const r = new Recorder();
+    const h: Record<number, number> = {};
+    let best = 0;
+    let bestAt = -1;
+    const view = (tones: Record<number, Tone> = {}, edgeTones: Record<number, Tone> = {}) =>
+      treeView(t, {
+        tones: { ...Object.fromEntries(Object.keys(h).map((id) => [Number(id), "good" as Tone])), ...tones },
+        edgeTones,
+        badges: Object.fromEntries(Object.entries(h).map(([id, v]) => [Number(id), `h ${v}`])),
+        vars: [{ label: "best", value: bestAt < 0 ? "0" : `${best} (bends at ${t.val[bestAt]})`, tone: "good" }],
+      });
+    r.push(1, "The longest path (counted in edges) goes up from one leaf to some node and back down to another leaf. At each node, the longest path that bends there is height(left) + height(right).", view());
+    const go = (id: number): number => {
+      if (id < 0) return 0;
+      r.ops++;
+      const a = go(t.left[id]);
+      const b = go(t.right[id]);
+      h[id] = 1 + Math.max(a, b);
+      const better = a + b > best;
+      if (better) {
+        best = a + b;
+        bestAt = id;
+      }
+      r.push(better ? 5 : 4, `${t.val[id]}: left height ${a}, right height ${b}. A path bending here is ${a + b} edges${better ? ": the longest so far." : "."} Its height is ${h[id]}.`, view({ [id]: "active" }));
+      return h[id];
+    };
+    go(t.root);
+    // Highlight the best path: down the taller side on both sides of the bend.
+    const edges: Record<number, Tone> = {};
+    const down = (id: number) => {
+      while (id >= 0) {
+        edges[id] = "good";
+        const [L, R] = [t.left[id], t.right[id]];
+        id = (L >= 0 ? h[L] : 0) >= (R >= 0 ? h[R] : 0) ? L : R;
+      }
+    };
+    if (bestAt >= 0) {
+      if (t.left[bestAt] >= 0) down(t.left[bestAt]);
+      if (t.right[bestAt] >= 0) down(t.right[bestAt]);
+    }
+    r.push(1, `The diameter is ${best} edges, found in one pass: each node computed its height once and checked the path through itself.`, view({ ...(bestAt >= 0 ? { [bestAt]: "active" } : {}) }, edges));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "brute",
+      label: "Recompute heights at every node",
+      code: ["procedure diameter(node)", "  if node is null: return 0", "  through ← height(node.left) + height(node.right)  // walks the subtree", "  return max(through, diameter(node.left), diameter(node.right))"],
+      run(t) {
+        const r = new Recorder();
+        let best = 0;
+        const height = (id: number): number => {
+          if (id < 0) return 0;
+          r.ops++;
+          return 1 + Math.max(height(t.left[id]), height(t.right[id]));
+        };
+        const view = (cur?: number) => treeView(t, { tones: cur === undefined ? {} : { [cur]: "active" }, vars: [{ label: "best", value: String(best) }] });
+        r.push(0, "For every node, measure both subtree heights from scratch.", view());
+        const go = (id: number) => {
+          if (id < 0) return;
+          r.ops++;
+          const through = height(t.left[id]) + height(t.right[id]);
+          best = Math.max(best, through);
+          r.push(2, `${t.val[id]}: ${through} edges through it (heights walked again).`, view(id));
+          go(t.left[id]);
+          go(t.right[id]);
+        };
+        go(t.root);
+        r.push(3, `Diameter ${best}, after ${r.ops} visits.`, view());
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Current node", className: "bg-viz-current" },
+    { label: "Height known", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Longest path", className: "bg-emerald-500" },
+  ],
+});
+
+/* ---------- Serialize and Deserialize ---------- */
+
+const serializeTree = defineProblem<BTree>({
+  slug: "serialize-and-deserialize-binary-tree",
+  name: "Serialize and Deserialize Binary Tree",
+  code: [
+    "procedure serialize(node)  // preorder, nulls included",
+    "  if node is null: out.push('#'); return",
+    "  out.push(node.val)",
+    "  serialize(node.left); serialize(node.right)",
+    "procedure deserialize(tokens)",
+    "  t ← tokens.next()",
+    "  if t == '#': return null",
+    "  node ← new node(t)",
+    "  node.left ← deserialize(tokens); node.right ← deserialize(tokens)",
+    "  return node",
+  ],
+  opsLabel: ["token", "tokens"],
+  presets: [
+    { label: "[1, 2, 3, null, null, 4, 5]", input: lo([1, 2, 3, null, null, 4, 5]) },
+    { label: "[5, 3, 8, 1, 4]", input: lo([5, 3, 8, 1, 4]) },
+  ],
+  ...treeInput,
+  solve(t) {
+    const r = new Recorder();
+    const tokens: string[] = [];
+    const seen: number[] = [];
+    const view1 = (tones: Record<number, Tone> = {}) => treeView(t, { tones: { ...Object.fromEntries(seen.map((id) => [id, "good" as Tone])), ...tones }, vars: [{ label: "phase", value: "1: serialize" }], results: { label: "string", items: [...tokens] } });
+    r.push(0, "Write the tree out in preorder, with '#' for every missing child. The '#' marks are what make it rebuildable: they say exactly where each subtree ends.", view1());
+    const ser = (id: number) => {
+      r.ops++;
+      if (id < 0) {
+        tokens.push("#");
+        return;
+      }
+      tokens.push(String(t.val[id]));
+      seen.push(id);
+      r.push(2, `Write ${t.val[id]}, then its left subtree, then its right.`, view1({ [id]: "active" }));
+      ser(t.left[id]);
+      ser(t.right[id]);
+      r.push(3, `${t.val[id]}'s subtree is written: ${tokens.join(",")}.`, view1({ [id]: "active" }));
+    };
+    ser(t.root);
+    const copy: BTree = { val: [], left: [], right: [], root: -1 };
+    let k = 0;
+    const made: number[] = [];
+    const view2 = (cur?: number) =>
+      treeView(copy, { tones: { ...Object.fromEntries(made.map((id) => [id, "good" as Tone])), ...(cur === undefined ? {} : { [cur]: "active" as Tone }) }, vars: [{ label: "phase", value: "2: deserialize" }, { label: "next token", value: k < tokens.length ? tokens[k] : "—" }], results: { label: "tokens read", items: tokens.slice(0, k) } });
+    r.push(4, `The string: "${tokens.join(",")}". Now read it back, token by token, in the same preorder.`, { ...view2(), nodes: [], edges: [], pos: [] });
+    const des = (parent: number, side: "left" | "right" | null): number => {
+      const tok = tokens[k++];
+      r.ops++;
+      if (tok === "#") return -1;
+      const id = copy.val.length;
+      copy.val.push(Number(tok));
+      copy.left.push(-1);
+      copy.right.push(-1);
+      if (parent < 0) copy.root = id;
+      else copy[side!][parent] = id;
+      made.push(id);
+      r.push(7, `Token ${tok}: make a node${parent < 0 ? " (the root)" : ` as ${copy.val[parent]}'s ${side} child`}. The next tokens build its left subtree.`, view2(id));
+      copy.left[id] = des(id, "left");
+      copy.right[id] = des(id, "right");
+      return id;
+    };
+    des(-1, null);
+    r.push(9, `Rebuilt: ${formatTree(copy)}. Both directions read every node and every '#' once: O(n).`, view2());
+    return { steps: r.steps };
+  },
+  legend: [
+    { label: "Current node", className: "bg-viz-current" },
+    { label: "Written / rebuilt", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
+/* ---------- Construct from Preorder and Inorder ---------- */
+
+type PreIn = { pre: number[]; ino: number[] };
+
+function parsePreIn(text: string): PreIn | string {
+  const parts = splitTwo(text, "preorder ; inorder");
+  if (typeof parts === "string") return parts;
+  const lists = parts.map((p) => p.replace(/[[\]]/g, "").split(/[\s,]+/).filter(Boolean).map(Number));
+  const [pre, ino] = lists;
+  if (!pre.length || pre.length > MAX_NODES || pre.some((v) => !Number.isInteger(v) || v < -99 || v > 99)) return `Give 1 to ${MAX_NODES} whole numbers from -99 to 99.`;
+  if (new Set(pre).size !== pre.length) return "Values must be distinct, or the inorder position is ambiguous.";
+  if (ino.length !== pre.length || [...ino].sort((a, b) => a - b).join() !== [...pre].sort((a, b) => a - b).join()) return "Both lists need the same values.";
+  // Check they describe a real tree.
+  let p = 0;
+  const ok = (lo: number, hi: number): boolean => {
+    if (lo > hi) return true;
+    const k = ino.indexOf(pre[p++]);
+    if (k < lo || k > hi) return false;
+    return ok(lo, k - 1) && ok(k + 1, hi);
+  };
+  if (!ok(0, ino.length - 1)) return "Those two orders don't come from the same tree.";
+  return { pre, ino };
+}
+
+function buildRun({ pre, ino }: PreIn, scan: boolean) {
+  const r = new Recorder();
+  const t: BTree = { val: [], left: [], right: [], root: -1 };
+  const made: number[] = [];
+  let p = 0;
+  const pos = new Map(ino.map((v, i) => [v, i]));
+  if (!scan) r.ops += ino.length;
+  const view = (cur: number | undefined, range: string) =>
+    treeView(t, {
+      tones: { ...Object.fromEntries(made.map((id) => [id, "good" as Tone])), ...(cur === undefined ? {} : { [cur]: "active" as Tone }) },
+      vars: [{ label: "next root (preorder)", value: p < pre.length ? String(pre[p]) : "—" }, { label: "inorder range", value: range }],
+      results: { label: "preorder used", items: pre.slice(0, p).map(String) },
+    });
+  r.push(scan ? 0 : 1, scan ? "Same recursion, but find each root in the inorder list by scanning it." : `Preorder lists every subtree's root first. Inorder puts the left subtree before the root and the right subtree after. A hash map from value to inorder position makes each split O(1) (${ino.length} steps to build it).`, { ...view(undefined, "—"), nodes: [], edges: [], pos: [] });
+  const make = (lo: number, hi: number, parent: number, side: "left" | "right" | null): number => {
+    if (lo > hi) return -1;
+    const v = pre[p++];
+    let k: number;
+    if (scan) {
+      k = lo;
+      while (ino[k] !== v) {
+        r.ops++;
+        k++;
+      }
+      r.ops++;
+    } else {
+      k = pos.get(v)!;
+      r.ops++;
+    }
+    const id = t.val.length;
+    t.val.push(v);
+    t.left.push(-1);
+    t.right.push(-1);
+    if (parent < 0) t.root = id;
+    else t[side!][parent] = id;
+    made.push(id);
+    const leftPart = ino.slice(lo, k);
+    const rightPart = ino.slice(k + 1, hi + 1);
+    r.push(scan ? 2 : 7, `${v} is the next preorder value, so it's this subtree's root. In inorder it's at ${k}: ${leftPart.length ? fmtList(leftPart) : "nothing"} goes left, ${rightPart.length ? fmtList(rightPart) : "nothing"} goes right.${scan ? ` (Found by scanning ${k - lo + 1} value${k - lo ? "s" : ""}.)` : ""}`, view(id, fmtList(ino.slice(lo, hi + 1))));
+    t.left[id] = make(lo, k - 1, id, "left");
+    t.right[id] = make(k + 1, hi, id, "right");
+    return id;
+  };
+  make(0, ino.length - 1, -1, null);
+  r.push(scan ? 3 : 9, `Rebuilt: ${formatTree(t)}, after ${r.ops} steps${scan ? ". On a lopsided tree every scan is long: O(n²)." : ": O(n)."}`, view(undefined, "—"));
+  return { steps: r.steps };
+}
+
+const buildTree = defineProblem<PreIn>({
+  slug: "construct-binary-tree-from-preorder-and-inorder-traversal",
+  name: "Construct Binary Tree from Preorder and Inorder Traversal",
+  code: [
+    "procedure buildTree(preorder, inorder)",
+    "  pos ← map from each value to its index in inorder",
+    "  p ← 0  // next root, in preorder",
+    "  return make(0, n − 1)",
+    "procedure make(lo, hi)  // inorder[lo..hi] is this subtree",
+    "  if lo > hi: return null",
+    "  root ← new node(preorder[p]); p ← p + 1",
+    "  k ← pos[root.val]  // left of k: left subtree; right of k: right",
+    "  root.left ← make(lo, k − 1); root.right ← make(k + 1, hi)",
+    "  return root",
+  ],
+  opsLabel: ["step", "steps"],
+  raceHint: "Each tick is one step: a map lookup, or one value checked while scanning inorder.",
+  presets: [
+    { label: "LeetCode example", input: { pre: [3, 9, 20, 15, 7], ino: [9, 3, 15, 20, 7] } },
+    { label: "Seven nodes", input: { pre: [8, 4, 2, 6, 12, 10, 14], ino: [2, 4, 6, 8, 10, 12, 14] } },
+    { label: "Lopsided (scan is slow)", input: { pre: [9, 8, 7, 6, 5, 4, 3, 2, 1], ino: [1, 2, 3, 4, 5, 6, 7, 8, 9] } },
+  ],
+  inputHint: "preorder ; inorder, e.g. 3, 9, 20, 15, 7 ; 9, 3, 15, 20, 7",
+  parse: parsePreIn,
+  format: ({ pre, ino }) => `${pre.join(", ")} ; ${ino.join(", ")}`,
+  solve: (input) => buildRun(input, false),
+  rivals: [
+    {
+      id: "scan",
+      label: "Scan inorder for each root",
+      code: ["procedure make(lo, hi)", "  if lo > hi: return null", "  k ← scan inorder[lo..hi] for preorder[p]  // O(n)", "  build left from lo..k − 1, right from k + 1..hi"],
+      run: (input) => buildRun(input, true),
+    },
+  ],
+  legend: [
+    { label: "Just built", className: "bg-viz-current" },
+    { label: "Built", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
 export const treeProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [levelOrder, validateBst, lcaBst, kthSmallest, deleteNode, trie].map((p) => [p.slug, p]),
+  [
+    preorder,
+    inorder,
+    postorder,
+    levelOrder,
+    maxDepth,
+    invertTree,
+    diameter,
+    validateBst,
+    lcaBst,
+    kthSmallest,
+    deleteNode,
+    buildTree,
+    serializeTree,
+    trie,
+  ].map((p) => [p.slug, p]),
 );
 

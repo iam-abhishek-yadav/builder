@@ -41,6 +41,12 @@ const marksLabel: Record<MazeSlug, string | null> = {
   kruskals: "Region just merged",
   "recursive-division": "Chamber being split",
   "binary-tree": null,
+  wilsons: "Random walk (loops erased)",
+  "aldous-broder": null,
+  "hunt-and-kill": "Rooms scanned by the hunt",
+  sidewinder: "Current run",
+  ellers: "Set being joined",
+  "growing-tree": "Active list",
 };
 
 /**
@@ -250,7 +256,7 @@ export function MazeVisualizer({ slug }: { slug: MazeSlug }) {
             { label: "Passage", className: "border bg-card" },
             ...legendMarks.map((label) => ({ label, className: cellClass.marked })),
             { label: "Working on now", className: cellClass.focus },
-            ...(lanes.some((l) => l.slug === "kruskals") ? [{ label: "Wall kept (would make a loop)", className: cellClass.reject }] : []),
+            ...(lanes.some((l) => l.slug === "kruskals" || l.slug === "ellers") ? [{ label: "Wall kept (would make a loop)", className: cellClass.reject }] : []),
             { label: "Path from S to G", className: cellClass.path },
           ]}
         />

@@ -1561,6 +1561,857 @@ const minimumWeightCycle = defineProblem<CycleInput>({
   legend: cycleLegend,
 });
 
+/* ---------- Cheapest Flights Within K Stops ---------- */
+
+type FlightInput = { source: number; target: number; k: number; n: number; edges: [number, number, number][] };
+
+const FLIGHT_DFS_LIMIT = 3000;
+
+function flightView(input: FlightInput, cost: number[], tone: (i: number) => Tone, edgeTone: (k: number) => Tone, vars: Var[], list?: GraphView["list"]): GraphView {
+  return {
+    kind: "graph",
+    nodes: cost.map((c, i) => ({ label: i === input.source ? `${i} src` : i === input.target ? `${i} dst` : String(i), tone: tone(i), badge: c === Infinity ? "∞" : String(c) })),
+    edges: input.edges.map(([u, v, w], k) => ({ from: u, to: v, arrow: true, label: String(w), tone: edgeTone(k) })),
+    vars,
+    list,
+  };
+}
+
+function countFlightCalls({ source, target, k, n, edges }: FlightInput) {
+  const out: [number, number][][] = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of edges) out[u].push([v, w]);
+  let calls = 0;
+  const dfs = (u: number, used: number) => {
+    if (calls > FLIGHT_DFS_LIMIT) return;
+    if (u === target || used === k + 1) return;
+    for (const [v] of out[u]) {
+      calls++;
+      dfs(v, used + 1);
+    }
+  };
+  dfs(source, 0);
+  return calls;
+}
+
+const cheapestFlights = defineProblem<FlightInput>({
+  slug: "cheapest-flights-within-k-stops",
+  name: "Cheapest Flights Within K Stops",
+  code: [
+    "procedure findCheapestPrice(n, flights, src, dst, k)",
+    "  cost[src] ← 0; cost[others] ← ∞",
+    "  repeat k + 1 times  // round r allows r flights",
+    "    prev ← copy of cost",
+    "    for each flight u → v costing w",
+    "      if prev[u] + w < cost[v]",
+    "        cost[v] ← prev[u] + w",
+    "    if nothing changed: stop early",
+    "  return cost[dst], or −1 if it's ∞",
+  ],
+  opsLabel: ["flight check", "flight checks"],
+  presets: [
+    { label: "LeetCode example, k = 1", input: { source: 0, target: 3, k: 1, n: 4, edges: [[0, 1, 1], [1, 2, 1], [2, 0, 1], [1, 3, 6], [2, 3, 2]] } },
+    { label: "The cheap route has too many stops", input: { source: 0, target: 4, k: 2, n: 5, edges: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 4, 1], [0, 4, 9], [1, 4, 7]] } },
+    {
+      label: "Many routes, k = 5 (trying them all is slow)",
+      input: { source: 0, target: 5, k: 5, n: 6, edges: [[0, 1, 2], [0, 2, 4], [1, 2, 1], [2, 1, 1], [1, 3, 5], [2, 3, 2], [3, 1, 1], [2, 4, 6], [3, 4, 1], [4, 2, 2], [3, 5, 7], [4, 5, 2]] },
+    },
+    { label: "No route within k stops", input: { source: 0, target: 3, k: 1, n: 4, edges: [[0, 1, 1], [1, 2, 1], [2, 3, 1]] } },
+  ],
+  inputHint: "src dst k ; flights u>v:price, e.g. 0 3 1 ; 0>1:1, 1>2:1, 1>3:6, 2>3:2",
+  parse(text) {
+    const parts = splitTwo(text, "src dst k ; flights, e.g. 0 3 1 ; 0>1:1, 1>3:6");
+    if (typeof parts === "string") return parts;
+    const head = parts[0].split(/[\s,]+/).filter(Boolean).map(Number);
+    if (head.length !== 3 || head.some((x) => !Number.isInteger(x) || x < 0)) return "Start with three whole numbers: src dst k.";
+    const edges = parseEdgeList(parts[1], ">", true, 7);
+    if (typeof edges === "string") return edges;
+    if (!edges.length) return "Add at least one flight.";
+    const [source, target, k] = head;
+    const n = Math.max(source, target, ...edges.flatMap(([u, v]) => [u, v])) + 1;
+    if (n > 8) return "Cities are numbered 0 to 7.";
+    if (source === target) return "src and dst must be different cities.";
+    if (k > 6) return "k must be from 0 to 6.";
+    return { source, target, k, n, edges: edges as [number, number, number][] };
+  },
+  format: ({ source, target, k, edges }) => `${source} ${target} ${k} ; ${edges.map(([u, v, w]) => `${u}>${v}:${w}`).join(", ")}`,
+  solve(input) {
+    const { source, target, k, n, edges } = input;
+    const rec = new Recorder();
+    let cost = Array(n).fill(Infinity);
+    cost[source] = 0;
+    let prev = [...cost];
+    let round = 0;
+    const view = (hot: number | null, improved: boolean, final = false) =>
+      flightView(
+        input,
+        cost,
+        (i) => (hot !== null && edges[hot][1] === i && improved ? "active" : final && i === target ? (cost[i] < Infinity ? "good" : "bad") : cost[i] < Infinity ? "write" : "idle"),
+        (e) => (e === hot ? (improved ? "good" : "active") : "idle"),
+        [
+          { label: "round", value: `${round} / ${k + 1}` },
+          { label: `cost[${target}]`, value: cost[target] === Infinity ? "∞" : String(cost[target]), tone: cost[target] < Infinity ? "good" : undefined },
+        ],
+        { label: "prev (costs at the start of this round)", items: prev.map((c, i) => `${i}:${c === Infinity ? "∞" : c}`) },
+      );
+    rec.push(1, `Start at city ${source} for free. With at most ${plural(k, "stop")} we can take at most ${plural(k + 1, "flight")}, so run ${plural(k + 1, "round")}.`, view(null, false));
+    for (round = 1; round <= k + 1; round++) {
+      prev = [...cost];
+      rec.push(3, `Round ${round}: freeze the costs from before the round. Reading only prev means each round adds at most one more flight.`, view(null, false));
+      let changed = false;
+      edges.forEach(([u, v, w], e) => {
+        rec.ops++;
+        const better = prev[u] + w < cost[v];
+        if (better) {
+          cost = [...cost];
+          cost[v] = prev[u] + w;
+          changed = true;
+        }
+        rec.push(
+          better ? 6 : 5,
+          prev[u] === Infinity
+            ? `Flight ${u} → ${v}: city ${u} wasn't reachable before this round, so skip.`
+            : better
+              ? `Flight ${u} → ${v}: ${prev[u]} + ${w} = ${cost[v]} beats the old cost. City ${v} is now reachable for ${cost[v]}.`
+              : `Flight ${u} → ${v}: ${prev[u]} + ${w} = ${prev[u] + w}, no cheaper than ${cost[v]}.`,
+          view(e, better),
+        );
+      });
+      if (!changed) {
+        rec.push(7, `Nothing got cheaper in round ${round}, and more rounds can't help: stop.`, view(null, false));
+        break;
+      }
+    }
+    round = Math.min(round, k + 1);
+    const ans = cost[target];
+    rec.push(
+      8,
+      ans === Infinity ? `City ${target} can't be reached with at most ${plural(k, "stop")}: return −1.` : `The cheapest trip to city ${target} with at most ${plural(k, "stop")} costs ${ans}. Each round checked every flight once: O(k · E).`,
+      view(null, false, true),
+    );
+    return { steps: rec.steps };
+  },
+  rivals: [
+    {
+      id: "dfs",
+      label: "Try every route",
+      code: [
+        "procedure cheapestAll(u, flightsTaken, spent)",
+        "  if u == dst: best ← min(best, spent); return",
+        "  if flightsTaken == k + 1: return  // out of stops",
+        "  for each flight u → v costing w",
+        "    cheapestAll(v, flightsTaken + 1, spent + w)",
+      ],
+      unavailable: (input) =>
+        countFlightCalls(input) > FLIGHT_DFS_LIMIT ? `Trying every route takes more than ${FLIGHT_DFS_LIMIT.toLocaleString("en-US")} flight checks here, too many to animate.` : null,
+      run(input) {
+        const { source, target, k, n, edges } = input;
+        const rec = new Recorder();
+        const seen = Array(n).fill(Infinity);
+        seen[source] = 0;
+        let best = Infinity;
+        const route: number[] = [];
+        const view = (cur: number | null) =>
+          flightView(
+            input,
+            seen,
+            (i) => (i === cur ? "active" : i === target && best < Infinity ? "good" : seen[i] < Infinity ? "write" : "idle"),
+            (e) => (route.includes(e) ? "compare" : "idle"),
+            [{ label: "best", value: best === Infinity ? "∞" : String(best), tone: best < Infinity ? "good" : undefined }],
+            { label: "Route so far", items: [String(source), ...route.map((e) => String(edges[e][1]))] },
+          );
+        rec.push(0, `Walk every route from city ${source} that uses at most ${plural(k + 1, "flight")}, and keep the cheapest that ends at ${target}.`, view(source));
+        const dfs = (u: number, used: number, spent: number) => {
+          if (u === target) {
+            const better = spent < best;
+            if (better) best = spent;
+            rec.push(1, `Reached city ${target} for ${spent}${better ? ": the cheapest so far" : `, no better than ${best}`}.`, view(u));
+            return;
+          }
+          if (used === k + 1) {
+            rec.push(2, `Out of flights at city ${u}: back up.`, view(u));
+            return;
+          }
+          edges.forEach(([a, v, w], e) => {
+            if (a !== u) return;
+            rec.ops++;
+            route.push(e);
+            seen[v] = Math.min(seen[v], spent + w);
+            dfs(v, used + 1, spent + w);
+            route.pop();
+          });
+        };
+        dfs(source, 0, 0);
+        rec.push(
+          1,
+          best === Infinity ? `No route reaches city ${target}: −1, after ${plural(rec.ops, "flight check")}.` : `Cheapest is ${best}, but it walked every route: ${plural(rec.ops, "flight check")}, and the count grows exponentially with k.`,
+          view(null),
+        );
+        return { steps: rec.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Reachable (number = cheapest so far)", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Flight that just made a city cheaper", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Current flight", className: "border border-viz-current bg-viz-current/15" },
+    { label: "Route being tried", className: "border border-amber-500 bg-amber-400/25" },
+  ],
+});
+
+/* ---------- Floyd-Warshall (all-pairs shortest paths) ---------- */
+
+type ApspInput = { n: number; edges: [number, number, number][] };
+
+const cellText = (d: number) => (d === Infinity ? "∞" : String(d));
+
+function apspTable(n: number, dist: number[][], current?: [number, number], deps?: [number, number][], path?: [number, number][], vars: Var[] = []) {
+  return {
+    kind: "table" as const,
+    rowLabels: Array.from({ length: n }, (_, i) => `from ${i}`),
+    colLabels: Array.from({ length: n }, (_, j) => `to ${j}`),
+    values: dist.map((row) => row.map(cellText)),
+    current,
+    deps,
+    path,
+    vars,
+  };
+}
+
+function apspInit({ n, edges }: ApspInput) {
+  const dist = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)));
+  for (const [u, v, w] of edges) dist[u][v] = Math.min(dist[u][v], w);
+  return dist;
+}
+
+function parseApsp(text: string): ApspInput | string {
+  const edges = parseEdgeList(text, ">", true, 5);
+  if (typeof edges === "string") return edges;
+  if (!edges.length) return "Add at least one edge.";
+  const n = Math.max(...edges.flatMap(([u, v]) => [u, v])) + 1;
+  return { n, edges: edges as [number, number, number][] };
+}
+
+const floydWarshall = defineProblem<ApspInput>({
+  slug: "floyd-warshall",
+  name: "Floyd-Warshall (All-Pairs Shortest Paths)",
+  code: [
+    "procedure floydWarshall(n, edges)",
+    "  dist[i][j] ← edge weight, 0 when i == j, else ∞",
+    "  for k ← 0 to n − 1  // now allow k as a stop",
+    "    for i ← 0 to n − 1",
+    "      if dist[i][k] == ∞: continue",
+    "      for j ← 0 to n − 1",
+    "        if dist[i][k] + dist[k][j] < dist[i][j]",
+    "          dist[i][j] ← dist[i][k] + dist[k][j]",
+    "  return dist",
+  ],
+  opsLabel: ["check", "checks"],
+  presets: [
+    { label: "Four nodes", input: { n: 4, edges: [[0, 1, 3], [1, 2, 1], [2, 3, 2], [0, 3, 9], [3, 0, 2], [1, 3, 5]] } },
+    { label: "A chain listed backwards", input: { n: 6, edges: [[4, 5, 1], [3, 4, 1], [2, 3, 1], [1, 2, 1], [0, 1, 1]] } },
+    {
+      label: "Dense: lots of edges",
+      input: { n: 5, edges: [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5], [3, 4, 3], [4, 0, 2], [1, 4, 7], [4, 2, 1], [3, 0, 6], [2, 4, 8], [4, 1, 3]] },
+    },
+  ],
+  inputHint: "directed edges u>v:weight on nodes 0–5, e.g. 0>1:3, 1>2:1, 2>0:4",
+  parse: parseApsp,
+  format: ({ edges }) => edges.map(([u, v, w]) => `${u}>${v}:${w}`).join(", "),
+  solve(input) {
+    const { n } = input;
+    const rec = new Recorder();
+    const dist = apspInit(input);
+    let kk = -1;
+    const vars = (): Var[] => [{ label: "via k", value: kk < 0 ? "none yet" : String(kk) }];
+    const snap = (current?: [number, number], deps?: [number, number][], path?: [number, number][]) => apspTable(n, dist.map((r) => [...r]), current, deps, path, vars());
+    rec.push(1, "Start with the direct edges only. dist[i][j] is ∞ where there's no edge.", snap());
+    for (let k = 0; k < n; k++) {
+      kk = k;
+      rec.push(2, `Now paths may also pass through node ${k}. Row ${k} and column ${k} are the ingredients.`, snap(undefined, undefined, [...Array.from({ length: n }, (_, j) => [k, j] as [number, number]), ...Array.from({ length: n }, (_, i) => [i, k] as [number, number])]));
+      for (let i = 0; i < n; i++) {
+        if (i === k) continue;
+        if (dist[i][k] === Infinity) {
+          rec.ops++;
+          rec.push(4, `Node ${i} can't reach ${k} yet, so going through ${k} can't help row ${i}: skip it.`, snap([i, k]));
+          continue;
+        }
+        for (let j = 0; j < n; j++) {
+          if (j === k || j === i) continue;
+          rec.ops++;
+          const via = dist[i][k] + dist[k][j];
+          const better = via < dist[i][j];
+          const old = dist[i][j];
+          if (better) dist[i][j] = via;
+          if (dist[k][j] === Infinity) continue;
+          rec.push(
+            better ? 7 : 6,
+            better
+              ? `${i} → ${k} → ${j} costs ${dist[i][k]} + ${dist[k][j]} = ${via}, better than ${cellText(old)}.`
+              : `${i} → ${k} → ${j} would cost ${via}, no better than ${cellText(old)}.`,
+            snap([i, j], [[i, k], [k, j]]),
+          );
+        }
+      }
+    }
+    kk = n - 1;
+    rec.push(8, `Done: every pair's shortest distance, after ${plural(rec.ops, "check")}. Always O(n³), however many edges there are.`, snap());
+    return { steps: rec.steps };
+  },
+  rivals: [
+    {
+      id: "bellman-ford-each",
+      label: "Bellman-Ford from every node",
+      code: [
+        "procedure allPairsBellmanFord(n, edges)",
+        "  for each source s",
+        "    dist[s][s] ← 0; dist[s][others] ← ∞",
+        "    repeat up to n − 1 rounds",
+        "      for each edge u → v taking w",
+        "        if dist[s][u] + w < dist[s][v]",
+        "          dist[s][v] ← dist[s][u] + w",
+        "      if nothing changed this round: stop",
+        "  return dist",
+      ],
+      run(input) {
+        const { n, edges } = input;
+        const rec = new Recorder();
+        const dist = Array.from({ length: n }, () => Array(n).fill(Infinity) as number[]);
+        let src = -1;
+        const snap = (current?: [number, number], deps?: [number, number][]) =>
+          apspTable(n, dist.map((r) => [...r]), current, deps, undefined, [{ label: "source", value: src < 0 ? "none yet" : String(src) }]);
+        rec.push(0, "Fill the table one row at a time: a full single-source Bellman-Ford for each starting node.", snap());
+        for (src = 0; src < n; src++) {
+          dist[src][src] = 0;
+          rec.push(2, `Row ${src}: start from node ${src}.`, snap([src, src]));
+          for (let round = 1; round < n; round++) {
+            let changed = false;
+            for (const [u, v, w] of edges) {
+              rec.ops++;
+              if (dist[src][u] + w < dist[src][v]) {
+                dist[src][v] = dist[src][u] + w;
+                changed = true;
+                rec.push(6, `From ${src}, edge ${u} → ${v} improves node ${v} to ${dist[src][v]}.`, snap([src, v], [[src, u]]));
+              }
+            }
+            if (!changed) {
+              rec.push(7, `Round ${round} changed nothing in row ${src}: next source.`, snap());
+              break;
+            }
+          }
+        }
+        rec.push(8, `Done, after ${plural(rec.ops, "edge check")}: n runs of O(n · E), which on a dense graph is O(n⁴).`, snap());
+        return { steps: rec.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Cell being updated", className: "border border-viz-current bg-viz-current/15" },
+    { label: "The two cells it adds up", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Row and column of the new stop k", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
+/* ---------- Clone Graph ---------- */
+
+function cloneLayout(n: number): [number, number][] {
+  const pos: [number, number][] = [];
+  for (let side = 0; side < 2; side++)
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+      pos.push([(side ? 0.8 : 0.2) + 0.17 * Math.cos(a), 0.5 + 0.46 * Math.sin(a)]);
+    }
+  return pos;
+}
+
+function cloneView(
+  { n, edges }: GraphInput,
+  copied: boolean[],
+  cloneEdges: Set<number>,
+  cur: number | null,
+  hot: number | null,
+  vars: Var[],
+  list: GraphView["list"],
+): GraphView {
+  return {
+    kind: "graph",
+    nodes: [
+      ...Array.from({ length: n }, (_, i) => ({ label: String(i), tone: (i === cur ? "active" : copied[i] ? "good" : "idle") as Tone })),
+      ...Array.from({ length: n }, (_, i) => ({ label: `${i}′`, tone: (copied[i] ? "write" : "dim") as Tone })),
+    ],
+    edges: [
+      ...edges.map(([a, b], k) => ({ from: a, to: b, tone: (k === hot ? "active" : "idle") as Tone })),
+      ...edges.flatMap(([a, b], k) => (cloneEdges.has(k) ? [{ from: n + a, to: n + b, tone: (k === hot ? "good" : "write") as Tone }] : [])),
+    ],
+    pos: cloneLayout(n),
+    vars,
+    list,
+  };
+}
+
+function cloneRun(input: GraphInput, dfsMode: boolean) {
+  const { n, edges } = input;
+  const rec = new Recorder();
+  const adj: [number, number][][] = Array.from({ length: n }, () => []);
+  edges.forEach(([a, b], k) => {
+    adj[a].push([b, k]);
+    adj[b].push([a, k]);
+  });
+  const copied = Array(n).fill(false);
+  const cloneEdges = new Set<number>();
+  const queue: number[] = [];
+  let head = 0;
+  const vars = (): Var[] => [{ label: "copies", value: `${copied.filter(Boolean).length} / ${n}` }];
+  const list = (): GraphView["list"] =>
+    dfsMode ? { label: "Copies made (old → new)", items: copied.flatMap((c, i) => (c ? [`${i}→${i}′`] : [])) } : { label: "Queue", items: queue.slice(head).map(String) };
+  const view = (cur: number | null, hot: number | null) => cloneView(input, copied, cloneEdges, cur, hot, vars(), list());
+  if (!dfsMode) {
+    copied[0] = true;
+    queue.push(0);
+    rec.push(1, "Copy node 0 and remember it in the map (old → new). Then BFS: every node we take off the queue gets its neighbour list copied.", view(0, null));
+    while (head < queue.length) {
+      const u = queue[head++];
+      rec.push(4, `Take node ${u}: copy each of its ${plural(adj[u].length, "edge")}.`, view(u, null));
+      for (const [v, k] of adj[u]) {
+        rec.ops++;
+        const fresh = !copied[v];
+        if (fresh) {
+          copied[v] = true;
+          queue.push(v);
+        }
+        cloneEdges.add(k);
+        rec.push(
+          fresh ? 7 : 8,
+          fresh ? `Neighbour ${v} has no copy yet: make ${v}′, queue ${v}, and link ${u}′ to ${v}′.` : `Neighbour ${v} already has a copy: just link ${u}′ to the existing ${v}′. The map stops us copying it twice.`,
+          view(u, k),
+        );
+      }
+    }
+    rec.push(9, `Done: ${plural(copied.filter(Boolean).length, "node")} copied, each edge looked at from both ends: O(V + E).`, view(null, null));
+    return { steps: rec.steps };
+  }
+  const dfs = (u: number): void => {
+    copied[u] = true;
+    rec.push(2, `Make ${u}′ and put it in the map before visiting neighbours, so a cycle back to ${u} finds it.`, view(u, null));
+    for (const [v, k] of adj[u]) {
+      rec.ops++;
+      cloneEdges.add(k);
+      if (copied[v]) {
+        rec.push(4, `${v} already has a copy: link ${u}′ to ${v}′.`, view(u, k));
+        continue;
+      }
+      rec.push(4, `${v} has no copy yet: go deeper.`, view(u, k));
+      dfs(v);
+    }
+  };
+  rec.push(0, "Clone with recursion: copy a node, then clone each neighbour.", view(null, null));
+  dfs(0);
+  rec.push(5, `Done: ${plural(copied.filter(Boolean).length, "node")} copied. Same O(V + E), but the recursion can get as deep as the graph is long.`, view(null, null));
+  return { steps: rec.steps };
+}
+
+const cloneGraph = defineProblem<GraphInput>({
+  slug: "clone-graph",
+  name: "Clone Graph",
+  code: [
+    "procedure cloneGraph(node)",
+    "  copies ← {node: new Node(node.val)}",
+    "  queue ← [node]",
+    "  while queue is not empty",
+    "    u ← queue.popFront()",
+    "    for each neighbour v of u",
+    "      if v not in copies",
+    "        copies[v] ← new Node(v.val); queue.push(v)",
+    "      copies[u].neighbours.add(copies[v])",
+    "  return copies[node]",
+  ],
+  opsLabel: ["neighbour visit", "neighbour visits"],
+  presets: [
+    { label: "LeetCode example (a square)", input: { n: 4, edges: [[0, 1], [1, 2], [2, 3], [3, 0]] } },
+    { label: "A triangle with a tail", input: { n: 5, edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4]] } },
+    { label: "Every node linked to every other", input: { n: 5, edges: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] } },
+  ],
+  inputHint: "n ; undirected edges on nodes 0–5, e.g. 4 ; 0-1, 1-2, 2-3, 3-0",
+  parse: (text) => parseGraph(text, "-", 1, 6),
+  format: fmtGraph("-"),
+  solve: (input) => cloneRun(input, false),
+  rivals: [
+    {
+      id: "dfs",
+      label: "Recursive DFS",
+      code: [
+        "procedure cloneDfs(u)",
+        "  if u in copies: return copies[u]",
+        "  copies[u] ← new Node(u.val)",
+        "  for each neighbour v of u",
+        "    copies[u].neighbours.add(cloneDfs(v))",
+        "  return copies[u]",
+      ],
+      run: (input) => cloneRun(input, true),
+    },
+  ],
+  legend: [
+    { label: "Original, copied", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "The copy (right side)", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Current node / edge", className: "border border-viz-current bg-viz-current/15" },
+  ],
+});
+
+/* ---------- Critical Connections (bridges, Tarjan) ---------- */
+
+function bridgeView(
+  { n, edges }: GraphInput,
+  tone: (i: number) => Tone,
+  badge: (i: number) => string | undefined,
+  edgeTone: (k: number) => Tone,
+  vars: Var[],
+  results?: GraphView["results"],
+): GraphView {
+  return {
+    kind: "graph",
+    nodes: Array.from({ length: n }, (_, i) => ({ label: String(i), tone: tone(i), badge: badge(i) })),
+    edges: edges.map(([a, b], k) => ({ from: a, to: b, tone: edgeTone(k) })),
+    vars,
+    results,
+  };
+}
+
+const bridgeList = (edges: Edges, ks: number[]) => [...ks].sort((a, b) => a - b).map((k) => `${edges[k][0]}-${edges[k][1]}`);
+
+const criticalConnections = defineProblem<GraphInput>({
+  slug: "critical-connections-in-a-network",
+  name: "Critical Connections in a Network",
+  code: [
+    "procedure criticalConnections(n, connections)",
+    "  time ← 0; every node unvisited",
+    "  for each unvisited node u: dfs(u, none)",
+    "  return bridges",
+    "",
+    "procedure dfs(u, parentEdge)",
+    "  disc[u] ← low[u] ← time; time ← time + 1",
+    "  for each edge e = (u, v), except parentEdge",
+    "    if v is visited: low[u] ← min(low[u], disc[v])  // back edge",
+    "    else",
+    "      dfs(v, e); low[u] ← min(low[u], low[v])",
+    "      if low[v] > disc[u]: e is a bridge",
+  ],
+  opsLabel: ["edge look", "edge looks"],
+  presets: [
+    { label: "LeetCode example", input: { n: 4, edges: [[0, 1], [1, 2], [2, 0], [1, 3]] } },
+    { label: "Two rings joined by one link", input: { n: 6, edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]] } },
+    { label: "A chain of rings", input: { n: 9, edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3], [5, 6], [6, 7], [7, 8], [8, 6]] } },
+    { label: "A tree: every link is critical", input: { n: 6, edges: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5]] } },
+  ],
+  inputHint: "n ; undirected links, e.g. 4 ; 0-1, 1-2, 2-0, 1-3",
+  parse: (text) => parseGraph(text, "-", 2, 10),
+  format: fmtGraph("-"),
+  solve(input) {
+    const { n, edges } = input;
+    const rec = new Recorder();
+    const adj: [number, number][][] = Array.from({ length: n }, () => []);
+    edges.forEach(([a, b], k) => {
+      adj[a].push([b, k]);
+      adj[b].push([a, k]);
+    });
+    const disc: number[] = Array(n).fill(-1);
+    const low: number[] = Array(n).fill(-1);
+    const bridges: number[] = [];
+    const treeEdge = new Set<number>();
+    const onStack = new Set<number>();
+    let time = 0;
+    const view = (cur: number | null, hot: number | null) =>
+      bridgeView(
+        input,
+        (i) => (i === cur ? "active" : onStack.has(i) ? "compare" : disc[i] >= 0 ? "good" : "idle"),
+        (i) => (disc[i] < 0 ? undefined : `${disc[i]} / ${low[i]}`),
+        (k) => (bridges.includes(k) ? "bad" : k === hot ? "active" : treeEdge.has(k) ? "write" : "idle"),
+        [
+          { label: "time", value: String(time) },
+          { label: "bridges", value: String(bridges.length), tone: bridges.length ? "bad" : undefined },
+        ],
+        { label: "Critical connections", items: bridgeList(edges, bridges) },
+      );
+    rec.push(1, "Badges read disc / low: when DFS first reached the node, and the earliest disc it can climb back to without using its parent edge.", view(null, null));
+    const dfs = (u: number, parentEdge: number) => {
+      disc[u] = low[u] = time++;
+      onStack.add(u);
+      rec.push(6, `Reach node ${u} at time ${disc[u]}.`, view(u, null));
+      for (const [v, k] of adj[u]) {
+        if (k === parentEdge) continue;
+        rec.ops++;
+        if (disc[v] >= 0) {
+          const before = low[u];
+          low[u] = Math.min(low[u], disc[v]);
+          rec.push(8, `Edge ${u}-${v} leads back to visited node ${v} (disc ${disc[v]}): a back edge, so a cycle. low[${u}] ${low[u] < before ? `drops to ${low[u]}` : `stays ${low[u]}`}.`, view(u, k));
+          continue;
+        }
+        treeEdge.add(k);
+        rec.push(10, `Edge ${u}-${v}: ${v} is new, go deeper.`, view(u, k));
+        dfs(v, k);
+        low[u] = Math.min(low[u], low[v]);
+        const bridge = low[v] > disc[u];
+        if (bridge) bridges.push(k);
+        rec.push(
+          bridge ? 11 : 10,
+          bridge
+            ? `Back at ${u}: low[${v}] = ${low[v]} > disc[${u}] = ${disc[u]}. Nothing under ${v} can climb back to ${u} or above, so ${u}-${v} is critical.`
+            : `Back at ${u}: low[${v}] = ${low[v]} ≤ disc[${u}] = ${disc[u]}, so ${v}'s side has another way back. low[${u}] = ${low[u]}.`,
+          view(u, k),
+        );
+      }
+      onStack.delete(u);
+    };
+    for (let u = 0; u < n; u++) {
+      if (disc[u] >= 0) continue;
+      rec.push(2, `Node ${u} is unvisited: start a DFS there.`, view(u, null));
+      dfs(u, -1);
+    }
+    rec.push(
+      3,
+      bridges.length ? `${plural(bridges.length, "critical connection")}: ${bridgeList(edges, bridges).join(", ")}. One DFS, each edge looked at from both ends: O(V + E).` : "No critical connections: every link sits on a cycle.",
+      view(null, null),
+    );
+    return { steps: rec.steps };
+  },
+  rivals: [
+    {
+      id: "remove-each",
+      label: "Remove each link and re-check",
+      code: [
+        "procedure criticalSlow(n, connections)",
+        "  for each link (a, b)",
+        "    remove it",
+        "    if BFS from a can't reach b: it's critical",
+        "    put it back",
+        "  return critical links",
+      ],
+      run(input) {
+        const { edges } = input;
+        const rec = new Recorder();
+        const bridges: number[] = [];
+        let seen = new Set<number>();
+        const view = (removed: number | null) =>
+          bridgeView(
+            input,
+            (i) => (seen.has(i) ? "good" : "idle"),
+            () => undefined,
+            (k) => (bridges.includes(k) ? "bad" : k === removed ? "dim" : "idle"),
+            [{ label: "bridges", value: String(bridges.length), tone: bridges.length ? "bad" : undefined }],
+            { label: "Critical connections", items: bridgeList(edges, bridges) },
+          );
+        rec.push(0, "Take out each link in turn and see if the network falls apart.", view(null));
+        edges.forEach(([a, b], skip) => {
+          seen = new Set([a]);
+          const queue = [a];
+          while (queue.length) {
+            const u = queue.shift()!;
+            edges.forEach(([x, y], k) => {
+              if (k === skip || (x !== u && y !== u)) return;
+              rec.ops++;
+              const v = x === u ? y : x;
+              if (!seen.has(v)) {
+                seen.add(v);
+                queue.push(v);
+              }
+            });
+          }
+          const critical = !seen.has(b);
+          if (critical) bridges.push(skip);
+          rec.push(critical ? 3 : 4, `Without ${a}-${b}, BFS from ${a} ${critical ? `can't reach ${b}: critical` : `still reaches ${b}: not critical`}.`, view(skip));
+        });
+        seen = new Set();
+        rec.push(5, `${plural(bridges.length, "critical connection")}, after a whole BFS per link: O(E · (V + E)).`, view(null));
+        return { steps: rec.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Visited (badge = disc / low)", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "On the DFS path", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Current node / edge", className: "border border-viz-current bg-viz-current/15" },
+    { label: "DFS tree edge", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Critical connection", className: "border border-red-500 bg-red-500/15" },
+  ],
+});
+
+/* ---------- Redundant Connection (union-find) ---------- */
+
+type RedundantInput = { n: number; edges: Edges };
+
+function redundantView(
+  { n, edges }: RedundantInput,
+  edgeTone: (k: number) => Tone,
+  nodeTone: (i: number) => Tone,
+  badge: (i: number) => string | undefined,
+  vars: Var[],
+  results?: GraphView["results"],
+): GraphView {
+  return {
+    kind: "graph",
+    nodes: Array.from({ length: n }, (_, i) => ({ label: String(i + 1), tone: nodeTone(i), badge: badge(i) })),
+    edges: edges.map(([a, b], k) => ({ from: a, to: b, tone: edgeTone(k), dashed: edgeTone(k) === "dim" })),
+    vars,
+    results,
+  };
+}
+
+const redundantConnection = defineProblem<RedundantInput>({
+  slug: "redundant-connection",
+  name: "Redundant Connection",
+  code: [
+    "procedure findRedundantConnection(edges)",
+    "  parent[i] ← i for every node",
+    "  for each edge (a, b)",
+    "    ra ← find(a); rb ← find(b)",
+    "    if ra == rb: return (a, b)  // already connected",
+    "    hang the smaller tree under the larger",
+    "",
+    "procedure find(x)  // with path compression",
+    "  if parent[x] ≠ x: parent[x] ← find(parent[x])",
+    "  return parent[x]",
+  ],
+  opsLabel: ["step", "steps"],
+  presets: [
+    { label: "LeetCode example", input: { n: 3, edges: [[0, 1], [0, 2], [1, 2]] } },
+    { label: "Cycle closes late", input: { n: 5, edges: [[0, 1], [1, 2], [2, 3], [0, 3], [0, 4]] } },
+    { label: "Long chain, then a shortcut", input: { n: 8, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]] } },
+  ],
+  inputHint: "edges on nodes 1–10 (a tree plus one extra), e.g. 1-2, 1-3, 2-3",
+  parse(text) {
+    const edges = parseEdgeList(text, "-", false, 10);
+    if (typeof edges === "string") return edges;
+    if (edges.length < 2) return "Add at least two edges.";
+    if (edges.some(([a, b]) => a < 1 || b < 1)) return "Nodes are numbered from 1, like on LeetCode.";
+    const n = Math.max(...edges.flat());
+    return { n, edges: edges.map(([a, b]) => [a - 1, b - 1] as [number, number]) };
+  },
+  format: ({ edges }) => edges.map(([a, b]) => `${a + 1}-${b + 1}`).join(", "),
+  solve(input) {
+    const { n, edges } = input;
+    const rec = new Recorder();
+    const parent = Array.from({ length: n }, (_, i) => i);
+    const size = Array(n).fill(1);
+    let done = -1;
+    let answer = -1;
+    let walked: number[] = [];
+    const used = new Set<number>();
+    const view = (hot: number | null) =>
+      redundantView(
+        input,
+        (k) => (k === answer ? "bad" : k === hot ? "active" : used.has(k) ? "good" : k > done ? "dim" : "idle"),
+        (i) => (walked.includes(i) ? "compare" : parent[i] === i ? "good" : "idle"),
+        (i) => (parent[i] === i ? `root · ${size[i]}` : `→ ${parent[i] + 1}`),
+        [{ label: "edges added", value: `${used.size} / ${edges.length}` }],
+        answer >= 0 ? { label: "Redundant", items: [`${edges[answer][0] + 1}-${edges[answer][1] + 1}`] } : undefined,
+      );
+    const find = (x: number) => {
+      const path: number[] = [];
+      let r = x;
+      for (;;) {
+        rec.ops++;
+        path.push(r);
+        if (parent[r] === r) break;
+        r = parent[r];
+      }
+      for (const p of path) parent[p] = r;
+      return { root: r, path };
+    };
+    rec.push(1, "Every node starts as its own tree. Badges show where each node points (→ parent) or its tree's size.", view(null));
+    for (let k = 0; k < edges.length; k++) {
+      const [a, b] = edges[k];
+      const fa = find(a);
+      const fb = find(b);
+      walked = [...fa.path, ...fb.path];
+      if (fa.root === fb.root) {
+        answer = k;
+        done = k;
+        rec.push(4, `Edge ${a + 1}-${b + 1}: both ends already have root ${fa.root + 1}, so they're already connected. This edge closes a cycle: it's the redundant one.`, view(k));
+        walked = [];
+        rec.push(4, `Return [${a + 1}, ${b + 1}], after ${plural(rec.ops, "step")} of find. Nearly O(1) each: O(E · α(n)) overall.`, view(null));
+        return { steps: rec.steps };
+      }
+      rec.push(3, `Edge ${a + 1}-${b + 1}: find(${a + 1}) is ${fa.root + 1}, find(${b + 1}) is ${fb.root + 1}. Different trees.`, view(k));
+      let child = fa.root;
+      let root = fb.root;
+      if (size[fa.root] >= size[fb.root]) [child, root] = [fb.root, fa.root];
+      parent[child] = root;
+      size[root] += size[child];
+      used.add(k);
+      done = k;
+      walked = [];
+      rec.push(5, `Join them: hang root ${child + 1} under root ${root + 1}.`, view(k));
+    }
+    rec.push(4, "Every edge joined two different trees: there's no cycle, so nothing is redundant.", view(null));
+    return { steps: rec.steps };
+  },
+  rivals: [
+    {
+      id: "dfs-each",
+      label: "DFS before each edge",
+      code: [
+        "procedure findRedundantDfs(edges)",
+        "  graph ← empty",
+        "  for each edge (a, b)",
+        "    if DFS in graph from a reaches b: return (a, b)",
+        "    graph.add(a, b)",
+      ],
+      run(input) {
+        const { edges } = input;
+        const rec = new Recorder();
+        const used = new Set<number>();
+        let answer = -1;
+        let seen = new Set<number>();
+        let current = -1;
+        const view = (hot: number | null) =>
+          redundantView(
+            input,
+            (k) => (k === answer ? "bad" : k === hot ? "active" : used.has(k) ? "good" : k > current ? "dim" : "idle"),
+            (i) => (seen.has(i) ? "compare" : "idle"),
+            () => undefined,
+            [{ label: "edges added", value: `${used.size} / ${edges.length}` }],
+            answer >= 0 ? { label: "Redundant", items: [`${edges[answer][0] + 1}-${edges[answer][1] + 1}`] } : undefined,
+          );
+        rec.push(1, "Build the graph one edge at a time, and search it before every edge.", view(null));
+        for (let k = 0; k < edges.length; k++) {
+          current = k;
+          const [a, b] = edges[k];
+          seen = new Set([a]);
+          const stack = [a];
+          while (stack.length) {
+            const u = stack.pop()!;
+            for (const e of used) {
+              const [x, y] = edges[e];
+              if (x !== u && y !== u) continue;
+              rec.ops++;
+              const v = x === u ? y : x;
+              if (!seen.has(v)) {
+                seen.add(v);
+                stack.push(v);
+              }
+            }
+          }
+          if (seen.has(b) && a !== b) {
+            answer = k;
+            rec.push(3, `Edge ${a + 1}-${b + 1}: DFS from ${a + 1} already reaches ${b + 1}. Redundant, after ${plural(rec.ops, "step")}: O(E · (V + E)).`, view(k));
+            return { steps: rec.steps };
+          }
+          rec.push(4, `Edge ${a + 1}-${b + 1}: DFS from ${a + 1} visited ${plural(seen.size, "node")} and never found ${b + 1}. Add it.`, view(k));
+          used.add(k);
+        }
+        seen = new Set();
+        rec.push(4, "No edge closed a cycle.", view(null));
+        return { steps: rec.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Root of a tree / edge kept", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Walked by find (or DFS)", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Current edge", className: "border border-viz-current bg-viz-current/15" },
+    { label: "Not processed yet (dashed)", className: "border border-dashed border-border bg-card" },
+    { label: "Redundant edge", className: "border border-red-500 bg-red-500/15" },
+  ],
+});
+
 export const graphProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [courseSchedule, networkDelay, minimumWeightCycle, wordLadder, connectedComponents, prims, kruskals].map((p) => [p.slug, p]),
+  [courseSchedule, networkDelay, cheapestFlights, floydWarshall, minimumWeightCycle, wordLadder, cloneGraph, connectedComponents, redundantConnection, criticalConnections, prims, kruskals].map((p) => [p.slug, p]),
 );

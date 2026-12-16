@@ -73,7 +73,7 @@ function makeLane(slug: SortingSlug, input: number[]): Lane {
  * swap/write) for each algorithm, so the race is fair however many narrative steps each records.
  */
 export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
-  const { code, movesLabel, usesBuffer } = getSortingCode(slug);
+  const { code, movesLabel, comparesLabel, usesBuffer } = getSortingCode(slug);
   const [input, setInput] = useState(() => makeInput("random", INITIAL_SIZE, INITIAL_SEED));
   const [preset, setPreset] = useState<InputPreset>("random");
   const [opponent, setOpponent] = useState<SortingSlug | null>(null);
@@ -156,7 +156,7 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
                       place={placeOf(lane, lanes)}
                       total={lane.total}
                       unit="ops"
-                      stats={`${s.comparisons} comparisons · ${s.moves} ${lc.movesLabel.toLowerCase()}`}
+                      stats={`${s.comparisons} ${lc.comparesLabel.toLowerCase()} · ${s.moves} ${lc.movesLabel.toLowerCase()}`}
                     />
                     <Bars step={s} compact scaleMax={scaleMax} showBuffer={lc.usesBuffer} />
                     <LaneProgress tick={at} total={lane.total} />
@@ -281,7 +281,7 @@ export function SortingVisualizer({ slug }: { slug: SortingSlug }) {
         <Stats
           items={[
             { label: racing ? "Tick" : "Step", value: racing ? `${at}/${end}` : `${at + 1}/${end + 1}` },
-            { label: "Comparisons", value: step.comparisons },
+            { label: comparesLabel, value: step.comparisons },
             { label: movesLabel, value: step.moves },
           ]}
         />

@@ -18,7 +18,7 @@ export const MUD_COST = 5;
 export type Cell = 0 | 1 | 2;
 export type Grid = { rows: number; cols: number; cells: Cell[]; start: number; goal: number };
 
-export const pathfindingSlugs = ["bfs", "dfs", "dijkstra", "a-star", "greedy-best-first", "bidirectional-bfs"] as const;
+export const pathfindingSlugs = ["bfs", "dfs", "dijkstra", "a-star", "greedy-best-first", "bidirectional-bfs", "bellman-ford", "jump-point-search"] as const;
 export type PathfindingSlug = (typeof pathfindingSlugs)[number];
 
 export const pathfindingNames: Record<PathfindingSlug, string> = {
@@ -28,6 +28,8 @@ export const pathfindingNames: Record<PathfindingSlug, string> = {
   "a-star": "A* Search",
   "greedy-best-first": "Greedy Best-First Search",
   "bidirectional-bfs": "Bidirectional BFS",
+  "bellman-ford": "Bellman-Ford Algorithm",
+  "jump-point-search": "Jump Point Search (JPS)",
 };
 
 /** Short names for race lanes and pickers. */
@@ -38,6 +40,8 @@ export const pathfindingShort: Record<PathfindingSlug, string> = {
   "a-star": "A*",
   "greedy-best-first": "Greedy best-first",
   "bidirectional-bfs": "Bidirectional BFS",
+  "bellman-ford": "Bellman-Ford",
+  "jump-point-search": "JPS",
 };
 
 export type Heuristic = "manhattan" | "euclidean" | "zero";
@@ -396,6 +400,33 @@ export const pathfindingCode: Record<PathfindingSlug, string[]> = {
     "    if the sides met: return start → n → goal",
     "  return no path",
   ],
+  "bellman-ford": [
+    "procedure bellmanFord(grid, start, goal)",
+    "  dist[start] ← 0; every other dist ← ∞",
+    "  repeat up to V − 1 rounds",
+    "    changed ← false",
+    "    for each cell u with dist[u] < ∞",
+    "      for each open neighbour n of u",
+    `        if dist[u] + cost(n) < dist[n]  // mud costs ${MUD_COST}`,
+    "          dist[n] ← dist[u] + cost(n); parent[n] ← u; changed ← true",
+    "    if not changed: stop  // every distance is final",
+    "  return path to goal",
+  ],
+  "jump-point-search": [
+    "procedure jps(grid, start, goal)  // A* that jumps",
+    "  g[start] ← 0; pq ← {start: h(start)}",
+    "  while pq is not empty",
+    "    cell ← pq.popMin()  // smallest f = g + h",
+    "    if cell == goal: return path through the jump points",
+    "    for each direction worth trying from cell",
+    "      j ← jump(cell, direction)",
+    "      if j exists and g[cell] + dist(cell, j) < g[j]: push j",
+    "  return no path",
+    "",
+    "procedure jump(cell, direction)",
+    "  slide until a wall: stop at the goal, at a forced turn,",
+    "  or (sliding sideways) where a vertical slide finds one",
+  ],
 };
 
 /* ---------- Searches ---------- */
@@ -414,6 +445,10 @@ export function runPathfinding(slug: PathfindingSlug, g: Grid, h: Heuristic = "m
       return greedy(g, h === "zero" ? "manhattan" : h);
     case "bidirectional-bfs":
       return bidirectional(g);
+    case "bellman-ford":
+      return bellmanFord(g);
+    case "jump-point-search":
+      return jps(g, h === "zero" ? "manhattan" : h);
   }
 }
 
@@ -609,6 +644,162 @@ function bidirectional(g: Grid): PathRun {
   return rec.finish(g, [], 11, done("Bidirectional BFS"));
 }
 
+function bellmanFord(g: Grid): PathRun {
+  const n = g.cells.length;
+  const rec = new Rec(n);
+  const parent = new Int32Array(n).fill(-1);
+  const dist = new Float64Array(n).fill(Infinity);
+  const scanned = new Uint8Array(n);
+  dist[g.start] = 0;
+  rec.see(g.start);
+  rec.push(1, `dist[S] = 0, every other cell ∞. Bellman-Ford has no queue: each round it relaxes every edge out of every reached cell, and repeats until nothing improves.`, 1);
+  const open = g.cells.reduce<number>((k, c) => k + (c === 1 ? 0 : 1), 0);
+  for (let round = 1; round < open; round++) {
+    let changed = 0;
+    let reached = 0;
+    const firstScan: number[] = [];
+    for (let u = 0; u < n; u++) {
+      if (dist[u] === Infinity) continue;
+      reached++;
+      if (!scanned[u]) {
+        scanned[u] = 1;
+        firstScan.push(u);
+      }
+      for (const nb of neighbours(g, u)) {
+        const d = dist[u] + stepCost(g, nb);
+        if (d < dist[nb]) {
+          if (dist[nb] === Infinity) rec.see(nb);
+          dist[nb] = d;
+          parent[nb] = u;
+          changed++;
+        }
+      }
+    }
+    rec.ops += reached;
+    for (const u of firstScan) rec.visitedAt[u] = rec.steps.length;
+    if (!changed) {
+      rec.push(8, `Round ${round}: scanned all ${reached} reached cells and nothing improved, so every distance is final. Stop early.`, 0);
+      break;
+    }
+    rec.push(
+      6,
+      `Round ${round}: scanned all ${reached} reached cells in row order; ${changed} distance${changed === 1 ? "" : "s"} improved.${dist[g.goal] < Infinity ? ` Goal's best so far: ${round_(dist[g.goal])}, but a later round could still lower it.` : ""}`,
+      changed,
+    );
+  }
+  const path = dist[g.goal] === Infinity ? [] : walk(parent, g.goal);
+  return rec.finish(g, path, 9, (len, cost) =>
+    len
+      ? `Bellman-Ford's distances are final: a path of ${len} steps costing ${cost}, the same cost Dijkstra finds, after rescanning cells ${rec.ops} times. The payoff is that it would also work with negative costs.`
+      : "No round reached the goal: there is no path.",
+  );
+}
+
+const round_ = (x: number) => round(x);
+
+function jps(g: Grid, hk: Heuristic): PathRun {
+  const n = g.cells.length;
+  const rec = new Rec(n);
+  const hOf = (i: number) => heuristic(hk, i, g.goal);
+  const free = (r: number, c: number) => r >= 0 && c >= 0 && r < g.rows && c < g.cols && g.cells[idx(r, c)] !== 1;
+  let scans = 0;
+  const seenNow: number[] = [];
+  const touch = (i: number) => {
+    scans++;
+    seenNow.push(i);
+  };
+  // Vertical jump: stop at the goal or where a forced sideways neighbour appears.
+  const jumpV = (from: number, dr: number): number => {
+    let r = rowOf(from);
+    const c = colOf(from);
+    for (;;) {
+      if (!free(r + dr, c)) return -1;
+      r += dr;
+      const i = idx(r, c);
+      touch(i);
+      if (i === g.goal) return i;
+      for (const dc of [-1, 1]) if (free(r, c + dc) && !free(r - dr, c + dc)) return i;
+    }
+  };
+  // Horizontal jump: stop at the goal, or where a vertical jump from here finds something.
+  const jumpH = (from: number, dc: number): number => {
+    const r = rowOf(from);
+    let c = colOf(from);
+    for (;;) {
+      if (!free(r, c + dc)) return -1;
+      c += dc;
+      const i = idx(r, c);
+      touch(i);
+      if (i === g.goal) return i;
+      if (jumpV(i, -1) !== -1 || jumpV(i, 1) !== -1) return i;
+    }
+  };
+  const parent = new Int32Array(n).fill(-1);
+  const gScore = new Float64Array(n).fill(Infinity);
+  const how = new Int8Array(n); // 0 start, 1 reached horizontally, 2 vertically
+  const dirOf = new Int8Array(n); // the step direction it was reached with
+  const closed = new Uint8Array(n);
+  const pq = new Heap();
+  gScore[g.start] = 0;
+  pq.push(g.start, hOf(g.start), hOf(g.start));
+  rec.see(g.start);
+  rec.push(1, `A* that jumps. From each jump point it slides in straight lines and only stops where something interesting happens: the goal, or a spot where the path might have to turn. Every move counts as 1 here; JPS assumes a uniform-cost grid.`, 1);
+  let open = 1;
+  while (pq.size) {
+    const { cell } = pq.pop();
+    open--;
+    if (closed[cell]) continue;
+    closed[cell] = 1;
+    if (cell === g.goal) {
+      rec.expand(cell, 4, `Popped the goal ${fmtCell(cell)} at g = ${gScore[cell]}.`, open);
+      const jumps = walk(parent, cell);
+      const path: number[] = [jumps[0]];
+      for (let k = 1; k < jumps.length; k++) {
+        const [a, b] = [jumps[k - 1], jumps[k]];
+        const dr = Math.sign(rowOf(b) - rowOf(a));
+        const dc = Math.sign(colOf(b) - colOf(a));
+        let r = rowOf(a);
+        let c = colOf(a);
+        // Jumps from a horizontal scan may turn once: go across first, then down.
+        while (c !== colOf(b)) path.push(idx(r, (c += dc)));
+        while (r !== rowOf(b)) path.push(idx((r += dr), c));
+      }
+      return rec.finish(g, path, 4, (len, cost) =>
+        `JPS reached the goal through ${jumps.length} jump points: a path of ${len} steps${cost !== len ? ` (it ignores mud, so this route costs ${cost})` : ""}. It expanded only ${rec.ops} cells, but its straight-line scans looked at ${scans} cells along the way.`,
+      );
+    }
+    const r = rowOf(cell);
+    const c = colOf(cell);
+    const dirs: [number, number][] = [];
+    if (how[cell] === 0) dirs.push([0, 1], [0, -1], [-1, 0], [1, 0]);
+    else if (how[cell] === 1) dirs.push([0, dirOf[cell]], [-1, 0], [1, 0]);
+    else {
+      const dr = dirOf[cell];
+      dirs.push([dr, 0]);
+      for (const dc of [-1, 1]) if (free(r, c + dc) && !free(r - dr, c + dc)) dirs.push([0, dc]);
+    }
+    let added = 0;
+    seenNow.length = 0;
+    for (const [dr, dc] of dirs) {
+      const j = dr ? jumpV(cell, dr) : jumpH(cell, dc);
+      if (j < 0 || closed[j]) continue;
+      const d = gScore[cell] + Math.abs(rowOf(j) - r) + Math.abs(colOf(j) - c);
+      if (d < gScore[j]) {
+        gScore[j] = d;
+        parent[j] = cell;
+        how[j] = dr ? 2 : 1;
+        dirOf[j] = dr || dc;
+        pq.push(j, d + hOf(j), hOf(j));
+        open++;
+        added++;
+      }
+    }
+    for (const i of seenNow) rec.see(i);
+    rec.expand(cell, 6, `Expand jump point ${fmtCell(cell)} (f = ${round(gScore[cell] + hOf(cell))}): slide ${dirs.length} way${dirs.length === 1 ? "" : "s"}, scanning ${seenNow.length} cells, and queue ${added} new jump point${added === 1 ? "" : "s"}.`, open);
+  }
+  return rec.finish(g, [], 8, () => noPath());
+}
+
 /** Facts for the page and race lanes. */
 export const pathfindingTraits: Record<PathfindingSlug, { shortest: "steps" | "cost" | "no"; weights: boolean; heuristic: boolean }> = {
   bfs: { shortest: "steps", weights: false, heuristic: false },
@@ -617,4 +808,6 @@ export const pathfindingTraits: Record<PathfindingSlug, { shortest: "steps" | "c
   "a-star": { shortest: "cost", weights: true, heuristic: true },
   "greedy-best-first": { shortest: "no", weights: false, heuristic: true },
   "bidirectional-bfs": { shortest: "steps", weights: false, heuristic: false },
+  "bellman-ford": { shortest: "cost", weights: true, heuristic: false },
+  "jump-point-search": { shortest: "steps", weights: false, heuristic: true },
 };

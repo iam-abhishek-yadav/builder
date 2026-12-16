@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import {
   checksPerStep,
   getSearchCode,
+  hasModes,
   makeSearchInput,
   MAX_SEARCH_SIZE,
   MAX_TARGET,
@@ -76,7 +77,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
   const showEnd = mode === "lower-bound";
 
   const main = useMemo(() => makeLane(slug, array, target, mode), [slug, array, target, mode]);
-  const rival = useMemo(() => (opponent ? makeLane(opponent, array, target, mode) : null), [opponent, array, target, mode]);
+  const rival = useMemo(() => (opponent ? makeLane(opponent, array, target, hasModes(opponent) ? mode : "exact") : null), [opponent, array, target, mode]);
 
   const pb = usePlayback(rival ? Math.max(main.total, rival.total) : main.steps.length - 1);
   const { at, end } = pb;
@@ -85,7 +86,9 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
   const code = getSearchCode(slug, mode);
 
   const binary = slug !== "linear-search";
-  const checkpoints = useMemo(() => (rival ? [] : searchCheckpoints(main.steps, binary)), [rival, main.steps, binary]);
+  // Predict mode knows linear and binary search; the other searches just play.
+  const predictable = hasModes(slug);
+  const checkpoints = useMemo(() => (rival || !predictable ? [] : searchCheckpoints(main.steps, binary)), [rival, predictable, main.steps, binary]);
   const predict = usePredictMode({ pb, checkpoints, explainerKey: `dsa/searching/${slug}`, enabled: predicting && !rival });
   const puzzle = predict.pending !== null ? searchPuzzle(main.steps, predict.pending, array, target, mode, binary) : null;
 
@@ -130,6 +133,7 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
               </span>
             </p>
             <div className="flex flex-wrap items-center gap-3">
+              {predictable ? (
               <PredictToggle
                 on={predicting && !rival}
                 onChange={(on) => {
@@ -138,9 +142,10 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
                   restart();
                 }}
               />
+              ) : null}
               <RacePicker
                 value={opponent}
-                options={searchingSlugs.filter((s) => s !== slug).map((s) => ({ value: s, label: searchingNames[s] }))}
+                options={searchingSlugs.filter((s) => s !== slug && (mode === "exact" || hasModes(s))).map((s) => ({ value: s, label: searchingNames[s] }))}
                 onChange={(v) => {
                   setOpponent(v);
                   if (v) setPredicting(false);
@@ -155,6 +160,8 @@ export function SearchVisualizer({ slug }: { slug: SearchingSlug }) {
               mode={mode}
               onChange={(m) => {
                 setMode(m);
+                // Only linear search can race the first/last/lower-bound variants.
+                if (m !== "exact" && opponent && !hasModes(opponent)) setOpponent(null);
                 restart();
               }}
             />

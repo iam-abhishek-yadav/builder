@@ -14,10 +14,10 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { breadcrumbs } from "@/lib/seo/schema";
 
 export const metadata: Metadata = pageMetadata({
-  title: "DSA Visualizer: Pathfinding, Graphs, Sorting & DP Step by Step",
+  title: "DSA Visualizer: 100+ Algorithms & LeetCode Patterns Step by Step",
   socialTitle: "DSA visualizer",
   description:
-    "Interactive algorithm visualizer. Race A*, Dijkstra and BFS on mazes you draw, and step through graphs, sorting, DP and backtracking with synced pseudocode.",
+    "Interactive algorithm visualizer. Race A*, Dijkstra and BFS on mazes you draw, and step through sorting, DP, graphs, trees, stacks, linked lists, intervals and bit tricks with synced pseudocode.",
   path: "/learn/dsa",
 });
 
@@ -68,7 +68,7 @@ export default function DsaHubPage() {
           Maze generation
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Watch DFS, Prim&apos;s and Kruskal&apos;s build mazes, compare their textures on the same seed, then solve the result in the pathfinder.
+          Watch DFS, Prim&apos;s, Kruskal&apos;s, Wilson&apos;s, Eller&apos;s and more build mazes, compare their textures on the same seed, then solve the result in the pathfinder.
         </p>
         <AlgorithmCards basePath="/learn/dsa/maze-generation" algorithms={mazeAlgorithms} />
       </section>

@@ -89,7 +89,20 @@ export type GraphView = {
   results?: { label: string; items: string[] };
 };
 
-export type View = ArrayView | TreeView | GridView | TableView | CallsView | GraphView;
+/** Intervals on a time axis, one row each (merge intervals, meeting rooms…). */
+export type TimelineView = {
+  kind: "timeline";
+  /** The axis runs from min to max. */
+  min: number;
+  max: number;
+  rows: { label: string; bars: { from: number; to: number; tone: Tone }[] }[];
+  /** A vertical line at this time (a sweep line), or null. */
+  marker?: number | null;
+  vars: Var[];
+  results?: { label: string; items: string[] };
+};
+
+export type View = ArrayView | TreeView | GridView | TableView | CallsView | GraphView | TimelineView;
 
 export type Step = { line: number; note: string; ops: number; view: View };
 

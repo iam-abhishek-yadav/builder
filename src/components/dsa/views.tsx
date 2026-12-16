@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef } from "react";
-import type { ArrayView, CallsView, GraphView, GridView, TableView, Tone, TreeNode, TreeView, Var, View } from "@/lib/dsa/problems/types";
+import type { ArrayView, CallsView, GraphView, GridView, TableView, TimelineView, Tone, TreeNode, TreeView, Var, View } from "@/lib/dsa/problems/types";
 import { cn } from "@/lib/utils";
 
 /** Renders one step's view. `tree` is the run's recursion tree (tree views only). */
@@ -19,6 +19,8 @@ export function StepView({ view, tree, compact }: { view: View; tree?: TreeNode[
       return <CallsPanel view={view} compact={compact} />;
     case "graph":
       return <GraphPanel view={view} compact={compact} />;
+    case "timeline":
+      return <TimelinePanel view={view} compact={compact} />;
   }
 }
 
@@ -174,9 +176,10 @@ function MapPanel({ map, compact }: { map: NonNullable<ArrayView["map"]>; compac
       </p>
       <ul className={cn("mt-1.5 flex flex-wrap gap-1.5 overflow-y-auto", compact ? "max-h-16" : "max-h-32")}>
         {map.entries.length ? (
-          map.entries.map((e) => (
+          map.entries.map((e, i) => (
             <li
-              key={e.key}
+              // Stacks can hold the same value twice, so the position is part of the key.
+              key={`${i}:${e.key}`}
               className={cn(
                 "rounded-md border px-1.5 py-0.5 font-mono transition-colors duration-150 motion-reduce:transition-none",
                 compact ? "text-[10px]" : "text-[11px]",
@@ -560,6 +563,63 @@ function GraphPanel({ view, compact }: { view: GraphView; compact?: boolean }) {
           )}
         </div>
       ) : null}
+      {compact ? null : (
+        <>
+          <Vars vars={view.vars} />
+          <Results results={view.results} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Timeline ---------- */
+
+function TimelinePanel({ view, compact }: { view: TimelineView; compact?: boolean }) {
+  const span = Math.max(1, view.max - view.min);
+  const x = (t: number) => `${((t - view.min) / span) * 100}%`;
+  const step = span <= 12 ? 1 : span <= 24 ? 2 : 5;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(view.min / step) * step; t <= view.max; t += step) ticks.push(t);
+  return (
+    <div>
+      <div
+        className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1"
+        role="img"
+        aria-label={view.rows.map((r) => `${r.label}: ${r.bars.map((b) => `${b.from}–${b.to}`).join(", ") || "empty"}`).join("; ")}
+      >
+        {view.rows.map((row, i) => (
+          <div key={i} className="contents">
+            <span className="font-mono text-label text-muted-foreground">{row.label}</span>
+            <div className={cn("relative", compact ? "h-5" : "h-7")}>
+              <div aria-hidden className="absolute inset-y-1/2 right-0 left-0 border-t border-dashed border-foreground/10" />
+              {row.bars.map((b, k) => (
+                <div
+                  key={k}
+                  className={cn(
+                    "absolute inset-y-0.5 grid place-items-center overflow-hidden rounded-md border font-mono text-label transition-colors duration-150 motion-reduce:transition-none",
+                    toneClass[b.tone],
+                  )}
+                  style={{ left: x(b.from), width: `max(6px, calc(${x(b.to)} - ${x(b.from)}))` }}
+                >
+                  {compact ? null : `${b.from}–${b.to}`}
+                </div>
+              ))}
+              {view.marker !== undefined && view.marker !== null ? (
+                <div aria-hidden className="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 bg-viz-current" style={{ left: x(view.marker) }} />
+              ) : null}
+            </div>
+          </div>
+        ))}
+        <span />
+        <div className="relative h-4 font-mono text-[9px] text-muted-foreground/70" aria-hidden>
+          {ticks.map((t) => (
+            <span key={t} className="absolute -translate-x-1/2" style={{ left: x(t) }}>
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
       {compact ? null : (
         <>
           <Vars vars={view.vars} />

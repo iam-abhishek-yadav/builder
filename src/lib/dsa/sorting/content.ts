@@ -3,7 +3,7 @@ import { sortingNames, type SortingSlug } from "./engine";
 
 export type SortingInfo = AlgorithmInfo & { slug: SortingSlug; stable: boolean; inPlace: boolean };
 
-/** Ordered as they're listed on the hub: simple O(n²) sorts first, then O(n log n). */
+/** Ordered as they're listed on the hub: simple O(n²) sorts first, then O(n log n), then non-comparison sorts. */
 export const sortingAlgorithms: SortingInfo[] = [
   {
     slug: "bubble-sort",
@@ -57,6 +57,24 @@ export const sortingAlgorithms: SortingInfo[] = [
     ],
   },
   {
+    slug: "shell-sort",
+    name: sortingNames["shell-sort"],
+    summary: "Insertion sort with a shrinking gap: values far out of place jump many positions at once, then a final gap-1 pass tidies up.",
+    complexity: { best: "O(n log n)", average: "about O(n^1.25)", worst: "O(n²)", space: "O(1)" },
+    stable: false,
+    inPlace: true,
+    howItWorks: [
+      "Insertion sort is slow on random data because each value only moves one step per swap. Shell sort fixes that by first sorting values that are far apart. With gap 8, it insertion-sorts the chains a[0], a[8], a[16]… and a[1], a[9], a[17]…, so a small value near the end can jump 8 places in one swap.",
+      "Then it halves the gap and does it again. By the time the gap is 1, it's a plain insertion sort, but the array is already nearly sorted, which is exactly the case where insertion sort is fast.",
+      "How fast it is depends on the gap sequence. Halving (n/2, n/4, … 1) is the simplest and has an O(n²) worst case; sequences like Ciura's (1, 4, 10, 23, 57…) do much better in practice. Race it against insertion sort on a reversed array to see what the big jumps save.",
+    ],
+    whenToUse: [
+      "Small to medium arrays on memory-tight systems (embedded code): no recursion and no extra memory.",
+      "Understanding why hybrid sorts finish with insertion sort: it's fast once things are nearly in place.",
+      "Not when you need stability: long jumps can reorder equal values.",
+    ],
+  },
+  {
     slug: "merge-sort",
     name: sortingNames["merge-sort"],
     summary: "Splits the array in half, sorts each half, then merges the two sorted halves together.",
@@ -105,6 +123,78 @@ export const sortingAlgorithms: SortingInfo[] = [
       "When you need O(n log n) worst-case time with O(1) extra memory (embedded or real-time systems).",
       "As the fallback inside introsort, which switches from quick sort to heap sort when recursion gets too deep.",
       "The heap itself is the basis of priority queues and top-k problems.",
+    ],
+  },
+  {
+    slug: "tim-sort",
+    name: sortingNames["tim-sort"],
+    summary: "Finds runs that are already sorted, grows short ones with insertion sort, then merges them. The sort behind Python and JavaScript.",
+    complexity: { best: "O(n)", average: "O(n log n)", worst: "O(n log n)", space: "O(n)" },
+    stable: true,
+    inPlace: false,
+    howItWorks: [
+      "Real-world data is rarely random: logs are mostly in time order, a list gets a few items appended, a table was sorted by another column. Timsort is built to exploit that. It walks the array looking for runs that are already ascending (or strictly descending, which it reverses in place).",
+      "Short runs are extended to a minimum length (minRun, 32–64 in real implementations, 8 here so you can see it) with insertion sort, which is very fast on small pieces. Then the runs are merged like merge sort, always stably.",
+      "Real Timsort keeps the runs on a stack with balance rules, so merges stay even, and uses 'galloping' to skip ahead when one run keeps winning. This visualizer merges neighbouring runs in pairs instead; the idea is the same. On already-sorted input it finds one run and stops after n − 1 comparisons: try the Nearly sorted preset and race it against merge sort.",
+    ],
+    whenToUse: [
+      "It's the default: Python's sorted(), Java's sort for objects, and V8's Array.prototype.sort all use Timsort.",
+      "Data that's partly sorted, or sorted data with a few new items appended.",
+      "Whenever you need a stable O(n log n) sort; in an interview, 'what does the language sort use?' is a good follow-up to know.",
+    ],
+  },
+  {
+    slug: "counting-sort",
+    name: sortingNames["counting-sort"],
+    summary: "Counts how many times each value appears, then writes every value straight into its final position without a single comparison.",
+    complexity: { best: "O(n + k)", average: "O(n + k)", worst: "O(n + k)", space: "O(n + k)" },
+    stable: true,
+    inPlace: false,
+    howItWorks: [
+      "Comparison sorts can't beat O(n log n). Counting sort sidesteps that limit by never comparing values. It makes one counter per possible value (k of them, from min to max) and counts each value's occurrences in one pass.",
+      "Adding the counts up from left to right turns them into positions: count[x] becomes the number of values ≤ x, which is one past where the last x belongs. Then walk the input backwards and drop each value at --count[x]. Going backwards keeps equal values in their original order, so the sort is stable.",
+      "The cost is O(n + k). That's great when k is small (ages, grades, letters) and terrible when it isn't: sorting three numbers between 1 and a billion needs a billion counters.",
+    ],
+    whenToUse: [
+      "Small integer keys with a known range: ages, exam scores, characters, digits.",
+      "As the inner step of radix sort, which needs a stable sort on one digit.",
+      "Interview problems like Sort Colors, H-Index and Top K Frequent (bucket by count) use the same idea.",
+    ],
+  },
+  {
+    slug: "radix-sort",
+    name: sortingNames["radix-sort"],
+    summary: "Sorts numbers one digit at a time, from the ones digit up, with a stable counting sort for each digit.",
+    complexity: { best: "O(d·(n + b))", average: "O(d·(n + b))", worst: "O(d·(n + b))", space: "O(n + b)" },
+    stable: true,
+    inPlace: false,
+    howItWorks: [
+      "Counting sort needs a counter per possible value. Radix sort avoids that by sorting on one digit at a time, so it only ever needs 10 counters (b = 10, the base). It starts with the least significant digit: after pass 1 the values are sorted by their ones digit.",
+      "Pass 2 sorts by the tens digit, and because each pass is stable, values with the same tens digit keep their order from pass 1, so they stay sorted by ones within each group. After d passes, one per digit of the largest value, the whole array is sorted.",
+      "With d digits it costs O(d·(n + b)). For fixed-width keys (32-bit integers, phone numbers, dates) d is a constant, so it's linear in n.",
+    ],
+    whenToUse: [
+      "Large arrays of fixed-width integer keys: IDs, IP addresses, timestamps.",
+      "Strings of equal length (most significant digit first variants handle prefixes).",
+      "Suffix arrays and other text algorithms sort with radix passes.",
+    ],
+  },
+  {
+    slug: "bucket-sort",
+    name: sortingNames["bucket-sort"],
+    summary: "Spreads values into buckets by range, sorts each small bucket, and reads them back in order.",
+    complexity: { best: "O(n + k)", average: "O(n + k)", worst: "O(n²)", space: "O(n + k)" },
+    stable: true,
+    inPlace: false,
+    howItWorks: [
+      "Split the range of values into k equal slices, one bucket each. Every value goes into the bucket for its slice, so everything in bucket 1 is smaller than everything in bucket 2. Sort each bucket on its own (insertion sort, since buckets are small) and the buckets, read in order, are the answer.",
+      "If the values are spread evenly, each bucket gets about n / k values and the whole sort is close to linear. If they all land in one bucket, it's insertion sort on the whole array: O(n²). Try the Few unique preset to see it lose its advantage.",
+      "This visualizer uses √n buckets and lays each one out as a section of the array, so you can watch the values scatter and then settle.",
+    ],
+    whenToUse: [
+      "Values spread evenly over a known range, like random floats in [0, 1).",
+      "Top K Frequent Elements and Maximum Gap are bucket sort problems in disguise.",
+      "External sorting and distributed sorting: each bucket can be sorted on a different machine.",
     ],
   },
 ];

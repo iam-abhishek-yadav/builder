@@ -533,7 +533,7 @@ function textError(s: string, min: number, max: number, label: string) {
   return null;
 }
 
-const longestSubstring = defineProblem<string>({
+const longestSubstring = defineProblem<{ s: string }>({
   slug: "longest-substring-without-repeating-characters",
   name: "Longest Substring Without Repeating Characters",
   code: [
@@ -548,15 +548,16 @@ const longestSubstring = defineProblem<string>({
   ],
   opsLabel: ["check", "checks"],
   presets: [
-    { label: "abcabcbb", input: "abcabcbb" },
-    { label: "pwwkew", input: "pwwkew" },
-    { label: "dvdfabcxa", input: "dvdfabcxa" },
-    { label: "bbbbb", input: "bbbbb" },
+    { label: "abcabcbb", input: { s: "abcabcbb" } },
+    { label: "pwwkew", input: { s: "pwwkew" } },
+    { label: "dvdfabcxa", input: { s: "dvdfabcxa" } },
+    { label: "bbbbb", input: { s: "bbbbb" } },
   ],
   inputHint: "a string, e.g. abcabcbb",
-  parse: (text) => textError(text.trim(), 1, 24, "The string") ?? text.trim(),
-  format: (s) => s,
-  solve(s) {
+  // Wrapped in an object: a bare string result would read as a parse error.
+  parse: (text) => textError(text.trim(), 1, 24, "The string") ?? { s: text.trim() },
+  format: ({ s }) => s,
+  solve({ s }) {
     const r = new Recorder();
     const chars = [...s];
     const last = new Map<string, number>();
@@ -602,7 +603,7 @@ const longestSubstring = defineProblem<string>({
         "      best = max(best, j - i + 1)",
         "  return best",
       ],
-      run(s) {
+      run({ s }) {
         const r = new Recorder();
         const chars = [...s];
         let best = 0;

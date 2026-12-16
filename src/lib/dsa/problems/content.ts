@@ -1,10 +1,17 @@
 import type { AlgorithmInfo } from "../types";
 import { arrayHashingProblems } from "./arrays-hashing";
 import { backtrackingProblems } from "./backtracking";
+import { binarySearchProblems } from "./binary-search";
+import { bitProblems } from "./bits";
 import { dpProblems } from "./dp";
 import { graphProblems } from "./graphs";
+import { greedyProblems } from "./greedy";
 import { gridGraphProblems } from "./grid-graphs";
 import { heapProblems } from "./heaps";
+import { intervalProblems } from "./intervals";
+import { linkedListProblems } from "./linked-lists";
+import { stackProblems } from "./stacks";
+import { stringProblems } from "./strings";
 import { treeProblems } from "./trees";
 import { twoPointerProblems } from "./two-pointers";
 
@@ -17,7 +24,22 @@ export type ProblemInfo = AlgorithmInfo & {
 };
 
 export type ProblemCategory = {
-  slug: "arrays-hashing" | "two-pointers" | "backtracking" | "dynamic-programming" | "grid-graphs" | "graphs" | "trees" | "heaps";
+  slug:
+    | "arrays-hashing"
+    | "two-pointers"
+    | "stacks"
+    | "binary-search"
+    | "linked-lists"
+    | "backtracking"
+    | "dynamic-programming"
+    | "grid-graphs"
+    | "graphs"
+    | "trees"
+    | "heaps"
+    | "greedy"
+    | "intervals"
+    | "strings"
+    | "bit-manipulation";
   name: string;
   /** Eyebrow on problem pages. */
   short: string;
@@ -321,6 +343,316 @@ export const problemCategories: ProblemCategory[] = [
     ],
   },
   {
+    slug: "stacks",
+    name: "Stacks & monotonic stacks",
+    short: "Stacks",
+    technique: "Stack",
+    intro: "Last in, first out. Match brackets, keep a running minimum, evaluate expressions, and use a monotonic stack to find the next warmer day or the biggest rectangle in one pass instead of looking ahead from every index.",
+    problems: [
+      {
+        slug: "valid-parentheses",
+        technique: "Stack",
+        name: name(stackProblems, "valid-parentheses"),
+        summary: "Check that every bracket is closed by the right kind in the right order: push openers, and let each closer pop its partner.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(20, "valid-parentheses"),
+        howItWorks: [
+          "Read left to right. Push every opening bracket. A closing bracket must match the most recent opener that's still open, which is exactly the top of the stack: pop it and check that they're the same kind.",
+          "It fails when a closer doesn't match the top, when a closer finds the stack empty, or when openers are left over at the end. Each character is pushed or popped once: O(n).",
+          "The rival deletes adjacent pairs like '()' until none are left, rescanning the whole string each time. Race them on 'Deep nesting'.",
+        ],
+        whenToUse: [
+          "Anything nested: HTML tags, expressions, Minimum Remove to Make Valid Parentheses.",
+          "Longest Valid Parentheses pushes indices instead of characters.",
+          "Undo stacks and backtracking both rely on 'the most recent thing comes off first'.",
+        ],
+      },
+      {
+        slug: "min-stack",
+        technique: "Stack",
+        name: name(stackProblems, "min-stack"),
+        summary: "A stack that also returns its minimum in O(1), by storing next to every value the smallest value at or below it.",
+        complexity: { best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(n)" },
+        brute: "O(n) per getMin",
+        practice: lc(155, "min-stack"),
+        howItWorks: [
+          "Keep a second stack, mins, in step with the main one: mins[i] is the smallest of stack[0..i]. Pushing x pushes min(x, current minimum); popping pops both.",
+          "A stack only changes at the top, so the minimum of what's left after a pop is always the mins entry just below. getMin is just mins.top().",
+          "The rival scans the whole stack on every getMin. Race them on 'Many getMin calls'.",
+        ],
+        whenToUse: [
+          "Max Stack, and any stack that needs a running aggregate (min, max, sum) of everything below the top.",
+          "A queue built from two min-stacks gives the minimum of a sliding window.",
+        ],
+      },
+      {
+        slug: "evaluate-reverse-polish-notation",
+        technique: "Stack",
+        name: name(stackProblems, "evaluate-reverse-polish-notation"),
+        summary: "Evaluate an expression written operator-last (2 1 + 3 *), with a stack of operands.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        practice: lc(150, "evaluate-reverse-polish-notation"),
+        howItWorks: [
+          "Read the tokens left to right. A number goes on the stack. An operator pops the top two numbers, applies itself (the second pop is the left operand, which matters for − and /) and pushes the result.",
+          "No brackets and no precedence rules are needed: the order of the tokens already says what to do. At the end the stack holds one number, the answer.",
+        ],
+        whenToUse: [
+          "Basic Calculator I and II: convert to this form (shunting-yard), or use the same stack idea directly.",
+          "Stack-based virtual machines (the JVM, WebAssembly) run code in exactly this shape.",
+        ],
+      },
+      {
+        slug: "daily-temperatures",
+        technique: "Monotonic Stack",
+        name: name(stackProblems, "daily-temperatures"),
+        summary: "For each day, find how many days until a warmer one, with a stack of days still waiting for their answer.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(739, "daily-temperatures"),
+        howItWorks: [
+          "Keep a stack of days that haven't found a warmer day yet. Their temperatures only go down from bottom to top: that's what makes it monotonic.",
+          "When a new day is warmer than the top, it's the answer for that day: pop it and record the gap. Keep popping while the new day beats the top, then push the new day. Each day is pushed once and popped at most once, so the whole pass is O(n).",
+          "The brute force looks ahead from every day until it finds a warmer one. Race them on 'Falling, then a heat wave', where every day waits until the end.",
+        ],
+        whenToUse: [
+          "Next Greater Element I and II, Stock Span, Car Fleet: any 'next bigger / next smaller' question.",
+          "Remove K Digits and Smallest Subsequence keep a monotonic stack of the answer itself.",
+        ],
+      },
+      {
+        slug: "largest-rectangle-in-histogram",
+        technique: "Monotonic Stack",
+        name: name(stackProblems, "largest-rectangle-in-histogram"),
+        summary: "Find the biggest rectangle in a bar chart: a rising stack of bars tells each bar how far it can stretch left and right.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(84, "largest-rectangle-in-histogram"),
+        howItWorks: [
+          "The best rectangle uses some bar's full height and stretches until a shorter bar blocks it on each side. Keep a stack of bar indices with heights rising from bottom to top.",
+          "When a shorter bar arrives, every taller bar on the stack has found its right edge. Pop each one: its left edge is just after the bar now below it on the stack, so its rectangle is height × (i − left). A zero-height bar at the end flushes whatever's left.",
+          "Each bar is pushed and popped once: O(n). The brute force expands left and right from every bar. Race them on 'Rising', where every bar stretches far.",
+        ],
+        whenToUse: [
+          "Maximal Rectangle: run this on each row of a 0/1 matrix, with heights of consecutive 1s.",
+          "Sum of Subarray Minimums uses the same left/right boundaries.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "binary-search",
+    name: "Binary search patterns",
+    short: "Binary search",
+    technique: "Binary Search",
+    intro: "Halve the search space every step, even when the array isn't plainly sorted. Search rotated arrays, treat a matrix as one list, binary search on the answer itself, and split two arrays at their median.",
+    problems: [
+      {
+        slug: "search-in-rotated-sorted-array",
+        technique: "Binary Search",
+        name: name(binarySearchProblems, "search-in-rotated-sorted-array"),
+        summary: "Find a target in a sorted array that's been rotated, by working out at each step which half is still sorted.",
+        complexity: { best: "O(1)", average: "O(log n)", worst: "O(log n)", space: "O(1)" },
+        brute: "O(n)",
+        practice: lc(33, "search-in-rotated-sorted-array"),
+        howItWorks: [
+          "Cut a rotated array anywhere and at least one half is properly sorted. Compare the middle with the left end: if nums[lo] ≤ nums[mid], the left half is sorted; otherwise the right half is.",
+          "In the sorted half, a simple range check says whether the target can be there. If it can, search that half; otherwise search the other one. Either way half the array is gone, so it's still O(log n).",
+          "The rival checks every value in turn. Race them on 'Not there', where the scan has to read everything.",
+        ],
+        whenToUse: [
+          "Search in Rotated Sorted Array II (duplicates): when nums[lo] == nums[mid] you can't tell, so just step lo forward.",
+          "Any binary search where only part of the range is ordered: decide which part you can reason about.",
+        ],
+      },
+      {
+        slug: "find-minimum-in-rotated-sorted-array",
+        technique: "Binary Search",
+        name: name(binarySearchProblems, "find-minimum-in-rotated-sorted-array"),
+        summary: "Find the smallest value in a rotated sorted array by binary searching for the drop.",
+        complexity: { best: "O(1)", average: "O(log n)", worst: "O(log n)", space: "O(1)" },
+        brute: "O(n)",
+        practice: lc(153, "find-minimum-in-rotated-sorted-array"),
+        howItWorks: [
+          "The minimum sits right after the drop, where the values fall. Compare the middle with the right end: if nums[mid] > nums[hi], the drop is to the right of mid; otherwise mid could be the minimum, so keep it and look left.",
+          "The range halves each step until lo and hi meet on the minimum: O(log n).",
+          "The rival walks along until the value drops. Race them on 'Drop near the end'.",
+        ],
+        whenToUse: [
+          "Finding the rotation point is the first step of many rotated-array problems.",
+          "Find Peak Element uses the same 'which side is the answer on' comparison with a neighbour.",
+        ],
+      },
+      {
+        slug: "search-a-2d-matrix",
+        technique: "Binary Search",
+        name: name(binarySearchProblems, "search-a-2d-matrix"),
+        summary: "Search a matrix whose rows are sorted and follow on from each other, by binary searching it as one long list.",
+        complexity: { best: "O(1)", average: "O(log(m·n))", worst: "O(log(m·n))", space: "O(1)" },
+        brute: "O(m·n)",
+        practice: lc(74, "search-a-2d-matrix"),
+        howItWorks: [
+          "Each row starts above where the previous row ended, so reading row by row gives one sorted list of m·n values. You don't need to build it: position k is matrix[k / n][k mod n].",
+          "Run a normal binary search over 0 to m·n − 1, converting each middle index back into a row and column.",
+          "The rival checks every cell. Race them on '5 × 5, not there'.",
+        ],
+        whenToUse: [
+          "Search a 2D Matrix II (rows and columns sorted separately) needs a different trick: start at the top-right corner and step left or down.",
+          "Any time you can index a structure as if it were a flat sorted array.",
+        ],
+      },
+      {
+        slug: "koko-eating-bananas",
+        technique: "Binary Search on the Answer",
+        name: name(binarySearchProblems, "koko-eating-bananas"),
+        summary: "Find the slowest eating speed that still finishes in h hours, by binary searching over the speeds instead of the piles.",
+        complexity: { best: "O(n)", average: "O(n log M)", worst: "O(n log M)", space: "O(1)" },
+        brute: "O(n·M)",
+        practice: lc(875, "koko-eating-bananas"),
+        howItWorks: [
+          "If speed k is fast enough, every faster speed is too. That one-way yes/no is all binary search needs: the speeds from 1 to the biggest pile are 'sorted' by whether they work.",
+          "Try the middle speed, and add up the hours, ceil(pile / k) for each pile. If it fits in h, the answer is k or slower; otherwise it's faster. Each try reads every pile, and there are log(max pile) tries.",
+          "The rival tries speed 1, then 2, then 3, until one works. Race them on '[30, 11, 23, 4, 20], h = 6'.",
+        ],
+        whenToUse: [
+          "Capacity to Ship Packages Within D Days, Split Array Largest Sum, Minimum Days to Make Bouquets, Magnetic Force Between Two Balls.",
+          "Spot it when the question asks for the minimum or maximum value that makes some check pass.",
+        ],
+      },
+      {
+        slug: "median-of-two-sorted-arrays",
+        technique: "Binary Search",
+        name: name(binarySearchProblems, "median-of-two-sorted-arrays"),
+        summary: "Find the median of two sorted arrays without merging them, by binary searching for where to cut the shorter one.",
+        complexity: { best: "O(1)", average: "O(log min(m, n))", worst: "O(log min(m, n))", space: "O(1)" },
+        brute: "O(m + n)",
+        practice: lc(4, "median-of-two-sorted-arrays"),
+        howItWorks: [
+          "The median splits all the values into a left half and a right half. Take i values from A and half − i from B for the left. The cut is right when every left value is at most every right value: A[i − 1] ≤ B[j] and B[j − 1] ≤ A[i].",
+          "If A[i − 1] > B[j], too many came from A, so move i left; if B[j − 1] > A[i], too few came from A, so move i right. Binary search i over the shorter array.",
+          "Once the cut is right, the median is the biggest left value (odd total) or the average of that and the smallest right value (even total). The rival merges until the middle. Race them on 'Longer arrays'.",
+        ],
+        whenToUse: [
+          "Kth Smallest of Two Sorted Arrays is the same partition with a different split size.",
+          "A classic hard interview question; the partition idea is worth more than memorising the code.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "linked-lists",
+    name: "Linked lists",
+    short: "Linked lists",
+    technique: "Linked List",
+    intro: "Nodes and pointers, drawn as boxes and arrows. Reverse a list in place, merge two, catch a cycle with a fast and a slow pointer, and build an LRU cache from a hash map and a doubly linked list.",
+    problems: [
+      {
+        slug: "reverse-linked-list",
+        technique: "Pointer Manipulation",
+        name: name(linkedListProblems, "reverse-linked-list"),
+        summary: "Reverse a singly linked list in place by turning each node's next pointer around, with three pointers: prev, cur and next.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        practice: lc(206, "reverse-linked-list"),
+        howItWorks: [
+          "Walk the list with cur, keeping prev one step behind. Before changing anything, save next = cur.next, because pointing cur back at prev cuts the link forward. Then point cur.next at prev and move both one step on.",
+          "When cur falls off the end, prev is the new head. Each node is touched once: O(n) time and O(1) extra memory.",
+          "The recursive rival reverses the rest of the list first, then hooks the current node onto the end. It's shorter to write but uses O(n) stack.",
+        ],
+        whenToUse: [
+          "A building block for Reorder List, Palindrome Linked List, Reverse Nodes in k-Group and Add Two Numbers II.",
+          "Reverse Linked List II reverses just one section: the same three pointers, plus the nodes on either side.",
+        ],
+      },
+      {
+        slug: "merge-two-sorted-lists",
+        technique: "Two Pointers",
+        name: name(linkedListProblems, "merge-two-sorted-lists"),
+        summary: "Merge two sorted linked lists into one by repeatedly taking the smaller head, using a dummy node to skip the special cases.",
+        complexity: { best: "O(m + n)", average: "O(m + n)", worst: "O(m + n)", space: "O(1)" },
+        practice: lc(21, "merge-two-sorted-lists"),
+        howItWorks: [
+          "Start a new list behind a dummy node, with tail pointing at it. Compare the heads of the two lists, hang the smaller one off tail, and advance that list. The dummy means you never have to ask 'is this the first node?'.",
+          "When one list runs out, attach the rest of the other in one step: it's already sorted. No nodes are copied, only re-linked.",
+        ],
+        whenToUse: [
+          "The merge step of merge sort on linked lists (Sort List).",
+          "Merge k Sorted Lists: merge pairs, or use a heap of the heads.",
+          "Dummy head nodes tidy up almost every linked-list problem that builds a new list.",
+        ],
+      },
+      {
+        slug: "linked-list-cycle",
+        technique: "Fast & Slow Pointers",
+        name: name(linkedListProblems, "linked-list-cycle"),
+        summary: "Detect a cycle in a linked list and find where it starts, with a slow pointer and a fast one (Floyd's tortoise and hare).",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n) space",
+        practice: lc(142, "linked-list-cycle-ii"),
+        howItWorks: [
+          "Move slow one node at a time and fast two. If there's no cycle, fast reaches the end. If there is, fast enters the loop and gains one node per step on slow, so they must meet inside it.",
+          "To find where the cycle starts, put slow back at the head and move both one node at a time. They meet at the cycle's entrance: the distance from the head to the entrance equals the distance from the meeting point onwards to the entrance, round the loop.",
+          "The rival remembers every node in a hash set and stops at the first repeat. It's just as fast, but it needs O(n) memory instead of two pointers.",
+        ],
+        whenToUse: [
+          "Linked List Cycle (just yes or no), Happy Number, Find the Duplicate Number (treat the values as next pointers).",
+          "Middle of the Linked List: when fast reaches the end, slow is halfway.",
+        ],
+      },
+      {
+        slug: "remove-nth-node-from-end-of-list",
+        technique: "Two Pointers",
+        name: name(linkedListProblems, "remove-nth-node-from-end-of-list"),
+        summary: "Remove the nth node from the end in one pass, by starting one pointer n nodes ahead of another.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        practice: lc(19, "remove-nth-node-from-end-of-list"),
+        howItWorks: [
+          "Move a lead pointer n nodes ahead, then move it and a trailing pointer together. When the lead reaches the end, the trailing pointer is just before the node to remove, so unlink it.",
+          "Starting the trailing pointer at a dummy node before the head means removing the head itself needs no special case.",
+          "The rival counts the whole list first, then walks length − n nodes in a second pass: still O(n), just two walks instead of one.",
+        ],
+        whenToUse: [
+          "Any 'k from the end' question on a list you can only walk forward.",
+          "Rotate List and Swapping Nodes in a Linked List use the same gap trick.",
+        ],
+      },
+      {
+        slug: "reorder-list",
+        technique: "Fast & Slow Pointers",
+        name: name(linkedListProblems, "reorder-list"),
+        summary: "Reorder a list to first, last, second, second-to-last… in place: find the middle, reverse the back half, and weave the two halves together.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        practice: lc(143, "reorder-list"),
+        howItWorks: [
+          "Three steps you've seen before. Fast and slow pointers find the middle. Reversing the back half makes its last node easy to reach. Then take one node from each half in turn.",
+          "Each step is one pass, so the whole thing is O(n) with O(1) extra memory. Copying the nodes into an array would be simpler but costs O(n) memory.",
+        ],
+        whenToUse: [
+          "Palindrome Linked List: find the middle, reverse the back half, compare.",
+          "A good test of how well you know the three basic list moves.",
+        ],
+      },
+      {
+        slug: "lru-cache",
+        technique: "Hash Map + Linked List",
+        name: name(linkedListProblems, "lru-cache"),
+        summary: "A cache that throws out the least recently used key when it's full, with O(1) get and put: a hash map to find nodes and a doubly linked list to keep them in order of use.",
+        complexity: { best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(capacity)" },
+        brute: "O(n) per operation",
+        practice: lc(146, "lru-cache"),
+        howItWorks: [
+          "Keep the entries in a doubly linked list, most recently used at the front. Every get or put moves its node to the front; when the cache is over capacity, the node at the back is the least recently used, so drop it.",
+          "The hash map from key to node lets you find any node in O(1), and because the list is doubly linked you can unlink it in O(1) too. Neither structure can do it alone.",
+          "The rival keeps the entries in an array and searches it on every call. Race them on 'Capacity 4, hot key'.",
+        ],
+        whenToUse: [
+          "Caching in real systems: browsers, CDNs, databases, CPU caches.",
+          "LFU Cache adds a frequency count and a list per frequency.",
+          "Many languages ship this ready-made: LinkedHashMap in Java, OrderedDict in Python.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "backtracking",
     name: "Recursion & backtracking",
     short: "Backtracking",
@@ -453,6 +785,25 @@ export const problemCategories: ProblemCategory[] = [
         ],
       },
       {
+        slug: "house-robber",
+        technique: "1-D DP",
+        name: name(dpProblems, "house-robber"),
+        summary: "Rob the most money from a street of houses without robbing two neighbours, by deciding house by house: skip it, or rob it and skip the one before.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(2ⁿ)",
+        practice: lc(198, "house-robber"),
+        howItWorks: [
+          "Let dp[i] be the most you can take from the first i houses. For house i you have two choices: skip it and keep dp[i − 1], or rob it, which rules out house i − 1, for dp[i − 2] + its money. dp[i] is the better of the two.",
+          "Each entry needs only the two before it, so you can keep two variables instead of the whole table: O(1) memory.",
+          "Plain recursion asks the same two questions at every house without remembering the answers, so the calls branch like Fibonacci. Race them on 'Twelve houses'.",
+        ],
+        whenToUse: [
+          "House Robber II (the street is a circle): run it twice, once without the first house and once without the last.",
+          "Delete and Earn turns into House Robber after you total up each value.",
+          "Any 'take it or skip it, but not two in a row' choice along a line.",
+        ],
+      },
+      {
         slug: "coin-change",
         name: name(dpProblems, "coin-change"),
         summary: "Find the fewest coins that make an amount, building up from every smaller amount.",
@@ -467,6 +818,81 @@ export const problemCategories: ProblemCategory[] = [
           "Fewest or most pieces to reach a total: coins, perfect squares, minimum jumps.",
           "Counting the number of ways is a close cousin (Coin Change II): add instead of taking the minimum.",
           "If you need the actual combinations rather than a count, that's backtracking (see Combination Sum).",
+        ],
+      },
+      {
+        slug: "longest-increasing-subsequence",
+        technique: "1-D DP",
+        name: name(dpProblems, "longest-increasing-subsequence"),
+        summary: "Find the length of the longest strictly increasing subsequence, by working out the longest one that ends at each number.",
+        complexity: { best: "O(n²)", average: "O(n²)", worst: "O(n²)", space: "O(n)" },
+        brute: "O(2ⁿ)",
+        practice: lc(300, "longest-increasing-subsequence"),
+        howItWorks: [
+          "Let dp[i] be the length of the longest increasing subsequence that ends at nums[i]. On its own, nums[i] is a subsequence of length 1. It can also extend any earlier one that ends on a smaller number: dp[i] = 1 + the largest dp[j] with j < i and nums[j] < nums[i].",
+          "The answer is the biggest dp[i], since the best subsequence can end anywhere. Two nested loops: O(n²).",
+          "There are two rivals. Plain recursion tries every subsequence. Patience sorting keeps the smallest possible tail for each length and binary searches it for each number: O(n log n), and it wins the race.",
+        ],
+        whenToUse: [
+          "Russian Doll Envelopes: sort one dimension, then run LIS on the other.",
+          "Number of Longest Increasing Subsequence adds a count next to each dp value.",
+          "When n gets big, switch to the patience sorting version.",
+        ],
+      },
+      {
+        slug: "word-break",
+        technique: "1-D DP",
+        name: name(dpProblems, "word-break"),
+        summary: "Decide whether a string can be split into dictionary words, by marking every prefix that can be split.",
+        complexity: { best: "O(n·w)", average: "O(n·w·L)", worst: "O(n·w·L)", space: "O(n)" },
+        brute: "O(2ⁿ)",
+        practice: lc(139, "word-break"),
+        howItWorks: [
+          "ok[i] says whether the first i letters can be split into words. The empty prefix always can. A prefix of length i can be split if some word w ends exactly at i and the part before it, ok[i − len(w)], could be split.",
+          "Fill ok from left to right; the answer is ok[n]. Each position tries each word once, so it's O(n · words · word length).",
+          "Plain recursion tries every way to cut the string and keeps re-solving the same suffixes. Race them on 'Many ways to start', where lots of cuts lead to the same place.",
+        ],
+        whenToUse: [
+          "Word Break II lists the splits: same table, then walk back through it.",
+          "Concatenated Words runs the same check for each word against the others.",
+          "Any 'can this sequence be cut into allowed pieces' question.",
+        ],
+      },
+      {
+        slug: "decode-ways",
+        technique: "1-D DP",
+        name: name(dpProblems, "decode-ways"),
+        summary: "Count how many ways a string of digits can be read as letters (A = 1 … Z = 26), one or two digits at a time.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(2ⁿ)",
+        practice: lc(91, "decode-ways"),
+        howItWorks: [
+          "dp[i] is the number of ways to decode the first i digits. The last letter used either one digit or two. If the last digit isn't 0, it can be a letter on its own, adding dp[i − 1]. If the last two digits make 10 to 26, they can be one letter, adding dp[i − 2].",
+          "It's Climbing Stairs with rules about which steps are allowed. Zeros are the catch: '0' is never a letter, so a 0 has to pair with a 1 or 2 before it.",
+          "Plain recursion splits at every digit and recomputes the same tails. Race them on '1111111111', where every pair is a valid letter.",
+        ],
+        whenToUse: [
+          "Decode Ways II adds '*' wildcards to the same recurrence.",
+          "Any counting problem where the last piece can have a few different sizes.",
+        ],
+      },
+      {
+        slug: "unique-paths",
+        technique: "2-D DP",
+        name: name(dpProblems, "unique-paths"),
+        summary: "Count the paths from the top-left to the bottom-right of a grid when you can only move right or down.",
+        complexity: { best: "O(m·n)", average: "O(m·n)", worst: "O(m·n)", space: "O(m·n)" },
+        brute: "O(2^(m+n))",
+        practice: lc(62, "unique-paths"),
+        howItWorks: [
+          "Every cell is entered either from above or from the left, so the number of ways to reach it is the sum of those two cells. The top row and left column have exactly one way each: a straight line.",
+          "Fill the grid row by row, and the bottom-right cell holds the answer. You only ever need the row above, so one row of memory is enough.",
+          "Plain recursion walks every path separately, and the paths share almost everything. Race them on '6 × 6'.",
+        ],
+        whenToUse: [
+          "Unique Paths II adds obstacles: a blocked cell has 0 ways.",
+          "Minimum Path Sum is the same grid with min instead of plus.",
+          "The answer is also the binomial coefficient C(m + n − 2, m − 1), if you only need the count.",
         ],
       },
       {
@@ -517,6 +943,25 @@ export const problemCategories: ProblemCategory[] = [
           "Budget problems: choose projects, ads or features under a cost limit.",
           "Partition equal subset sum and target sum are knapsack in disguise.",
           "If items can be taken many times, it's the unbounded knapsack (same table, read from the same row).",
+        ],
+      },
+      {
+        slug: "partition-equal-subset-sum",
+        technique: "0/1 Knapsack",
+        name: name(dpProblems, "partition-equal-subset-sum"),
+        summary: "Decide whether an array can be split into two halves with equal sums: a 0/1 knapsack that asks 'can some numbers add up to half?'.",
+        complexity: { best: "O(1)", average: "O(n·S)", worst: "O(n·S)", space: "O(n·S)" },
+        brute: "O(2ⁿ)",
+        practice: lc(416, "partition-equal-subset-sum"),
+        howItWorks: [
+          "If the total is odd there's no way to split it evenly, so stop. Otherwise the question becomes: can some of the numbers add up to exactly half the total? The rest then makes the other half.",
+          "can[i][t] says whether some of the first i numbers sum to t. Either number i is left out (can[i − 1][t]) or it's used (can[i − 1][t − nums[i]]). The table has n rows and S/2 + 1 columns.",
+          "Plain recursion tries using or skipping every number: up to 2ⁿ subsets. When a split exists it can get lucky and stop early, but when none does it has to try them all. Race them on 'All even, odd half (no)'.",
+        ],
+        whenToUse: [
+          "Target Sum, Last Stone Weight II and Subset Sum are the same table.",
+          "Any 0/1 knapsack: each item used at most once. Loop the sums downwards to get away with one row.",
+          "The running time depends on the size of the sum, not just n, so it's fast only when the numbers are small.",
         ],
       },
     ],
@@ -604,10 +1049,10 @@ export const problemCategories: ProblemCategory[] = [
   },
   {
     slug: "graphs",
-    name: "Graphs: topological sort, shortest paths & union-find",
+    name: "Graphs: topological sort, shortest paths, union-find & bridges",
     short: "Graphs",
     technique: "Graph Algorithms",
-    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, weigh the lightest cycle by hiding one edge at a time, grow a minimum spanning tree with Prim's or Kruskal's, climb a word ladder with BFS and merge components with union-find.",
+    intro: "Nodes and edges, drawn out. Order courses with Kahn's algorithm, route a signal with Dijkstra, book the cheapest flight with Bellman-Ford, fill an all-pairs table with Floyd-Warshall, grow a minimum spanning tree with Prim's or Kruskal's, clone a graph, merge components with union-find and find critical links with Tarjan's algorithm.",
     problems: [
       {
         slug: "course-schedule",
@@ -645,6 +1090,44 @@ export const problemCategories: ProblemCategory[] = [
           "Shortest paths from one source with non-negative weights: latency, travel time, cost.",
           "Path With Minimum Effort, Cheapest Flights (with a stop limit, Bellman-Ford fits better) and Swim in Rising Water are Dijkstra variants.",
           "The same algorithm on a grid is in the pathfinding visualizer, next to A*.",
+        ],
+      },
+      {
+        slug: "cheapest-flights-within-k-stops",
+        technique: "Bellman-Ford",
+        name: name(graphProblems, "cheapest-flights-within-k-stops"),
+        summary: "Find the cheapest trip with at most k stops, using Bellman-Ford limited to k + 1 rounds.",
+        complexity: { best: "O(E)", average: "O(k·E)", worst: "O(k·E)", space: "O(V)" },
+        brute: "O(Vᵏ)",
+        practice: lc(787, "cheapest-flights-within-k-stops"),
+        howItWorks: [
+          "Bellman-Ford finds shortest paths by relaxing every edge over and over. After round r, every city has its cheapest price using at most r flights. With at most k stops you can take k + 1 flights, so run exactly k + 1 rounds.",
+          "The catch: inside a round, read prices from a copy made at the start of the round. Otherwise a city improved earlier in the round could be used again, sneaking in an extra flight.",
+          "Plain Dijkstra isn't right here, because the cheapest route might use too many stops. Trying every route works, but the count grows exponentially with k. Race them on 'Many routes, k = 5'.",
+        ],
+        whenToUse: [
+          "Any shortest path with a limit on the number of edges.",
+          "Graphs with negative edges (no negative cycles): Bellman-Ford still works where Dijkstra doesn't.",
+          "Dijkstra on (city, stops used) states is the other accepted answer.",
+        ],
+      },
+      {
+        slug: "floyd-warshall",
+        technique: "All-Pairs Shortest Paths",
+        name: name(graphProblems, "floyd-warshall"),
+        summary: "Find the shortest distance between every pair of nodes at once, by letting paths use one more node as a stop each round.",
+        complexity: { best: "O(n³)", average: "O(n³)", worst: "O(n³)", space: "O(n²)" },
+        brute: "O(n²·E)",
+        practice: lc(1334, "find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance"),
+        howItWorks: [
+          "Start with a table of direct edges: dist[i][j] is the edge's weight, 0 on the diagonal and ∞ where there's no edge. Then, for each node k in turn, allow k as a stop: if going i → k → j is shorter than the best i → j so far, take it.",
+          "After round k, dist[i][j] is the shortest path whose stops all come from nodes 0 to k. After the last round every node is allowed, so the table is complete. Three nested loops, O(n³), whatever the number of edges.",
+          "The rival runs Bellman-Ford from every node. On a sparse graph that's fine, but on a dense one it costs far more. Race them on 'Dense: lots of edges'.",
+        ],
+        whenToUse: [
+          "Small graphs (a few hundred nodes) where you need many pairs: Find the City With the Smallest Number of Neighbors.",
+          "Transitive closure: which nodes can reach which (Course Schedule IV).",
+          "A negative value on the diagonal at the end means a negative cycle.",
         ],
       },
       {
@@ -722,6 +1205,23 @@ export const problemCategories: ProblemCategory[] = [
         ],
       },
       {
+        slug: "clone-graph",
+        technique: "BFS + Hash Map",
+        name: name(graphProblems, "clone-graph"),
+        summary: "Make a deep copy of a graph, using a hash map from each original node to its copy so cycles don't loop forever.",
+        complexity: { best: "O(V + E)", average: "O(V + E)", worst: "O(V + E)", space: "O(V)" },
+        practice: lc(133, "clone-graph"),
+        howItWorks: [
+          "Walk the graph with BFS. The first time you see a node, make its copy and store it in a map from original to copy. For every edge u – v, add copy(v) to copy(u)'s neighbour list.",
+          "The map does two jobs. It marks a node as visited, so a cycle doesn't send you round forever, and it lets an edge to an already-copied node point at that copy instead of making a second one.",
+          "The rival is the recursive DFS version. It's the same O(V + E), but it puts a node in the map before visiting its neighbours, so a cycle back to it finds the copy.",
+        ],
+        whenToUse: [
+          "Copy List with Random Pointer: the same old → new map.",
+          "Deep-copying any structure with shared references or cycles (object graphs, serialization).",
+        ],
+      },
+      {
         slug: "number-of-connected-components",
         technique: "Union-Find",
         name: name(graphProblems, "number-of-connected-components"),
@@ -740,6 +1240,44 @@ export const problemCategories: ProblemCategory[] = [
           "When edges arrive one at a time and you keep asking 'are these two connected?'.",
         ],
       },
+      {
+        slug: "redundant-connection",
+        technique: "Union-Find",
+        name: name(graphProblems, "redundant-connection"),
+        summary: "Find the one extra edge that turns a tree into a graph with a cycle: the first edge whose ends union-find says are already connected.",
+        complexity: { best: "O(E·α(n))", average: "O(E·α(n))", worst: "O(E·α(n))", space: "O(n)" },
+        brute: "O(E·(V + E))",
+        practice: lc(684, "redundant-connection"),
+        howItWorks: [
+          "Add the edges one at a time with union-find. Normally an edge joins two different trees. If find gives both ends the same root, they're already connected, so this edge closes a cycle: it's the redundant one.",
+          "With path compression and union by size, each find is almost O(1) (inverse Ackermann, α(n)), so the whole scan is close to linear.",
+          "The rival runs a DFS before adding each edge to check whether its ends are already connected. Every search can cover the whole graph so far. Race them on 'Long chain, then a shortcut'.",
+        ],
+        whenToUse: [
+          "Graph Valid Tree: n − 1 edges and none of them redundant.",
+          "Accounts Merge, Number of Provinces, Satisfiability of Equality Equations: any 'are these already connected?' question as edges arrive.",
+          "Kruskal's MST uses the same check to skip edges that would close a cycle.",
+        ],
+      },
+      {
+        slug: "critical-connections-in-a-network",
+        technique: "Tarjan's Bridges",
+        name: name(graphProblems, "critical-connections-in-a-network"),
+        summary: "Find every link whose removal splits the network (the bridges) in one DFS, using discovery times and low-links.",
+        complexity: { best: "O(V + E)", average: "O(V + E)", worst: "O(V + E)", space: "O(V + E)" },
+        brute: "O(E·(V + E))",
+        practice: lc(1192, "critical-connections-in-a-network"),
+        howItWorks: [
+          "Run a DFS and give each node its discovery time, disc. Also track low: the earliest disc that the node, or anything below it in the DFS, can reach through one back edge, without going back over the edge it came in on.",
+          "When the DFS returns from a child v to u, compare: if low[v] > disc[u], nothing under v can get back to u or above except through u – v, so that link is a bridge. Otherwise there's a cycle around it, and removing it leaves another way round.",
+          "The rival removes each link in turn and runs a BFS to see whether its ends are still connected: a whole search per link. Race them on 'A chain of rings'.",
+        ],
+        whenToUse: [
+          "Single points of failure in networks, roads or power grids.",
+          "Articulation points (critical nodes) use the same disc/low with ≥ instead of >.",
+          "Tarjan's strongly connected components is built on the same idea.",
+        ],
+      },
     ],
   },
   {
@@ -747,8 +1285,61 @@ export const problemCategories: ProblemCategory[] = [
     name: "Trees, BSTs & tries",
     short: "Trees",
     technique: "Tree Algorithms",
-    intro: "Binary trees drawn as trees. Walk them level by level, use the BST order to skip whole subtrees, and store words letter by letter in a trie.",
+    intro: "Binary trees drawn as trees. Walk them in preorder, inorder, postorder and level by level, measure depth and diameter, use the BST order to skip whole subtrees, rebuild and serialize trees, and store words letter by letter in a trie.",
     problems: [
+      {
+        slug: "binary-tree-preorder-traversal",
+        technique: "DFS",
+        name: name(treeProblems, "binary-tree-preorder-traversal"),
+        summary: "Visit a binary tree root first, then the left subtree, then the right: the order you'd copy or print a tree in.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        practice: lc(144, "binary-tree-preorder-traversal"),
+        howItWorks: [
+          "Preorder handles a node before its children: record the node, then recurse left, then recurse right. The call stack holds the path from the root to the current node, so it's as deep as the tree is tall.",
+          "Every node is visited once: O(n). The three depth-first orders (pre, in, post) are the same walk; they differ only in when you write the node down.",
+          "The rival does it without recursion: push the root on your own stack, then repeatedly pop a node, record it, and push its right child before its left so the left comes out first.",
+        ],
+        whenToUse: [
+          "Copying or serializing a tree: preorder puts each parent before its children, so you can rebuild it in the same order.",
+          "Flatten Binary Tree to Linked List follows preorder.",
+          "Any top-down pass that hands information from parents to children.",
+        ],
+      },
+      {
+        slug: "binary-tree-inorder-traversal",
+        technique: "DFS",
+        name: name(treeProblems, "binary-tree-inorder-traversal"),
+        summary: "Visit a binary tree's left subtree, then the node, then the right subtree. On a BST that lists the values in sorted order.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        practice: lc(94, "binary-tree-inorder-traversal"),
+        howItWorks: [
+          "Inorder recurses left, records the node, then recurses right. On a binary search tree, everything left of a node is smaller and everything right is bigger, so inorder reads the values out sorted.",
+          "Every node is visited once, O(n), and the stack is as deep as the tree is tall.",
+          "The iterative rival walks left as far as possible, pushing each node, then pops one, records it, and steps into its right subtree. Race them on 'BST [4, 2, 6, 1, 3, 5, 7]' and watch the sorted order come out.",
+        ],
+        whenToUse: [
+          "Anything on a BST that needs sorted order: Kth Smallest, Validate BST, BST Iterator.",
+          "Recover Binary Search Tree: the two swapped nodes are where inorder goes down instead of up.",
+        ],
+      },
+      {
+        slug: "binary-tree-postorder-traversal",
+        technique: "DFS",
+        name: name(treeProblems, "binary-tree-postorder-traversal"),
+        summary: "Visit a binary tree's children before the node itself, so each node is handled after everything below it.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        practice: lc(145, "binary-tree-postorder-traversal"),
+        howItWorks: [
+          "Postorder recurses left, recurses right, and only then records the node. By the time a node is handled, both its subtrees are finished, which is exactly what you need when a node's answer depends on its children's.",
+          "Every node is visited once: O(n).",
+          "The iterative rival uses one stack and records nodes in the order root, right, left, then reverses the list. It's a neat trick, though it isn't a true postorder walk while it runs.",
+        ],
+        whenToUse: [
+          "Bottom-up answers: height, diameter, balanced check, subtree sums, Binary Tree Maximum Path Sum.",
+          "Deleting a tree: free the children before the parent.",
+          "Evaluating an expression tree: work out both operands, then apply the operator.",
+        ],
+      },
       {
         slug: "binary-tree-level-order-traversal",
         technique: "BFS",
@@ -766,6 +1357,58 @@ export const problemCategories: ProblemCategory[] = [
           "Anything 'per level': Binary Tree Right Side View (the last node of each level), Zigzag Level Order, Average of Levels.",
           "Minimum Depth of a Binary Tree: the first leaf BFS reaches is the shallowest one.",
           "The same queue trick is BFS on any graph, as in the pathfinding visualizer.",
+        ],
+      },
+      {
+        slug: "maximum-depth-of-binary-tree",
+        technique: "DFS",
+        name: name(treeProblems, "maximum-depth-of-binary-tree"),
+        summary: "Count the levels in a binary tree: a node's depth is one more than its deeper subtree's.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        practice: lc(104, "maximum-depth-of-binary-tree"),
+        howItWorks: [
+          "An empty tree has depth 0. Otherwise the depth is 1 + max(depth of left, depth of right). The recursion goes down to the leaves and the answers add up on the way back.",
+          "Every node is visited once. The recursion is as deep as the tree, which on a long chain is n.",
+          "The rival counts levels with BFS: take a whole level off the queue at a time and count the rounds. Same O(n), with no recursion.",
+        ],
+        whenToUse: [
+          "The building block for Balanced Binary Tree and Diameter of Binary Tree.",
+          "Minimum Depth is the same idea, but BFS can stop at the first leaf.",
+        ],
+      },
+      {
+        slug: "invert-binary-tree",
+        technique: "DFS",
+        name: name(treeProblems, "invert-binary-tree"),
+        summary: "Mirror a binary tree by swapping every node's left and right children.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        practice: lc(226, "invert-binary-tree"),
+        howItWorks: [
+          "Swap the root's two children, then invert each subtree the same way. When every node has had its children swapped, the whole tree is mirrored.",
+          "Every node is touched once: O(n). Any order works (preorder, postorder or BFS), as long as every node gets its swap.",
+        ],
+        whenToUse: [
+          "Symmetric Tree compares a tree with its mirror.",
+          "The simplest 'do the same thing at every node' recursion, and a good warm-up for harder tree problems.",
+        ],
+      },
+      {
+        slug: "diameter-of-binary-tree",
+        technique: "DFS",
+        name: name(treeProblems, "diameter-of-binary-tree"),
+        summary: "Find the longest path between any two nodes, measuring the path through each node while working out heights bottom-up.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        brute: "O(n²)",
+        practice: lc(543, "diameter-of-binary-tree"),
+        howItWorks: [
+          "The longest path bends at one highest node. Going through a node, it runs down to the bottom of the left subtree and down to the bottom of the right: left height + right height edges.",
+          "So compute heights in postorder, and at each node also check left + right against the best diameter so far. Each node computes its height once and the diameter comes for free: O(n).",
+          "The rival recomputes both subtree heights from scratch at every node, which revisits deep nodes over and over. Race them on 'Longest path skips the root'.",
+        ],
+        whenToUse: [
+          "Binary Tree Maximum Path Sum: the same shape, with values instead of edge counts.",
+          "Longest Univalue Path, and the diameter of a general tree.",
+          "The pattern: return one thing (height) to the parent, update a global with another (the path through this node).",
         ],
       },
       {
@@ -845,6 +1488,42 @@ export const problemCategories: ProblemCategory[] = [
         ],
       },
       {
+        slug: "construct-binary-tree-from-preorder-and-inorder-traversal",
+        technique: "Divide & Conquer",
+        name: name(treeProblems, "construct-binary-tree-from-preorder-and-inorder-traversal"),
+        summary: "Rebuild a binary tree from its preorder and inorder lists: preorder names each root, and inorder says which values go left and right of it.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(105, "construct-binary-tree-from-preorder-and-inorder-traversal"),
+        howItWorks: [
+          "The first value in preorder is the root. Find it in the inorder list: everything to its left is the left subtree, everything to its right is the right subtree. The next values in preorder are the left subtree's, then the right's.",
+          "Recurse on each side. A hash map from value to inorder position makes finding each root O(1), so the whole build is O(n).",
+          "The rival scans the inorder list to find each root. On a lopsided tree every scan is long. Race them on 'Lopsided (scan is slow)'.",
+        ],
+        whenToUse: [
+          "Construct from Inorder and Postorder: postorder names the roots from the end.",
+          "It needs unique values, and it needs inorder: preorder with postorder alone can't tell left from right.",
+        ],
+      },
+      {
+        slug: "serialize-and-deserialize-binary-tree",
+        technique: "Preorder DFS",
+        name: name(treeProblems, "serialize-and-deserialize-binary-tree"),
+        summary: "Turn a binary tree into a string and back, by writing it in preorder with a marker for every missing child.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        practice: lc(297, "serialize-and-deserialize-binary-tree"),
+        howItWorks: [
+          "Serialize: walk in preorder and write each value, writing '#' wherever a child is missing. The markers record the tree's exact shape, so no second list is needed.",
+          "Deserialize: read the tokens back in the same order. A value makes a node, then you build its left subtree and its right subtree from the tokens that follow; a '#' means no node here.",
+          "Both directions read each node and each '#' once: O(n).",
+        ],
+        whenToUse: [
+          "Saving a tree to disk or sending it over a network.",
+          "Find Duplicate Subtrees: serialize each subtree and use the string as a hash map key.",
+          "BFS with null markers (LeetCode's own format) works too.",
+        ],
+      },
+      {
         slug: "implement-trie-prefix-tree",
         technique: "Trie",
         name: name(treeProblems, "implement-trie-prefix-tree"),
@@ -892,6 +1571,24 @@ export const problemCategories: ProblemCategory[] = [
         ],
       },
       {
+        slug: "k-closest-points-to-origin",
+        technique: "Heap",
+        name: name(heapProblems, "k-closest-points-to-origin"),
+        summary: "Keep the k points closest to the origin in a max-heap of size k, dropping the farthest whenever a closer one arrives.",
+        complexity: { best: "O(n)", average: "O(n log k)", worst: "O(n log k)", space: "O(k)" },
+        brute: "O(n log n)",
+        practice: lc(973, "k-closest-points-to-origin"),
+        howItWorks: [
+          "Compare points by x² + y². That ranks them the same as the real distance, with no square root.",
+          "Keep a max-heap of at most k points. Its top is the farthest point you're keeping, the one to beat. A new point either loses to the top and is skipped, or replaces it and sifts down. Each step is O(log k).",
+          "Sorting every point also works, but it orders all n points to keep k of them. Race them on 'Twelve points, k = 2'.",
+        ],
+        whenToUse: [
+          "Any 'k smallest / k largest' question: the heap is the opposite of what you keep (max-heap for the k smallest).",
+          "Quickselect gets O(n) on average if you don't need the k points in order.",
+        ],
+      },
+      {
         slug: "top-k-frequent-elements",
         technique: "Heap or Bucket Sort",
         name: name(heapProblems, "top-k-frequent-elements"),
@@ -908,6 +1605,24 @@ export const problemCategories: ProblemCategory[] = [
           "Top K Frequent Words, Sort Characters by Frequency, Task Scheduler (always run the most frequent task next).",
           "Any 'most common' question on a stream: keep the counts and a size-k heap.",
           "Bucket sort whenever the keys are small integers with a known maximum.",
+        ],
+      },
+      {
+        slug: "task-scheduler",
+        technique: "Greedy + Heap",
+        name: name(heapProblems, "task-scheduler"),
+        summary: "Schedule tasks with a cooldown between repeats in the fewest time slots, always running the task with the most copies left.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(slots·26)",
+        practice: lc(621, "task-scheduler"),
+        howItWorks: [
+          "The most frequent task is what forces idle time, so run it as early as possible. Keep the counts in a max-heap. Each slot, pop the task with the most left, run it, and park it in a cooldown queue with the time it can run again.",
+          "When a parked task's cooldown ends, push it back into the heap. If the heap is empty but tasks are cooling down, the slot is idle. There are at most 26 kinds of task, so each heap step is O(log 26).",
+          "The rival scans every kind of task each slot to find the ready one with the most left. There's also a formula: (most − 1) × (n + 1) + how many tasks share that top count, or the number of tasks if that's bigger.",
+        ],
+        whenToUse: [
+          "Reorganize String and Rearrange String k Distance Apart: the same 'most frequent first, with a cooldown'.",
+          "CPU scheduling and rate limiting, where a resource can't be reused straight away.",
         ],
       },
       {
@@ -946,6 +1661,329 @@ export const problemCategories: ProblemCategory[] = [
           "Running medians and percentiles: Sliding Window Median, IPO, scheduling with two priorities.",
           "Any time you need the middle of a changing set without sorting it again.",
           "Two heaps generalise to any percentile: keep the sizes in that ratio instead of 50/50.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "greedy",
+    name: "Greedy algorithms",
+    short: "Greedy",
+    technique: "Greedy",
+    intro: "Make the best-looking choice right now and never look back. Watch the greedy pass beat dynamic programming or brute force, and see why throwing away the past is safe in each one.",
+    problems: [
+      {
+        slug: "jump-game",
+        technique: "Greedy",
+        name: name(greedyProblems, "jump-game"),
+        summary: "Decide whether you can reach the last index, by tracking the farthest index reachable so far.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n²)",
+        practice: lc(55, "jump-game"),
+        howItWorks: [
+          "Walk left to right, keeping farthest: the furthest index any earlier position can jump to. If you ever stand on an index beyond farthest, you can't get there, so the answer is no.",
+          "Otherwise update farthest with i + nums[i]. Once farthest reaches the last index, the answer is yes. You don't need to know which jumps to take, only how far you could get.",
+          "The DP rival marks every index reachable from each reachable index, O(n²). Race them on 'Long, with a trap'.",
+        ],
+        whenToUse: [
+          "Jump Game II counts the jumps with the same 'farthest' idea.",
+          "Reachability along a line where every position gives a range.",
+        ],
+      },
+      {
+        slug: "jump-game-ii",
+        technique: "Greedy",
+        name: name(greedyProblems, "jump-game-ii"),
+        summary: "Find the fewest jumps to the end, treating each jump's reachable range as one BFS level.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n²)",
+        practice: lc(45, "jump-game-ii"),
+        howItWorks: [
+          "Positions you can reach with j jumps form a range. While you walk through that range, track the farthest index any of it can reach: that's where the next range ends.",
+          "When you reach the end of the current range, you have to jump: count one, and the new range ends at farthest. It's BFS on an array, with each level a slice of indices.",
+          "The DP rival works out the fewest jumps to every index from every earlier one. Race them on 'Ten steps'.",
+        ],
+        whenToUse: [
+          "Video Stitching, Minimum Number of Taps to Open to Water a Garden: covering a line with the fewest ranges.",
+          "Whenever BFS levels are contiguous ranges, you can do BFS with two indices instead of a queue.",
+        ],
+      },
+      {
+        slug: "gas-station",
+        technique: "Greedy",
+        name: name(greedyProblems, "gas-station"),
+        summary: "Find the station to start from to drive all the way round, in one pass: whenever the tank goes negative, the start must be further on.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n²)",
+        practice: lc(134, "gas-station"),
+        howItWorks: [
+          "If there's less gas in total than the trip costs, no start works. Otherwise exactly one does.",
+          "Drive from station 0, keeping the tank. If it goes negative at station i, you couldn't get from start to i + 1. Neither could any station in between, because each one would arrive with no more gas than you had. So jump the start to i + 1 and empty the tank.",
+          "The brute force tries every start and drives round. Race them on 'Every early start runs dry late'.",
+        ],
+        whenToUse: [
+          "Circular-route and running-balance problems: the moment a running sum goes negative, everything before it can be thrown away.",
+          "Kadane's algorithm (Maximum Subarray) makes the same 'reset when negative' move.",
+        ],
+      },
+      {
+        slug: "partition-labels",
+        technique: "Greedy",
+        name: name(greedyProblems, "partition-labels"),
+        summary: "Cut a string into as many parts as possible so that no letter shows up in more than one part, using each letter's last position.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        practice: lc(763, "partition-labels"),
+        howItWorks: [
+          "First, note the last index of every letter. Then walk the string: the current part must stretch at least to the last appearance of every letter in it, so keep end = the max of those last positions.",
+          "When the index reaches end, every letter in the part is finished: cut there and start a new part. Cutting as early as possible gives the most parts.",
+        ],
+        whenToUse: [
+          "Merge Intervals in disguise: each letter is the interval from its first to its last position.",
+          "Any 'split into the most independent pieces' question.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "intervals",
+    name: "Intervals",
+    short: "Intervals",
+    technique: "Intervals",
+    intro: "Ranges on a timeline. Sort them, then sweep left to right: merge overlaps, slot in a new interval, drop the fewest meetings, and count the rooms you need at the busiest moment.",
+    problems: [
+      {
+        slug: "merge-intervals",
+        technique: "Sorting + Sweep",
+        name: name(intervalProblems, "merge-intervals"),
+        summary: "Merge all overlapping intervals by sorting them by start and sweeping once, extending the last merged interval whenever the next one overlaps it.",
+        complexity: { best: "O(n log n)", average: "O(n log n)", worst: "O(n log n)", space: "O(n)" },
+        brute: "O(n³)",
+        practice: lc(56, "merge-intervals"),
+        howItWorks: [
+          "Sort by start. Now any interval that overlaps the merged ones so far must overlap the last of them, because everything earlier ends sooner or is already folded in.",
+          "So compare each interval with the last merged one: if it starts before that one ends, stretch the end; otherwise start a new merged interval. One pass after the sort.",
+          "The rival merges any overlapping pair it can find, then starts over. Race them on 'Unsorted, chain reaction'.",
+        ],
+        whenToUse: [
+          "Calendars, time ranges, IP ranges, genome segments.",
+          "Employee Free Time and Interval List Intersections sweep sorted intervals the same way.",
+        ],
+      },
+      {
+        slug: "insert-interval",
+        technique: "Sweep",
+        name: name(intervalProblems, "insert-interval"),
+        summary: "Insert a new interval into a sorted, non-overlapping list in one pass: copy what's before it, merge what overlaps it, copy what's after.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        practice: lc(57, "insert-interval"),
+        howItWorks: [
+          "The list is already sorted, so there are three stretches. Intervals that end before the new one starts go straight to the output. Intervals that overlap it get folded in, widening its start and end. Everything after goes straight to the output too.",
+          "One pass, no sorting: O(n).",
+        ],
+        whenToUse: [
+          "Adding a booking to a calendar (My Calendar I–III).",
+          "Any update to a sorted list of disjoint ranges.",
+        ],
+      },
+      {
+        slug: "non-overlapping-intervals",
+        technique: "Greedy",
+        name: name(intervalProblems, "non-overlapping-intervals"),
+        summary: "Remove the fewest intervals so the rest don't overlap: sort by end time and always keep the interval that finishes first.",
+        complexity: { best: "O(n log n)", average: "O(n log n)", worst: "O(n log n)", space: "O(1)" },
+        practice: lc(435, "non-overlapping-intervals"),
+        howItWorks: [
+          "Removing the fewest is the same as keeping the most. Sort by end time and keep an interval whenever it starts at or after the last kept one ends.",
+          "Why the earliest end? It leaves the most room for everything after it. Any other choice ends later and can only block more.",
+          "Sorting by start time instead gets it wrong: try 'One long meeting'.",
+        ],
+        whenToUse: [
+          "Activity selection, the classic greedy problem.",
+          "Minimum Number of Arrows to Burst Balloons is the same sort-by-end sweep.",
+        ],
+      },
+      {
+        slug: "meeting-rooms-ii",
+        technique: "Sweep Line",
+        name: name(intervalProblems, "meeting-rooms-ii"),
+        summary: "Count how many meeting rooms are needed: sweep through start and end times in order and track how many meetings are running at once.",
+        complexity: { best: "O(n log n)", average: "O(n log n)", worst: "O(n log n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(253, "meeting-rooms-ii"),
+        howItWorks: [
+          "Sort the start times and the end times separately. Walk through the starts: before each one, free a room for every meeting that has ended by then. Then the new meeting takes a room.",
+          "The most rooms in use at any moment is the answer. The meetings don't have to be kept together: only the count of what's running matters.",
+          "The rival counts, for every start, how many meetings are running at that moment. Race them on 'Busy morning'. A min-heap of end times is the other common answer.",
+        ],
+        whenToUse: [
+          "Peak concurrency: servers, cars in a car park, Car Pooling, the busiest time.",
+          "Meeting Rooms I just checks whether any two overlap: sort and compare neighbours.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "strings",
+    name: "String matching & palindromes",
+    short: "Strings",
+    technique: "String Algorithms",
+    intro: "Find a pattern in a text without going back over what you've already matched. Race KMP, Rabin-Karp and the Z-algorithm against naive search on its worst case, and grow palindromes from their centres.",
+    problems: [
+      {
+        slug: "kmp",
+        technique: "KMP",
+        name: name(stringProblems, "kmp"),
+        summary: "Find a pattern in a text in O(n + m): when a character doesn't match, the pattern's prefix table says how far you can fall back without moving backwards in the text.",
+        complexity: { best: "O(n + m)", average: "O(n + m)", worst: "O(n + m)", space: "O(m)" },
+        brute: "O(n·m)",
+        practice: lc(28, "find-the-index-of-the-first-occurrence-in-a-string"),
+        howItWorks: [
+          "First build lps: for each prefix of the pattern, the length of the longest proper prefix that is also a suffix. For 'abcabd', after 'abcab' it's 2, because 'ab' both starts and ends it.",
+          "Then scan the text once. On a match, advance in both. On a mismatch after j matched characters, don't restart: the last lps[j − 1] characters you matched are already a valid start of the pattern, so continue from there. The text pointer never moves backwards.",
+          "Naive search slides the pattern one step and rechecks from scratch. Race them on 'Worst case for naive', where almost every alignment nearly matches.",
+        ],
+        whenToUse: [
+          "Repeated Substring Pattern and Shortest Palindrome are lps-table tricks.",
+          "Streaming text, where you can't go back over the input.",
+          "In practice the built-in indexOf is fine; KMP is what to say when asked for a guaranteed linear bound.",
+        ],
+      },
+      {
+        slug: "rabin-karp",
+        technique: "Rolling Hash",
+        name: name(stringProblems, "rabin-karp"),
+        summary: "Find a pattern by comparing hashes: a rolling hash updates each window's fingerprint in O(1), and letters are compared only when the hashes match.",
+        complexity: { best: "O(n + m)", average: "O(n + m)", worst: "O(n·m)", space: "O(1)" },
+        brute: "O(n·m)",
+        practice: lc(28, "find-the-index-of-the-first-occurrence-in-a-string"),
+        howItWorks: [
+          "Treat each window of m letters as a number in some base, modulo a prime. Sliding the window one step drops the leftmost letter's contribution, shifts, and adds the new letter: O(1), not O(m).",
+          "Only when a window's hash equals the pattern's do you compare the actual letters, since different strings can share a hash. Try 'Spurious hit' to watch one.",
+          "With a good hash, false matches are rare and the scan is O(n + m) on average. Naive search compares letters at every alignment.",
+        ],
+        whenToUse: [
+          "Many patterns at once: hash them all into a set and look each window up.",
+          "Longest Duplicate Substring and Repeated DNA Sequences: binary search on length, then rolling hashes.",
+          "Plagiarism and duplicate detection compare document fingerprints.",
+        ],
+      },
+      {
+        slug: "z-algorithm",
+        technique: "Z-Algorithm",
+        name: name(stringProblems, "z-algorithm"),
+        summary: "Find a pattern by computing, for every position of pattern + '$' + text, how far it matches the start: the z-box lets each value reuse the ones before it.",
+        complexity: { best: "O(n + m)", average: "O(n + m)", worst: "O(n + m)", space: "O(n + m)" },
+        brute: "O(n·m)",
+        practice: lc(28, "find-the-index-of-the-first-occurrence-in-a-string"),
+        howItWorks: [
+          "z[i] is the length of the longest stretch starting at i that matches the start of the string. Glue pattern + '$' + text together: wherever z[i] equals the pattern length, the pattern occurs in the text.",
+          "Keep [l, r), the rightmost stretch found so far that matches the start. Inside it, position i mirrors position i − l near the start, so z[i] starts at min(r − i, z[i − l]) and only extends past r with real comparisons. r only moves right, so the total work is linear.",
+          "Race it against naive search on 'Worst case for naive'.",
+        ],
+        whenToUse: [
+          "Every occurrence of a pattern, string periods, and counting distinct prefixes.",
+          "Often simpler than KMP to reason about in contests.",
+        ],
+      },
+      {
+        slug: "longest-palindromic-substring",
+        technique: "Expand Around Center",
+        name: name(stringProblems, "longest-palindromic-substring"),
+        summary: "Find the longest palindrome inside a string by growing one outwards from each of the 2n − 1 possible centres.",
+        complexity: { best: "O(n)", average: "O(n²)", worst: "O(n²)", space: "O(1)" },
+        brute: "O(n³)",
+        practice: lc(5, "longest-palindromic-substring"),
+        howItWorks: [
+          "Every palindrome mirrors around its centre, which is a letter (odd length) or the gap between two letters (even length). From each centre, step outwards while the letters on both sides match.",
+          "There are 2n − 1 centres, and each can grow up to n/2 steps: O(n²) at worst, with O(1) memory. Often much faster, since most centres stop straight away.",
+          "The rival checks every substring to see whether it's a palindrome: O(n³). Race them on 'No long palindrome'. Manacher's algorithm gets it down to O(n) by reusing mirrored answers, like the Z-algorithm.",
+        ],
+        whenToUse: [
+          "Palindromic Substrings (count them) is the same expansion.",
+          "Longest Palindromic Subsequence is a different problem: that one needs DP.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "bit-manipulation",
+    name: "Bit manipulation",
+    short: "Bits",
+    technique: "Bit Manipulation",
+    intro: "Numbers as rows of bits. XOR cancels out pairs, n & (n − 1) knocks off the lowest 1, and a shift reuses the answer for half a number. Each one beats the hash map or loop you'd reach for first.",
+    problems: [
+      {
+        slug: "single-number",
+        technique: "XOR",
+        name: name(bitProblems, "single-number"),
+        summary: "Find the one number that appears once when every other appears twice, by XOR-ing them all together.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n) space",
+        practice: lc(136, "single-number"),
+        howItWorks: [
+          "XOR has two useful rules: x ^ x = 0 and x ^ 0 = x. It also doesn't care about order. So XOR every number together: each pair cancels itself out, and only the single number is left.",
+          "One pass, one variable. Watch each bit column flip on and off as pairs go by.",
+          "The rival counts every number in a hash map and looks for a count of 1: also O(n), but with O(n) memory.",
+        ],
+        whenToUse: [
+          "Missing Number and Find the Difference use the same cancellation.",
+          "Single Number II (everything else three times) counts each bit modulo 3.",
+          "Single Number III (two singles): XOR everything, then split the numbers by any bit where the two differ.",
+        ],
+      },
+      {
+        slug: "number-of-1-bits",
+        technique: "Brian Kernighan's Trick",
+        name: name(bitProblems, "number-of-1-bits"),
+        summary: "Count the 1 bits in a number by clearing the lowest one with n & (n − 1) until nothing is left.",
+        complexity: { best: "O(1)", average: "O(k)", worst: "O(k)", space: "O(1)" },
+        brute: "O(bits)",
+        practice: lc(191, "number-of-1-bits"),
+        howItWorks: [
+          "Subtracting 1 flips the lowest 1 bit to 0 and every 0 below it to 1. AND-ing with the original wipes all of those out, so n & (n − 1) is n with its lowest 1 bit cleared.",
+          "Repeat until n is 0 and count the rounds: one per 1 bit, however many bits the number has.",
+          "The rival checks every bit position, 16 here. Race them on 'Sparse: 32768', which has one 1 bit.",
+        ],
+        whenToUse: [
+          "Power of Two: n > 0 and n & (n − 1) == 0.",
+          "Hamming Distance: count the 1 bits of x ^ y.",
+          "Most CPUs and languages have a built-in popcount, but interviewers want this trick.",
+        ],
+      },
+      {
+        slug: "counting-bits",
+        technique: "DP on Bits",
+        name: name(bitProblems, "counting-bits"),
+        summary: "Count the 1 bits of every number from 0 to n in O(n): i has the same bits as i >> 1, plus its last bit.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n log n)",
+        practice: lc(338, "counting-bits"),
+        howItWorks: [
+          "Shifting i right by one drops its last bit, and i >> 1 is smaller than i, so its count is already in the table. bits[i] = bits[i >> 1] + (i & 1).",
+          "Each entry is one lookup and one add: O(n) for the whole table.",
+          "The rival counts each number's bits from scratch. Race them on 'n = 15'.",
+        ],
+        whenToUse: [
+          "Dynamic programming where the smaller subproblem is a bit operation away (i >> 1, or i & (i − 1)).",
+          "Bitmask DP over subsets uses the same idea: build each mask from a smaller one.",
+        ],
+      },
+      {
+        slug: "missing-number",
+        technique: "XOR",
+        name: name(bitProblems, "missing-number"),
+        summary: "Find the one number missing from 0 to n by XOR-ing every index and every value: everything present cancels out.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n log n)",
+        practice: lc(268, "missing-number"),
+        howItWorks: [
+          "XOR together all the numbers 0 to n and all the values in the array. Every number that's present appears twice and cancels; the missing one appears only once, so it's what's left.",
+          "One pass with one variable, and unlike the sum formula n(n + 1)/2 − sum it can't overflow.",
+          "The rival sorts the array and scans for the first gap. Race them on '[9, 6, 4, 2, 3, 5, 7, 0, 1]'.",
+        ],
+        whenToUse: [
+          "Find the Duplicate Number and Set Mismatch are close relatives.",
+          "First Missing Positive uses the array itself as a hash table instead.",
         ],
       },
     ],

@@ -128,6 +128,45 @@ export const pathfindingAlgorithms: PathfindingInfo[] = [
       "Not when the goal is unknown (a condition rather than a node), or edges can only be followed forwards.",
     ],
   },
+  {
+    slug: "bellman-ford",
+    name: pathfindingNames["bellman-ford"],
+    summary: "Finds the cheapest path by relaxing every edge, round after round, until nothing improves. Slower than Dijkstra, but it handles negative costs.",
+    complexity: { best: "O(E)", average: "O(V·E)", worst: "O(V·E)", space: "O(V)" },
+    layout: "swamp",
+    rival: "dijkstra",
+    raceIdea: "Race it against Dijkstra on the mud swamp: the same cheapest path, at many times the work.",
+    howItWorks: [
+      "Start with dist[S] = 0 and every other distance at infinity. One round goes through every edge (u, n) and relaxes it: if going through u is cheaper than n's current distance, lower it. After round k, every cell whose cheapest path uses at most k moves has its final distance, so V − 1 rounds are always enough.",
+      "There's no priority queue and no 'done' set, so cells are scanned again and again. That's why it costs O(V·E) where Dijkstra costs O((V + E) log V). If a whole round changes nothing, the distances are final and it can stop early; here the scan goes in row order, so good news travels right and down in one round but left and up only one cell per round.",
+      "What you get for the extra work: it doesn't care about the order cells are finished in, so it still works when some edges have negative costs, where Dijkstra breaks. If round V still improves something, there's a negative cycle.",
+    ],
+    whenToUse: [
+      "Graphs with negative edge weights: currency arbitrage, some scheduling problems.",
+      "Detecting negative cycles (one more round that still improves something).",
+      "Cheapest Flights Within K Stops: stop after K + 1 rounds to limit the number of edges.",
+      "Distance-vector routing (RIP) is Bellman-Ford running across routers.",
+    ],
+  },
+  {
+    slug: "jump-point-search",
+    name: pathfindingNames["jump-point-search"],
+    summary: "A* for uniform-cost grids that slides along straight lines and only stops at jump points, so it puts far fewer cells in the queue.",
+    complexity: { best: "O(d)", average: "O((V + E) log V)", worst: "O((V + E) log V)", space: "O(V)" },
+    layout: "wall",
+    rival: "a-star",
+    raceIdea: "Race it against A* on the open field or the wall: a handful of jump points against hundreds of expanded cells.",
+    howItWorks: [
+      "On a grid where every move costs the same, many shortest paths are equally good, and A* wastes time putting all of them in its queue. JPS picks one canonical form, here 'go across first, then turn', and refuses to expand cells that a canonical path wouldn't stop at.",
+      "From a jump point it slides in a straight line without queueing anything. A vertical slide stops at the goal or where a wall ends beside it (a forced neighbour: the only shortest route turns here). A horizontal slide also stops wherever a vertical slide from that cell would find something. Only those stopping points go into the priority queue.",
+      "It returns the same shortest path as A* but expands a tiny fraction of the cells. The work moves into the slides instead: the scanned cells light up as the frontier, and the race clock here counts only expanded jump points. JPS treats mud as ordinary ground, because it relies on every step costing the same.",
+    ],
+    whenToUse: [
+      "Game pathfinding on large open uniform-cost grids, where it's often 10× faster than A*.",
+      "Not for weighted grids (mud, roads, terrain costs): use A* or Dijkstra.",
+      "Classic JPS is defined for 8-way movement; this is the 4-way version, which follows the same idea.",
+    ],
+  },
 ];
 
 export function getPathfindingInfo(slug: string) {

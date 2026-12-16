@@ -6,13 +6,20 @@
  */
 import { randomSeed, rng } from "../shared";
 
-export const searchingSlugs = ["linear-search", "binary-search"] as const;
+export const searchingSlugs = ["linear-search", "binary-search", "jump-search", "interpolation-search", "exponential-search", "ternary-search"] as const;
 export type SearchingSlug = (typeof searchingSlugs)[number];
 
 export const searchingNames: Record<SearchingSlug, string> = {
   "linear-search": "Linear Search",
   "binary-search": "Binary Search",
+  "jump-search": "Jump Search",
+  "interpolation-search": "Interpolation Search",
+  "exponential-search": "Exponential Search",
+  "ternary-search": "Ternary Search",
 };
+
+/** Only linear and binary search have the first/last/lower-bound variants; the rest always find the value. */
+export const hasModes = (slug: SearchingSlug) => slug === "linear-search" || slug === "binary-search";
 
 export function isSearchingSlug(s: string): s is SearchingSlug {
   return (searchingSlugs as readonly string[]).includes(s);
@@ -139,8 +146,58 @@ const binaryCode: Record<SearchMode, string[]> = {
   ],
 };
 
+const otherCode: Record<Exclude<SearchingSlug, "linear-search" | "binary-search">, string[]> = {
+  "jump-search": [
+    "procedure jumpSearch(a, target)",
+    "  step = √n, prev = 0",
+    "  while a[min(step, n) - 1] < target  // check each block's last value",
+    "    prev = step; step = step + √n",
+    "    if prev >= n: return -1",
+    "  for i = prev to min(step, n) - 1  // scan inside the block",
+    "    if a[i] == target: return i",
+    "  return -1  // not found",
+  ],
+  "interpolation-search": [
+    "procedure interpolationSearch(a, target)",
+    "  lo = 0, hi = n - 1",
+    "  while lo <= hi and a[lo] <= target <= a[hi]",
+    "    pos = lo + (target - a[lo]) * (hi - lo) / (a[hi] - a[lo])",
+    "    if a[pos] == target: return pos",
+    "    if a[pos] < target: lo = pos + 1",
+    "    else: hi = pos - 1",
+    "  return -1  // not found",
+  ],
+  "exponential-search": [
+    "procedure exponentialSearch(a, target)",
+    "  if a[0] == target: return 0",
+    "  bound = 1",
+    "  while bound < n and a[bound] < target",
+    "    bound = bound * 2  // 1, 2, 4, 8, …",
+    "  lo = bound / 2, hi = min(bound, n - 1)",
+    "  while lo <= hi  // binary search inside [lo, hi]",
+    "    mid = (lo + hi) / 2",
+    "    if a[mid] == target: return mid",
+    "    if a[mid] < target: lo = mid + 1 else hi = mid - 1",
+    "  return -1  // not found",
+  ],
+  "ternary-search": [
+    "procedure ternarySearch(a, target)",
+    "  lo = 0, hi = n - 1",
+    "  while lo <= hi",
+    "    m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3",
+    "    if a[m1] == target: return m1",
+    "    if a[m2] == target: return m2",
+    "    if target < a[m1]: hi = m1 - 1  // first third",
+    "    else if target > a[m2]: lo = m2 + 1  // last third",
+    "    else: lo = m1 + 1, hi = m2 - 1  // middle third",
+    "  return -1  // not found",
+  ],
+};
+
 export function getSearchCode(slug: SearchingSlug, mode: SearchMode) {
-  return slug === "linear-search" ? linearCode[mode] : binaryCode[mode];
+  if (slug === "linear-search") return linearCode[mode];
+  if (slug === "binary-search") return binaryCode[mode];
+  return otherCode[slug];
 }
 
 /* ---------- Algorithms ---------- */
@@ -323,10 +380,170 @@ function lowerBound(r: Recorder, a: number[], target: number) {
   });
 }
 
+/* ---------- Jump, interpolation, exponential and ternary search (find the value only) ---------- */
+
+const checks = (k: number) => `${k} ${k === 1 ? "check" : "checks"}`;
+
+function notFound(r: Recorder, line: number, target: number, pointers: Pointer[] = []) {
+  r.push(line, `Nothing left where ${target} could be: it is not in the array (${checks(r.comparisons)}). Return -1.`, { range: null, pointers, done: { found: false, index: -1 } });
+}
+
+function found(r: Recorder, line: number, i: number, pointers: Pointer[]) {
+  r.push(line, `Found it at index ${i} after ${checks(r.comparisons)}.`, { range: [i, i], pointers, answer: i, done: { found: true, index: i } });
+}
+
+function jump(r: Recorder, a: number[], target: number) {
+  const n = a.length;
+  const size = Math.max(1, Math.floor(Math.sqrt(n)));
+  let prev = 0;
+  let step = size;
+  r.push(1, `Split the ${n} values into blocks of √${n} ≈ ${size}. Jump from block to block, checking only each block's last value.`, { range: [0, n - 1], pointers: [] });
+  for (;;) {
+    const last = Math.min(step, n) - 1;
+    r.comparisons++;
+    const below = a[last] < target;
+    r.push(2, `Last value of block ${prev}–${last} is ${a[last]}. ${below ? `${a[last]} < ${target}, so ${target} isn't in this block: jump ahead.` : `${a[last]} ≥ ${target}, so if ${target} is anywhere, it's in this block.`}`, {
+      range: span(prev, n - 1),
+      pointers: [{ label: "jump", index: last }],
+      probe: last,
+    });
+    if (!below) break;
+    prev = step;
+    step += size;
+    if (prev >= n) return notFound(r, 4, target);
+  }
+  const end = Math.min(step, n) - 1;
+  r.push(5, `Scan block ${prev}–${end} from the left.`, { range: [prev, end], pointers: [] });
+  for (let i = prev; i <= end; i++) {
+    r.comparisons++;
+    const hit = a[i] === target;
+    r.push(6, `Is a[${i}] = ${a[i]} equal to ${target}? ${hit ? "Yes." : a[i] > target ? "No, and it's already bigger: stop." : "No."}`, { range: [i, end], pointers: [{ label: "i", index: i }], probe: i });
+    if (hit) return found(r, 6, i, [{ label: "i", index: i }]);
+    if (a[i] > target) break;
+  }
+  notFound(r, 7, target);
+}
+
+function interpolation(r: Recorder, a: number[], target: number) {
+  let lo = 0;
+  let hi = a.length - 1;
+  const ptrs = (pos?: number): Pointer[] => [{ label: "lo", index: lo }, ...(pos === undefined ? [] : [{ label: "pos", index: pos }]), { label: "hi", index: hi }];
+  r.push(1, `Instead of the middle, guess where ${target} should be from the values at the ends, like opening a phone book near the right letter.`, { range: span(lo, hi), pointers: ptrs() });
+  while (lo <= hi) {
+    if (target < a[lo] || target > a[hi]) {
+      r.push(2, `${target} is outside a[lo] = ${a[lo]} … a[hi] = ${a[hi]}, so it can't be here.`, { range: span(lo, hi), pointers: ptrs() });
+      return notFound(r, 7, target, ptrs());
+    }
+    const pos = a[hi] === a[lo] ? lo : lo + Math.floor(((target - a[lo]) * (hi - lo)) / (a[hi] - a[lo]));
+    r.push(3, a[hi] === a[lo] ? `Every value left is ${a[lo]}: check position ${lo}.` : `${target} is ${Math.round(((target - a[lo]) / (a[hi] - a[lo])) * 100)}% of the way from ${a[lo]} to ${a[hi]}, so probe position ${pos}.`, {
+      range: span(lo, hi),
+      pointers: ptrs(pos),
+    });
+    r.comparisons++;
+    if (a[pos] === target) {
+      r.push(4, `a[${pos}] = ${a[pos]}: that's the target.`, { range: span(lo, hi), pointers: ptrs(pos), probe: pos });
+      return found(r, 4, pos, ptrs(pos));
+    }
+    if (a[pos] < target) {
+      r.push(5, `a[${pos}] = ${a[pos]} < ${target}: the target is to the right.`, { range: span(lo, hi), pointers: ptrs(pos), probe: pos });
+      lo = pos + 1;
+    } else {
+      r.push(6, `a[${pos}] = ${a[pos]} > ${target}: the target is to the left.`, { range: span(lo, hi), pointers: ptrs(pos), probe: pos });
+      hi = pos - 1;
+    }
+  }
+  notFound(r, 7, target, ptrs());
+}
+
+function exponential(r: Recorder, a: number[], target: number) {
+  const n = a.length;
+  r.comparisons++;
+  r.push(1, `Check a[0] = ${a[0]} first.`, { range: [0, n - 1], pointers: [{ label: "0", index: 0 }], probe: 0 });
+  if (a[0] === target) return found(r, 1, 0, []);
+  let bound = 1;
+  r.push(2, `Now double a bound until it passes ${target}: 1, 2, 4, 8… This finds a small range fast, even if the array's length is unknown.`, { range: [0, n - 1], pointers: [{ label: "bound", index: bound }] });
+  while (bound < n) {
+    r.comparisons++;
+    const below = a[bound] < target;
+    r.push(3, `a[${bound}] = ${a[bound]}. ${below ? `Still smaller than ${target}: double the bound.` : `${a[bound]} ≥ ${target}: the target is somewhere before here.`}`, {
+      range: [Math.floor(bound / 2), n - 1],
+      pointers: [{ label: "bound", index: bound }],
+      probe: bound,
+    });
+    if (!below) break;
+    bound *= 2;
+  }
+  let lo = Math.floor(bound / 2);
+  let hi = Math.min(bound, n - 1);
+  const ptrs = (mid?: number): Pointer[] => [{ label: "lo", index: lo }, ...(mid === undefined ? [] : [{ label: "mid", index: mid }]), { label: "hi", index: hi }];
+  r.push(5, `Binary-search the range ${lo}–${hi}${bound >= n ? " (the bound ran off the end, so stop at the last index)" : ""}.`, { range: span(lo, hi), pointers: ptrs() });
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    r.comparisons++;
+    if (a[mid] === target) {
+      r.push(8, `a[${mid}] = ${a[mid]}: found it.`, { range: span(lo, hi), pointers: ptrs(mid), probe: mid });
+      return found(r, 8, mid, ptrs(mid));
+    }
+    const right = a[mid] < target;
+    r.push(9, `a[${mid}] = ${a[mid]} ${right ? "<" : ">"} ${target}: drop the ${right ? "left" : "right"} half.`, { range: span(lo, hi), pointers: ptrs(mid), probe: mid });
+    if (right) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  notFound(r, 10, target, ptrs());
+}
+
+function ternary(r: Recorder, a: number[], target: number) {
+  let lo = 0;
+  let hi = a.length - 1;
+  const ptrs = (m1?: number, m2?: number): Pointer[] => [
+    { label: "lo", index: lo },
+    ...(m1 === undefined ? [] : [{ label: "m1", index: m1 }]),
+    ...(m2 === undefined || m2 === m1 ? [] : [{ label: "m2", index: m2 }]),
+    { label: "hi", index: hi },
+  ];
+  r.push(1, `Split the range into three parts with two probes, and keep only the third that can hold ${target}.`, { range: span(lo, hi), pointers: ptrs() });
+  while (lo <= hi) {
+    const third = Math.floor((hi - lo) / 3);
+    const m1 = lo + third;
+    const m2 = hi - third;
+    r.push(3, `m1 = ${m1}, m2 = ${m2}.`, { range: span(lo, hi), pointers: ptrs(m1, m2) });
+    r.comparisons++;
+    if (a[m1] === target) {
+      r.push(4, `a[m1] = ${a[m1]}: found it.`, { range: span(lo, hi), pointers: ptrs(m1, m2), probe: m1 });
+      return found(r, 4, m1, ptrs(m1, m2));
+    }
+    r.push(4, `a[m1] = ${a[m1]} isn't ${target}.`, { range: span(lo, hi), pointers: ptrs(m1, m2), probe: m1 });
+    if (m2 !== m1) {
+      r.comparisons++;
+      if (a[m2] === target) {
+        r.push(5, `a[m2] = ${a[m2]}: found it.`, { range: span(lo, hi), pointers: ptrs(m1, m2), probe: m2 });
+        return found(r, 5, m2, ptrs(m1, m2));
+      }
+      r.push(5, `a[m2] = ${a[m2]} isn't ${target} either.`, { range: span(lo, hi), pointers: ptrs(m1, m2), probe: m2 });
+    }
+    if (target < a[m1]) {
+      hi = m1 - 1;
+      r.push(6, `${target} < ${a[m1]}: keep the first third.`, { range: span(lo, hi), pointers: ptrs() });
+    } else if (target > a[m2]) {
+      lo = m2 + 1;
+      r.push(7, `${target} > ${a[m2]}: keep the last third.`, { range: span(lo, hi), pointers: ptrs() });
+    } else {
+      lo = m1 + 1;
+      hi = m2 - 1;
+      r.push(8, `${target} is between ${a[m1]} and ${a[m2]}: keep the middle third.`, { range: span(lo, hi), pointers: ptrs() });
+    }
+  }
+  notFound(r, 9, target);
+}
+
 export function recordSearch(slug: SearchingSlug, a: number[], target: number, mode: SearchMode): SearchStep[] {
   const r = new Recorder();
   if (slug === "linear-search") linear(r, a, target, mode);
-  else binary(r, a, target, mode);
+  else if (slug === "binary-search") binary(r, a, target, mode);
+  else if (slug === "jump-search") jump(r, a, target);
+  else if (slug === "interpolation-search") interpolation(r, a, target);
+  else if (slug === "exponential-search") exponential(r, a, target);
+  else ternary(r, a, target);
   return r.steps;
 }
 

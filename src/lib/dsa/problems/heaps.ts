@@ -669,4 +669,268 @@ const median = defineProblem<number[]>({
   ],
 });
 
-export const heapProblems: Record<string, AnyProblem> = Object.fromEntries([kthLargest, topKFrequent, mergeK, median].map((p) => [p.slug, p]));
+/* ---------- K Closest Points to Origin ---------- */
+
+type PointsInput = { pts: [number, number][]; k: number };
+
+const ptLabel = ([x, y]: [number, number]) => `${x},${y}`;
+const d2 = ([x, y]: [number, number]) => x * x + y * y;
+
+const kClosest = defineProblem<PointsInput>({
+  slug: "k-closest-points-to-origin",
+  name: "K Closest Points to Origin",
+  code: [
+    "procedure kClosest(points, k)",
+    "  heap ← empty max-heap, keyed by x² + y²",
+    "  for each point p",
+    "    if size(heap) < k",
+    "      heap.push(p)  // sift up",
+    "    else if dist(p) < dist(heap.top)",
+    "      heap.replaceTop(p)  // sift down",
+    "  return everything in the heap",
+  ],
+  opsLabel: ["comparison or move", "comparisons and moves"],
+  presets: [
+    { label: "LeetCode example, k = 2", input: { pts: [[3, 3], [5, -1], [-2, 4]], k: 2 } },
+    { label: "Ten points, k = 3", input: { pts: [[1, 3], [-2, 2], [5, 8], [0, 1], [7, -4], [-3, -3], [2, -1], [6, 6], [-1, -5], [4, 0]], k: 3 } },
+    { label: "Twelve points, k = 2", input: { pts: [[9, 9], [-8, 7], [6, -9], [1, 1], [-7, -7], [8, -2], [0, -9], [-1, 2], [5, 5], [-9, 3], [7, 8], [3, -6]], k: 2 } },
+  ],
+  inputHint: "points as x y, then ; k, e.g. 1 3, -2 2, 5 8 ; 2",
+  parse(text) {
+    const parts = splitTwo(text, "x y, x y ; k");
+    if (typeof parts === "string") return parts;
+    const items = parts[0].split(",").map((s) => s.trim()).filter(Boolean);
+    if (items.length < 2 || items.length > 12) return "Enter 2 to 12 points.";
+    const pts: [number, number][] = [];
+    for (const it of items) {
+      const m = /^(-?\d+)\s+(-?\d+)$/.exec(it);
+      if (!m) return "Write each point as two numbers, like 1 3.";
+      const p: [number, number] = [Number(m[1]), Number(m[2])];
+      if (p.some((v) => Math.abs(v) > 9)) return "Coordinates must be from −9 to 9.";
+      pts.push(p);
+    }
+    const k = Number(parts[1]);
+    if (!Number.isInteger(k) || k < 1 || k > pts.length) return `k must be from 1 to ${pts.length}.`;
+    return { pts, k };
+  },
+  format: ({ pts, k }) => `${pts.map(([x, y]) => `${x} ${y}`).join(", ")} ; ${k}`,
+  solve({ pts, k }) {
+    const r = new Recorder();
+    const h = new CountingHeap(r, true);
+    let i = 0;
+    let line = 4;
+    const item = (p: [number, number]): HItem => ({ key: d2(p), label: ptLabel(p), badge: `d² ${d2(p)}` });
+    const view = (tones: Record<number, Tone> = {}, done = false) =>
+      heapView(h, tones, {
+        list: done ? undefined : { label: "still to read", items: pts.slice(i + 1).map(ptLabel) },
+        vars: [
+          { label: "point", value: pts[i] ? `(${ptLabel(pts[i])}), d² ${d2(pts[i])}` : "–" },
+          { label: "heap", value: `${h.size} / ${k}` },
+          { label: "farthest kept", value: h.size ? `d² ${h.top().key}` : "–", tone: "accent" },
+        ],
+        results: done ? { label: `The ${k} closest`, items: h.a.map((it) => `(${it.label})`) } : undefined,
+      });
+    h.onSwap = (note, idx) => r.push(line, note, view(hot(idx)));
+    r.push(1, `Keep the ${k} closest points so far in a max-heap by squared distance (no square root needed). Its top is the farthest of them: the one to beat.`, view());
+    for (i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (h.size < k) {
+        line = 4;
+        h.push(item(p));
+        r.push(4, `The heap has room: push (${ptLabel(p)}), d² = ${d2(p)}.`, view(hot([h.a.findIndex((it) => it.label === ptLabel(p))])));
+        continue;
+      }
+      r.ops++;
+      const top = h.top();
+      if (d2(p) < top.key) {
+        r.push(5, `(${ptLabel(p)}) has d² ${d2(p)}, closer than the top's ${top.key}. Drop (${top.label}) and put this one in.`, view({ 0: "compare" }));
+        line = 6;
+        h.replaceTop(item(p));
+        r.push(6, `Settled. The farthest kept point is now (${h.top().label}).`, view());
+      } else r.push(5, `(${ptLabel(p)}) has d² ${d2(p)}, no closer than the top's ${top.key}: skip it.`, view({ 0: "dim" }));
+    }
+    i = pts.length;
+    r.push(7, `Every point read. The heap holds the ${k} closest, and it never grew past ${k}: O(n log k).`, view({}, true));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "sort",
+      label: "Sort every point by distance",
+      code: mergeSortCode("kClosest(points, k)", "return the first k"),
+      run({ pts, k }) {
+        const r = new Recorder();
+        const sorted = recordMergeSort(r, pts.map((p) => ({ key: d2(p), label: ptLabel(p) })), false, () => [{ label: "work", value: String(r.ops) }]);
+        r.push(3, `Sorted by distance; the first ${k} are the answer. All n points were sorted to keep ${k}: O(n log n).`, {
+          kind: "array",
+          cells: sorted.map((it, j) => ({ value: it.label, tone: j < k ? "good" : "idle" })),
+          pointers: [],
+          vars: [{ label: "kept", value: String(k), tone: "good" }],
+        });
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Moving / just pushed", className: "bg-viz-current" },
+    { label: "Top being challenged", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Kept (rival)", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
+/* ---------- Task Scheduler ---------- */
+
+type TaskInput = { tasks: string[]; n: number };
+
+function taskCounts(tasks: string[]) {
+  const m = new Map<string, number>();
+  for (const t of tasks) m.set(t, (m.get(t) ?? 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+const taskScheduler = defineProblem<TaskInput>({
+  slug: "task-scheduler",
+  name: "Task Scheduler",
+  code: [
+    "procedure leastInterval(tasks, n)",
+    "  heap ← max-heap of how many of each task are left",
+    "  cooldown ← empty queue of (left, ready at)",
+    "  time ← 0",
+    "  while heap or cooldown is not empty",
+    "    time ← time + 1",
+    "    if heap is not empty",
+    "      left ← heap.pop() − 1  // run the task with the most left",
+    "      if left > 0: cooldown.push((left, time + n))",
+    "    else: stay idle",
+    "    if cooldown's front is ready at time",
+    "      heap.push(cooldown.popFront())",
+    "  return time",
+  ],
+  opsLabel: ["comparison or move", "comparisons and moves"],
+  presets: [
+    { label: "LeetCode example: A A A B B B, n = 2", input: { tasks: "AAABBB".split(""), n: 2 } },
+    { label: "One task dominates (idle slots)", input: { tasks: "AAAAABBC".split(""), n: 2 } },
+    { label: "Many kinds, no idling", input: { tasks: "AAABBBCCDDEEFFGH".split(""), n: 2 } },
+  ],
+  inputHint: "task letters ; n, e.g. AAABBB ; 2",
+  parse(text) {
+    const parts = splitTwo(text, "task letters ; n, e.g. AAABBB ; 2");
+    if (typeof parts === "string") return parts;
+    const tasks = parts[0].toUpperCase().replace(/[\s,]+/g, "").split("");
+    if (tasks.length < 1 || tasks.length > 16) return "Enter 1 to 16 tasks.";
+    if (tasks.some((c) => c < "A" || c > "Z")) return "Tasks are letters A to Z.";
+    const n = Number(parts[1]);
+    if (!Number.isInteger(n) || n < 0 || n > 4) return "n must be from 0 to 4.";
+    return { tasks, n };
+  },
+  format: ({ tasks, n }) => `${tasks.join("")} ; ${n}`,
+  solve({ tasks, n }) {
+    const r = new Recorder();
+    const h = new CountingHeap(r, true);
+    const cooldown: { t: string; left: number; ready: number }[] = [];
+    const schedule: string[] = [];
+    let time = 0;
+    let line = 1;
+    const view = (tones: Record<number, Tone> = {}) =>
+      heapView(h, tones, {
+        list: { label: "Cooling down (task left · ready after)", items: cooldown.map((c) => `${c.t}${c.left} · t${c.ready}`) },
+        vars: [
+          { label: "time", value: String(time) },
+          { label: "idle", value: String(schedule.filter((s) => s === "idle").length) },
+        ],
+        results: { label: "Schedule", items: [...schedule] },
+      });
+    h.onSwap = (note, idx) => r.push(line, note, view(hot(idx)));
+    const counts = taskCounts(tasks);
+    for (const [t, c] of counts) {
+      h.push({ key: c, label: `${t}${c}` });
+      r.push(1, `Push ${t}: ${c} left.`, view(hot([h.a.findIndex((it) => it.label === `${t}${c}`)])));
+    }
+    r.push(2, `Each node is a task and how many are left. Always run the one with the most left: the most frequent task is the one that forces idle time.`, view());
+    while (h.size || cooldown.length) {
+      time++;
+      if (h.size) {
+        line = 7;
+        const top = h.pop();
+        const t = top.label[0];
+        const left = top.key - 1;
+        schedule.push(t);
+        if (left > 0) cooldown.push({ t, left, ready: time + n });
+        r.push(left > 0 ? 8 : 7, `t${time}: run ${t}. ${left > 0 ? `${left} left; it can't run again until after t${time + n}.` : "That was the last one."}`, view());
+      } else {
+        schedule.push("idle");
+        r.push(9, `t${time}: every remaining task is cooling down, so stay idle.`, view());
+      }
+      if (cooldown.length && cooldown[0].ready === time) {
+        const c = cooldown.shift()!;
+        line = 11;
+        r.ops++;
+        h.push({ key: c.left, label: `${c.t}${c.left}` });
+        r.push(11, `${c.t} has cooled down: back into the heap.`, view(hot([h.a.findIndex((it) => it.label === `${c.t}${c.left}`)])));
+      }
+    }
+    const idle = schedule.filter((s) => s === "idle").length;
+    r.push(12, `All ${tasks.length} tasks done in ${time} slots${idle ? ` (${idle} idle slot${idle === 1 ? "" : "s"})` : ", with no idling"}. Each slot is a heap pop: O(slots · log 26).`, view());
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "scan",
+      label: "Scan every task each slot",
+      code: [
+        "procedure leastIntervalScan(tasks, n)",
+        "  for each slot, until every task is done",
+        "    for each kind of task",
+        "      skip it if it ran in the last n slots",
+        "      remember the one with the most left",
+        "    run it, or stay idle if none is ready",
+        "  return slots used",
+      ],
+      run({ tasks, n }) {
+        const r = new Recorder();
+        const counts = taskCounts(tasks).map(([t, c]) => ({ t, c, last: -Infinity }));
+        const schedule: string[] = [];
+        let time = 0;
+        const view = (look: number | null, pick: number | null): ArrayView => ({
+          kind: "array",
+          cells: counts.map((x, i) => ({
+            value: `${x.t}${x.c}`,
+            tone: i === pick ? "good" : i === look ? "compare" : x.c === 0 ? "dim" : time - x.last <= n ? "bad" : "idle",
+          })),
+          pointers: look === null ? [] : [{ label: "look", index: look }],
+          map: { label: "Schedule", entries: schedule.map((s, i) => ({ key: `t${i + 1}`, value: s })) },
+          vars: [{ label: "time", value: String(time) }],
+        });
+        r.push(1, "Each slot, look at every kind of task and run the ready one with the most left.", view(null, null));
+        let left = tasks.length;
+        while (left) {
+          time++;
+          let best = -1;
+          counts.forEach((x, i) => {
+            r.ops++;
+            if (!x.c) return;
+            const ready = time - x.last > n;
+            if (ready && (best < 0 || x.c > counts[best].c)) best = i;
+            r.push(ready ? 4 : 3, `t${time}: ${x.t} has ${x.c} left${ready ? "" : ` but ran at t${x.last}: cooling down`}.`, view(i, null));
+          });
+          if (best >= 0) {
+            counts[best].c--;
+            counts[best].last = time;
+            left--;
+            schedule.push(counts[best].t);
+          } else schedule.push("idle");
+          r.push(5, best >= 0 ? `t${time}: run ${counts[best].t}.` : `t${time}: nothing is ready: idle.`, view(null, best >= 0 ? best : null));
+        }
+        r.push(6, `Done in ${time} slots, but every slot looked at every kind of task, even the finished ones.`, view(null, null));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Moving / just pushed", className: "bg-viz-current" },
+    { label: "Picked to run (rival)", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Cooling down (rival)", className: "border border-red-500 bg-red-500/15" },
+  ],
+});
+
+export const heapProblems: Record<string, AnyProblem> = Object.fromEntries([kthLargest, kClosest, topKFrequent, taskScheduler, mergeK, median].map((p) => [p.slug, p]));
