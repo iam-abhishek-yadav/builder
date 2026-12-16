@@ -9,6 +9,7 @@ import { compact } from "@/components/contribute/issue-row";
 import { JobList, JobListSkeleton, JobRow } from "@/components/jobs/job-row";
 import { SkeletonText } from "@/components/ui/skeleton-text";
 import { StagePicker } from "@/components/stage-picker";
+import { VisualizerReel } from "@/components/home/visualizer-reel";
 import { buttonVariants } from "@/components/ui/button";
 import { contributeHref } from "@/lib/contribute/params";
 import { getContributeStats, getIssues } from "@/lib/contribute/queries";
@@ -23,7 +24,6 @@ import { pathfindingAlgorithms } from "@/lib/dsa/pathfinding/content";
 import { problemCategories } from "@/lib/dsa/problems/content";
 import { searchingAlgorithms } from "@/lib/dsa/searching/content";
 import { sortingAlgorithms } from "@/lib/dsa/sorting/content";
-import { recordSort } from "@/lib/dsa/sorting/engine";
 import { concepts, HOW_IT_WORKS_PATH } from "@/lib/internals/content";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
 import { getStage, homeSections, type HomeSection, type Stage } from "@/lib/stage";
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME}: DSA Visualizer, DSA Sheets, Case Studies & Jobs` },
 };
 
-// Public landing page: no sign-in required. The hero, the visualizer still and the feature grid
+// Public landing page: no sign-in required. The hero, the visualizer (its first frame) and the feature grid
 // prerender into the static shell; live counts and lists stream in from cached queries.
 
 /** Every interactive DSA page: algorithm visualizers plus visualized interview problems. */
@@ -51,7 +51,7 @@ export default function LandingPage() {
   return (
     <>
       <Hero />
-      <VisualizerStill />
+      <VisualizerShowcase />
       <Features />
 
       {/* Ordered by the reader's stage (a cookie), so this part renders per request. */}
@@ -138,41 +138,7 @@ function ProofSkeleton() {
   );
 }
 
-/* ---------- The visualizer, frozen mid-run ---------- */
-
-// A real recording from the sorting engine, paused where it is comparing two values, so the
-// picture on the landing page is exactly what the visualizer shows at that step.
-const STILL_INPUT = [42, 17, 88, 63, 8, 71, 35, 94, 23, 56, 12, 79, 48, 30, 66, 5];
-const stillSteps = recordSort("quick-sort", STILL_INPUT);
-const stillIndex = Math.max(
-  0,
-  stillSteps.findIndex((s) => s.compare?.length === 1 && s.marker !== undefined && s.sorted.length >= 6 && s.note.includes("Yes")),
-);
-const still = stillSteps[stillIndex];
-
-const barState = (i: number) =>
-  still.compare?.includes(i)
-    ? "compare"
-    : still.marker === i
-      ? "marker"
-      : still.sorted.includes(i)
-        ? "sorted"
-        : still.range && (i < still.range[0] || i > still.range[1])
-          ? "outside"
-          : "idle";
-const barClass = {
-  compare: "bg-amber-400",
-  marker: "bg-sky-500",
-  sorted: "bg-emerald-500",
-  outside: "bg-foreground/10",
-  idle: "bg-foreground/30",
-} as const;
-const legend = [
-  { state: "compare", label: "Being compared" },
-  { state: "marker", label: "Pivot" },
-  { state: "sorted", label: "In its final place" },
-  { state: "outside", label: "Outside this partition" },
-] as const;
+/* ---------- The visualizer, playing real runs ---------- */
 
 /** Popular visualizer pages, linked straight from the landing page. */
 const visualizerPicks = [
@@ -184,8 +150,7 @@ const visualizerPicks = [
   { href: "/learn/dsa/dynamic-programming/coin-change", label: "Coin Change: DP vs plain recursion" },
 ];
 
-function VisualizerStill() {
-  const max = Math.max(...STILL_INPUT);
+function VisualizerShowcase() {
   return (
     <section>
       <Container className="grid gap-10 py-16 sm:py-24 lg:grid-cols-12 lg:gap-6">
@@ -209,30 +174,7 @@ function VisualizerStill() {
           </Link>
         </div>
 
-        <figure className="lg:col-span-8">
-          <div className="rounded-lg border p-4 sm:p-6">
-            <div className="flex h-56 items-end gap-1 sm:h-80 sm:gap-1.5" role="img" aria-label={`Bars for the values ${still.array.join(", ")}`}>
-              {still.array.map((v, i) => (
-                <span key={i} className={cn("mark flex-1", barClass[barState(i)])} style={{ height: `${(v / max) * 100}%` }} />
-              ))}
-            </div>
-            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-label text-muted-foreground">
-              {legend.map((l) => (
-                <li key={l.state} className="inline-flex items-center gap-2">
-                  <span className={cn("mark size-2.5", barClass[l.state])} aria-hidden /> {l.label}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
-            <span className="text-muted-foreground">
-              Quick sort on 16 values, step {stillIndex + 1} of {stillSteps.length}: {still.note}
-            </span>
-            <Link href="/learn/dsa/sorting/quick-sort" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
-              Run it yourself <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          </figcaption>
-        </figure>
+        <VisualizerReel />
       </Container>
     </section>
   );
