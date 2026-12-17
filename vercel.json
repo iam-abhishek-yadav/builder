@@ -8,13 +8,6 @@
         }
       ]
     },
-    "src/app/api/cron/jobs-retry/route.ts": {
-      "experimentalTriggers": [
-        {
-          "type": "schedule/v1beta"
-        }
-      ]
-    },
     "src/app/api/cron/contribute/route.ts": {
       "experimentalTriggers": [
         {
@@ -41,10 +34,6 @@
     "jobs-sync": {
       "schedule": "30 1 * * *",
       "function": "api/cron/jobs"
-    },
-    "jobs-retry": {
-      "schedule": "30 7 * * *",
-      "function": "api/cron/jobs-retry"
     },
     "contribute-sync": {
       "schedule": "30 2 * * *",

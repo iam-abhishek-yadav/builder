@@ -16,7 +16,6 @@ export const POST = scheduledTask(
     revalidateTag(jobsTags.feed, "max");
     return result;
   },
-  // Once a day, with a retry run (jobs-retry) 6 hours later for sources that failed. A run more than
-  // 3 hours late is skipped; the next full run picks up everything.
+  // Once a day: a run more than 3 hours late is skipped, and the next one picks up everything.
   { maxLatenessMs: 3 * 3_600_000, maxRunMs: (maxDuration + 60) * 1000 },
 );
