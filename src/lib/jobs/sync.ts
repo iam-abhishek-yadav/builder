@@ -128,18 +128,16 @@ export async function syncSource(source: JobSource): Promise<SyncResult> {
   return { company: source.company, ok: true, kept: rows.length + stillListed.length, fetched: fetched.length };
 }
 
+/**
+ * A source the last full run missed has gone this long without a sync. The retry run comes 6 hours
+ * after the daily full run, so sources that run reached were synced about 6 hours ago, and missed ones 24+.
+ */
+const MISSED_AFTER_HOURS = 9;
+
 /** Syncs every enabled source, then closes expired hand-picked jobs and prunes old closed imports. */
 export async function syncAllSources() {
   const sources = await db.select().from(jobSource).where(eq(jobSource.enabled, true));
-  const results: SyncResult[] = [];
-  let next = 0;
-  async function worker() {
-    while (next < sources.length) {
-      const source = sources[next++];
-      results.push(await syncSource(source));
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, sources.length) }, worker));
+  const results = await syncSources(sources);
 
   const now = new Date();
   await db.update(job).set({ status: "closed" }).where(and(eq(job.status, "open"), isNotNull(job.deadline), lt(job.deadline, now)));
@@ -153,6 +151,44 @@ export async function syncAllSources() {
       ),
     );
 
+  return summarize(results);
+}
+
+/**
+ * The retry run after the daily full run: only sources whose last sync failed or that the full run
+ * didn't reach. No pruning; the next full run does that.
+ */
+export async function syncFailedSources() {
+  const sources = await db
+    .select()
+    .from(jobSource)
+    .where(
+      and(
+        eq(jobSource.enabled, true),
+        or(
+          isNotNull(jobSource.lastError),
+          isNull(jobSource.lastSyncedAt),
+          lt(jobSource.lastSyncedAt, new Date(Date.now() - MISSED_AFTER_HOURS * 3_600_000)),
+        ),
+      ),
+    );
+  return summarize(await syncSources(sources));
+}
+
+async function syncSources(sources: JobSource[]) {
+  const results: SyncResult[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < sources.length) {
+      const source = sources[next++];
+      results.push(await syncSource(source));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, sources.length) }, worker));
+  return results;
+}
+
+function summarize(results: SyncResult[]) {
   return {
     sources: results.length,
     failed: results.filter((r) => !r.ok).length,

@@ -93,6 +93,31 @@ export const kafkaPresets: KafkaPreset[] = [
       ],
     },
   },
+  {
+    id: "lag",
+    name: "A slow reader falls behind",
+    teaches:
+      "Groups read at their own pace. A slow group does not hold up a fast one; it builds lag: records written but not yet committed. Lag that keeps growing is the number to alert on.",
+    scenario: {
+      partitions: 3,
+      actions: [
+        produce("user-1", "paid"),
+        produce("user-2", "paid"),
+        produce("user-3", "paid"),
+        { type: "join", group: "billing", consumer: "billing-1" },
+        { type: "join", group: "analytics", consumer: "analytics-1" },
+        { type: "drain", group: "billing" },
+        { type: "poll", group: "analytics", consumer: "analytics-1" },
+        { type: "commit", group: "analytics", consumer: "analytics-1" },
+        produce("user-1", "refunded"),
+        produce("user-2", "paid"),
+        produce("user-3", "refunded"),
+        { type: "drain", group: "billing" },
+        { type: "poll", group: "analytics", consumer: "analytics-1" },
+        { type: "commit", group: "analytics", consumer: "analytics-1" },
+      ],
+    },
+  },
 ];
 
 export const defaultKafkaPreset = kafkaPresets[0];

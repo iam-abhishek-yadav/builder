@@ -104,6 +104,7 @@ export function VisualizerReel() {
   const [onScreen, setOnScreen] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
   const root = useRef<HTMLElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
 
   const { index, run, at } = state;
   const slot = reel[index];
@@ -143,13 +144,29 @@ export function VisualizerReel() {
     return () => clearTimeout(t);
   }, [active, at, last, stride, delay, hold, index]);
 
+  // On a phone the tabs scroll sideways: keep the playing one in view as the reel rotates. Scroll
+  // only the tab strip, never the page.
+  useEffect(() => {
+    const strip = tabs.current;
+    const tab = strip?.children[index] as HTMLElement | undefined;
+    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
+    const left = tab.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth)
+      strip.scrollTo({ left: left - (strip.clientWidth - tab.offsetWidth) / 2, behavior: reducedMotion ? "auto" : "smooth" });
+  }, [index, reducedMotion]);
+
   const go = (i: number) => setState({ index: i, run: makeRun(reel[i]), at: 0 });
 
   return (
-    <figure ref={root} className="lg:col-span-8" aria-label="Algorithm visualizer preview">
-      <div className="rounded-lg border p-4 sm:p-6">
+    <figure ref={root} className="min-w-0 lg:col-span-8" aria-label="Algorithm visualizer preview">
+      <div className="rounded-lg border p-3 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <div className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 text-sm" role="group" aria-label="Algorithms">
+          <div
+            ref={tabs}
+            className="relative -mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="group"
+            aria-label="Algorithms"
+          >
             {reel.map((s, i) => (
               <button
                 key={s.slug}
@@ -157,13 +174,13 @@ export function VisualizerReel() {
                 onClick={() => go(i)}
                 aria-pressed={i === index}
                 className={cn(
-                  "relative shrink-0 rounded-md px-2 py-1 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative h-10 shrink-0 rounded-md px-2 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:h-8",
                   i === index ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {s.label}
                 {i === index ? (
-                  <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 bg-foreground/15">
+                  <span aria-hidden className="absolute inset-x-2 bottom-1 h-0.5 bg-foreground/15 sm:bottom-0">
                     <span className="block h-full bg-foreground" style={{ width: `${((at + 1) / (last + 1)) * 100}%` }} />
                   </span>
                 ) : null}
@@ -171,16 +188,16 @@ export function VisualizerReel() {
             ))}
           </div>
           <div className="flex shrink-0 gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => setChoice(!playing)} aria-label={playing ? "Pause" : "Play"}>
+            <Button variant="ghost" size="icon-sm" className="size-10 sm:size-7" onClick={() => setChoice(!playing)} aria-label={playing ? "Pause" : "Play"}>
               {playing ? <Pause /> : <Play />}
             </Button>
-            <Button variant="ghost" size="icon-sm" onClick={() => go((index + 1) % reel.length)} aria-label="Next algorithm">
+            <Button variant="ghost" size="icon-sm" className="size-10 sm:size-7" onClick={() => go((index + 1) % reel.length)} aria-label="Next algorithm">
               <SkipForward />
             </Button>
           </div>
         </div>
 
-        <div className="mt-4 h-56 sm:h-80">
+        <div className="mt-3 h-52 sm:mt-4 sm:h-80">
           {run.kind === "sort" ? (
             <SortBars step={run.steps[at]} max={run.max} />
           ) : run.kind === "search" ? (
@@ -193,7 +210,7 @@ export function VisualizerReel() {
         <Legend slot={slot} run={run} />
       </div>
       <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
-        <span className="min-h-10 min-w-0 flex-1 text-muted-foreground sm:min-h-0">
+        <span className="min-h-15 min-w-0 basis-full text-muted-foreground sm:min-h-0 sm:basis-0 sm:grow">
           <span className="font-medium text-foreground">{slot.label}</span>, step {at + 1} of {last + 1}: {noteOf(run, at)}
         </span>
         <Link href={hrefOf(slot)} className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
@@ -220,7 +237,7 @@ function SortBars({ step, max }: { step: SortStep; max: number }) {
   const sorted = new Set(step.sorted);
   const empty = new Set(step.empty);
   return (
-    <div className="flex h-full items-end gap-1 sm:gap-1.5" role="img" aria-label={`Bars for the values ${step.array.map((v, i) => (empty.has(i) ? "empty" : v)).join(", ")}`}>
+    <div className="flex h-full items-end gap-0.5 min-[400px]:gap-1 sm:gap-1.5" role="img" aria-label={`Bars for the values ${step.array.map((v, i) => (empty.has(i) ? "empty" : v)).join(", ")}`}>
       {step.array.map((v, i) => {
         if (empty.has(i)) return <span key={i} className="mark h-2.5 flex-1 border border-dashed border-foreground/50" />;
         const state = step.moved?.includes(i)
@@ -247,7 +264,7 @@ function SearchBars({ step, values, target, max }: { step: SearchStep; values: n
     step.done?.found && step.done.index === i ? "answer" : step.probe === i ? "probe" : step.answer === i ? "candidate" : "idle";
   return (
     <div className="flex h-full flex-col">
-      <div className="relative flex flex-1 items-end gap-1 sm:gap-1.5" role="img" aria-label={`Sorted values ${values.join(", ")}; looking for ${target}`}>
+      <div className="relative flex flex-1 items-end gap-0.5 min-[400px]:gap-1 sm:gap-1.5" role="img" aria-label={`Sorted values ${values.join(", ")}; looking for ${target}`}>
         {values.map((v, i) => (
           <span
             key={i}
@@ -259,9 +276,9 @@ function SearchBars({ step, values, target, max }: { step: SearchStep; values: n
           <span className="absolute -top-5 left-0 bg-background/90 px-1 font-mono text-label text-viz-current">target {target}</span>
         </div>
       </div>
-      <div className="mt-1 flex h-4 gap-1 font-mono text-label font-semibold sm:gap-1.5" aria-hidden>
+      <div className="mt-1 flex h-4 gap-0.5 font-mono text-[11px] font-semibold min-[400px]:gap-1 sm:gap-1.5 sm:text-label" aria-hidden>
         {values.map((_, i) => (
-          <span key={i} className="flex-1 truncate text-center">
+          <span key={i} className="min-w-0 flex-1 overflow-visible text-center whitespace-nowrap">
             {step.pointers
               .filter((p) => p.index === i)
               .map((p) => p.label)
@@ -359,7 +376,7 @@ function Legend({ slot, run }: { slot: Slot; run: Run }) {
               : [{ label: "Wall", className: "bg-foreground/80" }]),
           ];
   return (
-    <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-label text-muted-foreground">
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground sm:mt-4 sm:gap-x-5">
       {items.map((l) => (
         <li key={l.label} className="inline-flex items-center gap-2">
           <span className={cn("mark size-2.5", l.className)} aria-hidden /> {l.label}

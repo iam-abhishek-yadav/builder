@@ -235,7 +235,7 @@ export async function syncRepos(
 
 /**
  * A repo the last full run missed has gone this long without a sync. The retry run comes 6 hours
- * after a full run, so repos that run reached were synced about 6 hours ago, and missed ones 12+.
+ * after the daily full run, so repos that run reached were synced about 6 hours ago, and missed ones 24+.
  */
 const MISSED_AFTER_HOURS = 9;
 

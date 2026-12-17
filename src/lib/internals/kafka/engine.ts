@@ -152,6 +152,12 @@ export function simulate({ partitions: count, actions }: Scenario): Step[] {
     return false;
   }
 
+  /** Lag: records in the log after the group's committed offset, summed over partitions. */
+  const lagNote = (g: Group) => {
+    const lag = partitions.reduce((n, p, i) => n + p.length - g.committed[i], 0);
+    return lag ? ` Group "${g.name}" now lags by ${lag} ${lag === 1 ? "record" : "records"}.` : ` Group "${g.name}" has caught up: lag 0.`;
+  };
+
   function commit(g: Group, consumerId: string) {
     const c = g.consumers.find((x) => x.id === consumerId);
     if (!c) return;
@@ -159,9 +165,9 @@ export function simulate({ partitions: count, actions }: Scenario): Step[] {
     for (const p of c.partitions) g.committed[p] = g.position[p];
     snapshot(
       "commit",
-      moved.length
-        ? `${c.id} commits: ${moved.map((p) => `partition ${p} at offset ${g.committed[p]}`).join(", ")}. If ${c.id} dies now, the next owner starts there, so nothing before it is read again.`
-        : `${c.id} commits, but it has read nothing new since its last commit.`,
+      (moved.length
+        ? `${c.id} commits: ${moved.map((p) => `partition ${p} at offset ${g.committed[p]}`).join(", ")}. A commit stores the offset of the next record to read, so if ${c.id} dies now, the next owner starts there and nothing before it is read again.`
+        : `${c.id} commits, but it has read nothing new since its last commit.`) + lagNote(g),
       { consumers: [c.id], partitions: moved, group: g.name },
     );
   }

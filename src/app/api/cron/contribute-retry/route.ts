@@ -7,7 +7,7 @@ import { scheduledTask } from "@/lib/schedules/run";
 export const maxDuration = 300;
 
 /**
- * Retry run, 6 hours after each full contribute sync: re-syncs only the repos that run missed
+ * Retry run, 6 hours after the daily full contribute sync: re-syncs only the repos that run missed
  * (GitHub rate limit or time limit) or that failed. Run by the "contribute-retry" Vercel Schedule
  * (see vercel.json); the schedule/v1beta trigger makes this a private function.
  */

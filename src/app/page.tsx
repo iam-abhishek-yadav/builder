@@ -349,7 +349,7 @@ function SectionHeading({ title, description, href, linkLabel }: { title: string
 }
 
 function SplitList({ children }: { children: ReactNode }) {
-  return <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">{children}</div>;
+  return <div className="grid gap-10 lg:grid-cols-12 lg:gap-6 [&>*]:min-w-0">{children}</div>;
 }
 
 /* Learn */

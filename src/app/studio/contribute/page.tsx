@@ -37,7 +37,7 @@ export default function StudioContributePage({ searchParams }: PageProps<"/studi
           <Eyebrow>Studio</Eyebrow>
           <h1 className="text-title-sm">Contribute</h1>
           <p className="text-muted-foreground">
-            Repos whose beginner issues are imported twice a day. Abandoned, archived and missing repos are hidden automatically;
+            Repos whose beginner issues are imported daily. Abandoned, archived and missing repos are hidden automatically;
             abandoned ones are rechecked on Sundays and come back once someone works on them again. Archived and missing repos
             aren&apos;t checked again.
           </p>
