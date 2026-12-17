@@ -368,6 +368,207 @@ const longestPalindrome = defineProblem<{ s: string }>({
   ],
 });
 
+/* ---------- Encode and Decode Strings ---------- */
+
+const shown = (c: string) => (c === " " ? "␣" : c);
+
+function parseWords(text: string): { words: string[] } | string {
+  const t = text.trim();
+  let words: unknown;
+  if (t.startsWith("[")) {
+    try {
+      words = JSON.parse(t);
+    } catch {
+      return 'Write a JSON list like ["lint", "code"], or words separated by |.';
+    }
+    if (!Array.isArray(words) || words.some((w) => typeof w !== "string")) return "The list must hold strings only.";
+  } else words = t.split("|").map((w) => w.trim());
+  const ws = words as string[];
+  if (!ws.length || ws.length > 6) return "Give 1 to 6 strings.";
+  if (ws.some((w) => w.length > 9)) return "Keep each string to 9 characters or fewer.";
+  if (ws.reduce((n, w) => n + w.length + 2, 0) > 30) return "That encodes to more than 30 characters: use fewer or shorter strings.";
+  return { words: ws };
+}
+
+const encodeDecode = defineProblem<{ words: string[] }>({
+  slug: "encode-and-decode-strings",
+  name: "Encode and Decode Strings",
+  code: [
+    "procedure encode(words)",
+    "  for each w: out ← out + len(w) + \"#\" + w  // length first, so w may contain anything",
+    "procedure decode(s)",
+    "  i ← 0",
+    "  while i < len(s)",
+    "    j ← position of the next \"#\" at or after i  // digits before it are the length",
+    "    n ← s[i .. j − 1] as a number",
+    "    words.push(s[j + 1 .. j + n]); i ← j + 1 + n  // jump over exactly n characters",
+  ],
+  opsLabel: ["character", "characters"],
+  raceHint: "Each tick is one character written or read. Both are linear, but only one of them gets the strings back intact.",
+  presets: [
+    { label: '["lint", "code", "love", "you"]', input: { words: ["lint", "code", "love", "you"] } },
+    { label: 'A comma inside: ["a,b", "c"]', input: { words: ["a,b", "c"] } },
+    { label: 'Tricky: ["", "#3", "x y"]', input: { words: ["", "#3", "x y"] } },
+  ],
+  inputHint: 'a JSON list of strings, e.g. ["lint", "code", "love", "you"]',
+  parse: parseWords,
+  format: ({ words }) => JSON.stringify(words),
+  solve({ words }) {
+    const r = new Recorder();
+    let enc = "";
+    const decoded: string[] = [];
+    const quoted = (xs: string[]) => xs.map((w) => JSON.stringify(w));
+    r.push(1, "Each string goes in as its length, a '#', then the string itself. The decoder reads the length first, so it never has to guess where a string ends, even if it contains '#' or digits.", arr([" "], { 0: "dim" }, [], [{ label: "encoded", value: "\"\"" }], { map: { label: "to encode", entries: quoted(words).map((key) => ({ key, value: "" })) } }));
+    words.forEach((w, k) => {
+      const chunk = `${w.length}#${w}`;
+      const from = enc.length;
+      enc += chunk;
+      r.ops += chunk.length;
+      r.push(1, `Append ${JSON.stringify(w)} as "${chunk}": ${w.length} character${w.length === 1 ? "" : "s"}, then a '#', then the string.`, arr([...enc].map(shown), {}, [], [{ label: "strings encoded", value: `${k + 1} of ${words.length}` }], { window: { from, to: enc.length - 1, tone: "ok" } }));
+    });
+    const cells = [...enc].map(shown);
+    const dview = (pointers: Pointer[], tones: Record<number, Tone>, win?: [number, number]) =>
+      arr(cells, tones, pointers, [{ label: "decoded", value: String(decoded.length) }], { window: win ? { from: win[0], to: win[1], tone: "ok" } : null, map: { label: "decoded", entries: quoted(decoded).map((key) => ({ key, value: "" })) } });
+    r.push(3, `Encoded: ${JSON.stringify(enc)}. Now decode it from the start.`, dview([], {}));
+    let i = 0;
+    while (i < enc.length) {
+      let j = i;
+      while (enc[j] !== "#") {
+        r.ops++;
+        j++;
+      }
+      r.ops++;
+      const n = Number(enc.slice(i, j));
+      const lenTones: Record<number, Tone> = {};
+      for (let k = i; k < j; k++) lenTones[k] = "compare";
+      lenTones[j] = "active";
+      r.push(6, `Read digits from ${i} up to the '#' at ${j}: the next string is ${n} character${n === 1 ? "" : "s"} long.`, dview([{ label: "i", index: i }, { label: "j", index: j }], lenTones));
+      const w = enc.slice(j + 1, j + 1 + n);
+      r.ops += n;
+      decoded.push(w);
+      r.push(7, `Take exactly ${n} characters: ${JSON.stringify(w)}. Whatever they are, they can't be mistaken for a separator.`, dview([{ label: "i", index: j + 1 + n }], {}, n ? [j + 1, j + n] : undefined));
+      i = j + 1 + n;
+    }
+    r.push(4, `Decoded all ${decoded.length} strings exactly as they went in.`, dview([], {}));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "comma",
+      label: "Join with commas, split on commas",
+      code: ["procedure encode(words): return words joined with \",\"", "procedure decode(s): return s split on \",\""],
+      run({ words }) {
+        const r = new Recorder();
+        const enc = words.join(",");
+        r.ops += enc.length;
+        const cells = enc.length ? [...enc].map(shown) : [" "];
+        const commas = Object.fromEntries([...enc].flatMap((c, k) => (c === "," ? [[k, "compare" as Tone]] : [])));
+        r.push(0, `Joined: ${JSON.stringify(enc)}. The commas are the only record of where one string ends.`, arr(cells, commas, [], [], { map: { label: "decoded", entries: [] } }));
+        r.ops += enc.length;
+        const out = enc.split(",");
+        const ok = out.length === words.length && out.every((w, k) => w === words[k]);
+        r.push(1, ok ? `Split on commas: ${out.length} strings, all correct this time.` : `Split on commas: ${out.length} strings instead of ${words.length}. A comma inside a string looks just like a separator, so the original list is lost.`, arr(cells, commas, [], [{ label: "correct", value: String(ok), tone: ok ? "good" : "bad" }], { map: { label: "decoded", entries: out.map((w) => ({ key: JSON.stringify(w), value: "", tone: ok ? undefined : ("bad" as Tone) })) } }));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Length digits", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Separator '#'", className: "border border-viz-current bg-viz-current/15" },
+    { label: "Chunk being read or written", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
+/* ---------- String to Integer (atoi) ---------- */
+
+const INT_MAX = 2 ** 31 - 1;
+
+const atoi = defineProblem<{ s: string }>({
+  slug: "string-to-integer-atoi",
+  name: "String to Integer (atoi)",
+  code: [
+    "procedure myAtoi(s)",
+    "  i ← 0; while s[i] is a space: i ← i + 1",
+    "  sign ← +1; if s[i] is + or −: set sign from it; i ← i + 1",
+    "  result ← 0",
+    "  while s[i] is a digit d",
+    "    if result > (2³¹ − 1 − d) / 10: return 2³¹ − 1 if sign is +, else −2³¹  // would overflow",
+    "    result ← result × 10 + d; i ← i + 1",
+    "  return sign × result  // stop at the first non-digit",
+  ],
+  opsLabel: ["character", "characters"],
+  presets: [
+    { label: '"42"', input: { s: "42" } },
+    { label: '"   -042"', input: { s: "   -042" } },
+    { label: '"1337c0d3"', input: { s: "1337c0d3" } },
+    { label: '"words 987"', input: { s: "words 987" } },
+    { label: 'Overflow: "-91283472332"', input: { s: "-91283472332" } },
+  ],
+  inputHint: 'the string, in quotes to keep spaces, e.g. "   -42"',
+  parse(text) {
+    const raw = text.replace(/[\r\n]/g, "");
+    const s = /^".*"$/.test(raw.trim()) ? raw.trim().slice(1, -1) : raw;
+    if (!s.length) return "Type a string.";
+    if (s.length > 20) return "Use at most 20 characters.";
+    if (!/^[\x20-\x7e]+$/.test(s)) return "Use plain printable characters.";
+    return { s };
+  },
+  format: ({ s }) => JSON.stringify(s),
+  solve({ s }) {
+    const r = new Recorder();
+    const cells = [...s].map(shown);
+    let i = 0;
+    let sign = 1;
+    let result = 0;
+    const tones: Record<number, Tone> = {};
+    const vars = (): Var[] => [{ label: "sign", value: sign > 0 ? "+" : "−" }, { label: "result", value: String(result) }];
+    const view = (at: number | null, t?: Tone) => arr(cells, at === null || t === undefined ? { ...tones } : { ...tones, [at]: t }, at === null || at >= s.length ? [] : [{ label: "i", index: at }], vars());
+    r.push(1, "atoi reads in three stages: skip leading spaces, read an optional sign, then read digits until anything else turns up. Overflow is clamped, not an error.", view(null));
+    while (s[i] === " ") {
+      r.ops++;
+      tones[i] = "dim";
+      r.push(1, `s[${i}] is a space: skip it.`, view(i, "dim"));
+      i++;
+    }
+    if (s[i] === "+" || s[i] === "-") {
+      r.ops++;
+      sign = s[i] === "-" ? -1 : 1;
+      tones[i] = "write";
+      r.push(2, `s[${i}] is '${s[i]}': the number is ${sign > 0 ? "positive" : "negative"}.`, view(i, "write"));
+      i++;
+    } else r.push(2, `${i < s.length ? `s[${i}] = '${s[i]}' isn't a sign` : "Nothing left"}: the sign stays +.`, view(i < s.length ? i : null));
+    while (i < s.length && /\d/.test(s[i])) {
+      r.ops++;
+      const d = Number(s[i]);
+      if (result > (INT_MAX - d) / 10) {
+        const clamped = sign > 0 ? INT_MAX : -(2 ** 31);
+        tones[i] = "bad";
+        r.push(5, `${result} × 10 + ${d} would pass 2³¹ − 1 = ${INT_MAX}. Stop and clamp to ${clamped}. Checking before multiplying means the overflow never happens.`, view(i, "bad"));
+        result = Math.abs(clamped);
+        r.push(5, `Answer: ${clamped}.`, view(null));
+        return { steps: r.steps };
+      }
+      result = result * 10 + d;
+      tones[i] = "good";
+      r.push(6, `Digit ${d}: result = result × 10 + ${d} = ${result}.`, view(i, "good"));
+      i++;
+    }
+    if (i < s.length) {
+      r.ops++;
+      r.push(4, `s[${i}] = '${s[i]}' isn't a digit: stop reading here, and ignore the rest.`, view(i, "bad"));
+    }
+    const ans = sign * result;
+    r.push(7, `Answer: ${ans === 0 ? 0 : ans}.${result === 0 && !Object.values(tones).includes("good") ? " No digits were read, so it's 0." : ""}`, view(null));
+    return { steps: r.steps };
+  },
+  legend: [
+    { label: "Skipped space", className: "border border-border opacity-35" },
+    { label: "Sign", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Digit read", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Stop / overflow", className: "border border-red-500 bg-red-500/15" },
+  ],
+});
+
 export const stringProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [kmp, rabinKarp, zAlgorithm, longestPalindrome].map((p) => [p.slug, p]),
+  [kmp, rabinKarp, zAlgorithm, longestPalindrome, encodeDecode, atoi].map((p) => [p.slug, p]),
 );

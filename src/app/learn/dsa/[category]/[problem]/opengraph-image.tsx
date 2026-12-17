@@ -17,6 +17,6 @@ export default async function Image({ params }: { params: Promise<{ category: st
   return algorithmOgImage({
     name: p.name,
     facts: [p.technique ?? c.short, `time ${p.complexity.average}`, ...(p.brute ? [`brute force ${p.brute}`] : [])],
-    art: c.slug === "grid-graphs" || c.slug === "graphs" ? gridArt : undefined,
+    art: c.slug === "grid-graphs" || c.slug === "graphs" || c.slug === "matrix" ? gridArt : undefined,
   });
 }

@@ -3,7 +3,7 @@
  * the first column), or as a DP table for Counting Bits. One op = one number processed, or
  * one bit checked. Client-safe.
  */
-import { defineProblem, fmtList, parseInt1, parseInts, Recorder, type AnyProblem, type ArrayView, type GridView, type TableView, type Tone, type Var } from "./types";
+import { defineProblem, fmtList, parseInt1, parseInts, Recorder, splitTwo, type AnyProblem, type ArrayView, type GridView, type TableView, type Tone, type Var } from "./types";
 
 const WIDTH = 8;
 const bin = (v: number, w = WIDTH) => v.toString(2).padStart(w, "0");
@@ -321,6 +321,273 @@ const missingNumber = defineProblem<number[]>({
   legend: bitLegend,
 });
 
+/* ---------- Sum of Two Integers ---------- */
+
+const SUM_W = 9;
+
+function parsePair(text: string, max: number): [number, number] | string {
+  const nums = parseInts(text.replace(";", ","), { min: 0, max, minLen: 2, maxLen: 2 });
+  return typeof nums === "string" ? `Give two numbers from 0 to ${max}, e.g. 5, 3` : [nums[0], nums[1]];
+}
+
+const sumOfTwo = defineProblem<[number, number]>({
+  slug: "sum-of-two-integers",
+  name: "Sum of Two Integers",
+  code: [
+    "procedure getSum(a, b)  // no + or − allowed",
+    "  while b ≠ 0",
+    "    carry ← (a AND b) << 1  // columns where both are 1 carry one place left",
+    "    a ← a XOR b  // add every column, ignoring carries",
+    "    b ← carry  // now add the carries the same way",
+    "  return a",
+  ],
+  opsLabel: ["step", "steps"],
+  raceHint: "Each tick is one round of the loop (all columns at once) or one column added by hand. Rounds only repeat while carries keep rippling.",
+  presets: [
+    { label: "5 + 3", input: [5, 3] },
+    { label: "No carries: 170 + 85", input: [170, 85] },
+    { label: "Long carry: 255 + 1", input: [255, 1] },
+    { label: "45 + 27", input: [45, 27] },
+  ],
+  inputHint: "two numbers from 0 to 255, e.g. 5, 3",
+  parse: (text) => parsePair(text, 255),
+  format: ([a, b]) => `${a}, ${b}`,
+  solve([a0, b0]) {
+    const r = new Recorder();
+    let a = a0;
+    let b = b0;
+    const vars = (): Var[] => [{ label: "a", value: String(a) }, { label: "b", value: String(b) }];
+    r.push(0, `Binary addition per column: 0 + 0 = 0, 1 + 0 = 1, and 1 + 1 = 0 carry 1. XOR gives the column sums; AND finds the columns that carry.`, bitRows([{ label: "a", value: a }, { label: "b", value: b }], vars(), undefined, SUM_W));
+    while (b !== 0) {
+      r.ops++;
+      const carry = (a & b) << 1;
+      const both: Record<number, Tone> = {};
+      for (let k = 0; k < SUM_W; k++) if (((a & b) >> (SUM_W - 1 - k)) & 1) both[k] = "compare";
+      r.push(2, `a AND b has a 1 wherever both numbers do: ${(a & b) === 0 ? "nowhere" : "those columns overflow"}. Shift left: carry = ${carry}.`, bitRows([{ label: "a", value: a, hot: both }, { label: "b", value: b, hot: both }, { label: "carry", value: carry, tone: "compare" }], vars(), undefined, SUM_W));
+      a ^= b;
+      b = carry;
+      r.push(4, `a = a XOR b = ${a} (the sum without carries); b = carry = ${b}.${b ? " Carries left: go round again." : ""}`, bitRows([{ label: "a", value: a, tone: "good" }, { label: "b", value: b }], vars(), undefined, SUM_W));
+    }
+    r.push(5, `No carries left: ${a0} + ${b0} = ${a}, in ${r.ops} round${r.ops === 1 ? "" : "s"}.`, bitRows([{ label: "sum", value: a, tone: "good" }], [{ label: "answer", value: String(a), tone: "good" }], undefined, SUM_W));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "ripple",
+      label: "Add column by column",
+      code: ["procedure getSum(a, b)", "  carry ← 0", "  for each bit k, right to left", "    sum bit k ← a_k XOR b_k XOR carry", "    carry ← at least two of a_k, b_k, carry are 1"],
+      run([a, b]) {
+        const r = new Recorder();
+        let carry = 0;
+        let sum = 0;
+        r.push(1, "Add one column at a time like on paper, every column, whether or not anything carries.", bitRows([{ label: "a", value: a }, { label: "b", value: b }, { label: "sum", value: 0, tone: "good" }], [{ label: "carry", value: "0" }], undefined, SUM_W));
+        for (let k = 0; k < SUM_W; k++) {
+          r.ops++;
+          const x = (a >> k) & 1;
+          const y = (b >> k) & 1;
+          sum |= (x ^ y ^ carry) << k;
+          carry = x + y + carry >= 2 ? 1 : 0;
+          const col = { [SUM_W - 1 - k]: "active" as Tone };
+          r.push(3, `Column ${k}: ${x} + ${y} + carry → bit ${(sum >> k) & 1}, carry ${carry}.`, bitRows([{ label: "a", value: a, hot: col }, { label: "b", value: b, hot: col }, { label: "sum", value: sum, tone: "good", hot: col }], [{ label: "carry", value: String(carry) }], undefined, SUM_W));
+        }
+        r.push(4, `${sum}, after visiting all ${SUM_W} columns.`, bitRows([{ label: "sum", value: sum, tone: "good" }], [{ label: "answer", value: String(sum), tone: "good" }], undefined, SUM_W));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [...bitLegend, { label: "Both 1: carries", className: "border border-amber-500 bg-amber-400/25" }],
+});
+
+/* ---------- Reverse Bits ---------- */
+
+const REV_W = 16;
+
+const reverseBits = defineProblem<number>({
+  slug: "reverse-bits",
+  name: "Reverse Bits",
+  code: [
+    "procedure reverseBits(n)  // 16 bits here; LeetCode uses 32",
+    "  result ← 0",
+    "  repeat 16 times",
+    "    result ← (result << 1) OR (n AND 1)  // move n's last bit onto result's end",
+    "    n ← n >> 1",
+    "  return result",
+  ],
+  opsLabel: ["step", "steps"],
+  raceHint: "Each tick is one loop round (one bit moved) or one block swap. Swapping halves, then quarters, then pairs needs only log₂(16) = 4 rounds: the answer to 'what if it's called many times?'.",
+  presets: [
+    { label: "11 (1011)", input: 11 },
+    { label: "1", input: 1 },
+    { label: "43261 (LeetCode-ish)", input: 43261 },
+  ],
+  inputHint: "a number from 0 to 65535",
+  parse: (text) => parseInt1(text, "n", 0, 65535),
+  format: (n) => String(n),
+  solve(n0) {
+    const r = new Recorder();
+    let n = n0;
+    let result = 0;
+    const vars = (): Var[] => [{ label: "result", value: String(result) }];
+    r.push(1, "Pop bits off the right end of n and push them onto the right end of result. The first bit off n ends up furthest left in result.", bitRows([{ label: "n", value: n }, { label: "result", value: result, tone: "good" }], vars(), undefined, REV_W));
+    for (let k = 0; k < REV_W; k++) {
+      r.ops++;
+      const bit = n & 1;
+      result = (result << 1) | bit;
+      r.push(3, `n's last bit is ${bit}. Shift result left and drop it in: result = ${result}.`, bitRows([{ label: "n", value: n, hot: { [REV_W - 1]: "active" } }, { label: "result", value: result, tone: "good", hot: { [REV_W - 1]: "active" } }], vars(), undefined, REV_W));
+      n >>= 1;
+    }
+    r.push(5, `${n0} = ${bin(n0, REV_W)} reversed is ${bin(result, REV_W)} = ${result}. O(number of bits).`, bitRows([{ label: "n₀", value: n0 }, { label: "result", value: result, tone: "good" }], [{ label: "answer", value: String(result), tone: "good" }], undefined, REV_W));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "blocks",
+      label: "Swap halves, then quarters…",
+      code: [
+        "procedure reverseBits(n)",
+        "  n ← (n >> 8) OR (n << 8)  // swap the two bytes",
+        "  n ← ((n AND 0xF0F0) >> 4) OR ((n AND 0x0F0F) << 4)  // swap nibbles",
+        "  n ← ((n AND 0xCCCC) >> 2) OR ((n AND 0x3333) << 2)  // swap pairs",
+        "  n ← ((n AND 0xAAAA) >> 1) OR ((n AND 0x5555) << 1)  // swap neighbours",
+      ],
+      run(n0) {
+        const r = new Recorder();
+        let n = n0;
+        r.push(0, "Reversing is swapping the two halves, then swapping the halves inside each half, and so on down to single bits.", bitRows([{ label: "n", value: n }], [], undefined, REV_W));
+        const rounds: [number, number, number, string][] = [
+          [8, 0xff00, 0x00ff, "bytes"],
+          [4, 0xf0f0, 0x0f0f, "nibbles"],
+          [2, 0xcccc, 0x3333, "pairs"],
+          [1, 0xaaaa, 0x5555, "neighbours"],
+        ];
+        rounds.forEach(([s, hi, lo, what], k) => {
+          r.ops++;
+          n = ((n & hi) >> s) | ((n & lo) << s);
+          n &= 0xffff;
+          r.push(k + 1, `Swap ${what} (blocks of ${s}): n = ${bin(n, REV_W)}.`, bitRows([{ label: "n", value: n, tone: "good" }], [], undefined, REV_W));
+        });
+        r.push(4, `Reversed in 4 rounds: ${n}.`, bitRows([{ label: "n", value: n, tone: "good" }], [{ label: "answer", value: String(n), tone: "good" }], undefined, REV_W));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [...bitLegend.slice(0, 2), { label: "Bit moving now", className: "border border-viz-current bg-viz-current/15" }],
+});
+
+/* ---------- Add Binary ---------- */
+
+type BinPair = { a: string; b: string };
+
+/** Columns: a label, then the bits right-aligned; `col` is counted from the right. */
+function addRows(w: number, rows: { label: string; bits: string; tone?: Tone }[], col: number | null, vars: Var[], results?: GridView["results"]): GridView {
+  return {
+    kind: "grid",
+    cells: rows.map((row) => {
+      const padded = row.bits.padStart(w, " ");
+      return [
+        { text: row.label, tone: "idle" as Tone },
+        ...[...padded].map((ch, k) => ({ text: ch.trim(), tone: (col !== null && w - 1 - k === col ? "active" : ch === "1" ? (row.tone ?? "write") : "idle") as Tone })),
+      ];
+    }),
+    vars,
+    results,
+  };
+}
+
+const addBinary = defineProblem<BinPair>({
+  slug: "add-binary",
+  name: "Add Binary",
+  code: [
+    "procedure addBinary(a, b)",
+    "  i ← len(a) − 1; j ← len(b) − 1; carry ← 0; out ← \"\"",
+    "  while i ≥ 0 or j ≥ 0 or carry = 1",
+    "    sum ← carry + (a[i] if i ≥ 0) + (b[j] if j ≥ 0)",
+    "    out ← (sum mod 2) + out; carry ← sum div 2",
+    "    i ← i − 1; j ← j − 1",
+    "  return out",
+  ],
+  opsLabel: ["column", "columns"],
+  raceHint: "Each tick is one column added. The rival redoes every column on each XOR-and-carry round.",
+  presets: [
+    { label: "11 + 1", input: { a: "11", b: "1" } },
+    { label: "1010 + 1011", input: { a: "1010", b: "1011" } },
+    { label: "Carry all the way: 111111111 + 1", input: { a: "111111111", b: "1" } },
+  ],
+  inputHint: "two binary strings, a ; b, e.g. 1010 ; 1011",
+  parse(text) {
+    const parts = splitTwo(text, "a ; b");
+    if (typeof parts === "string") return parts;
+    const [a, b] = parts;
+    if (!/^[01]{1,12}$/.test(a) || !/^[01]{1,12}$/.test(b)) return "Use 1 to 12 binary digits (0 and 1) on each side.";
+    if ((a.length > 1 && a[0] === "0") || (b.length > 1 && b[0] === "0")) return "No leading zeros, please.";
+    return { a, b };
+  },
+  format: ({ a, b }) => `${a} ; ${b}`,
+  solve({ a, b }) {
+    const r = new Recorder();
+    const w = Math.max(a.length, b.length) + 1;
+    let i = a.length - 1;
+    let j = b.length - 1;
+    let carry = 0;
+    let out = "";
+    const carried = new Set<number>();
+    const carriesText = () => Array.from({ length: w }, (_, k) => (carried.has(w - 1 - k) ? "1" : " ")).join("");
+    const view = (col: number | null) =>
+      addRows(w, [{ label: "carry", bits: carriesText(), tone: "compare" }, { label: "a", bits: a }, { label: "b", bits: b }, { label: "sum", bits: out, tone: "good" }], col, [{ label: "carry", value: String(carry) }, { label: "out", value: out || "\"\"" }]);
+    r.push(1, "Line the numbers up on the right and add like on paper: two pointers walk from the last digit, with a carry between columns.", view(null));
+    let col = 0;
+    while (i >= 0 || j >= 0 || carry) {
+      r.ops++;
+      const x = i >= 0 ? Number(a[i]) : 0;
+      const y = j >= 0 ? Number(b[j]) : 0;
+      const sum = carry + x + y;
+      r.push(3, `Column ${col}: carry ${carry} + ${i >= 0 ? x : "nothing"} + ${j >= 0 ? y : "nothing"} = ${sum}.`, view(col));
+      out = String(sum % 2) + out;
+      carry = sum >> 1;
+      if (carry) carried.add(col + 1);
+      r.push(4, `Write ${sum % 2}${carry ? ", carry 1 into the next column" : ", nothing to carry"}.`, view(col));
+      i--;
+      j--;
+      col++;
+    }
+    r.push(6, `${a} + ${b} = ${out}. One pass over the longer string: O(max(m, n)).`, view(null));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "xor-rounds",
+      label: "XOR, then add the carries again",
+      code: ["procedure addBinary(a, b)", "  while b has a 1", "    carry ← (a AND b) << 1  // every column", "    a ← a XOR b  // every column", "    b ← carry", "  return a"],
+      run({ a: as, b: bs }) {
+        const r = new Recorder();
+        const w = Math.max(as.length, bs.length) + 1;
+        let a = parseInt(as, 2);
+        let b = parseInt(bs, 2);
+        let rounds = 0;
+        const str = (v: number) => (v ? v.toString(2) : "0");
+        const view = () => addRows(w, [{ label: "a", bits: str(a), tone: "good" }, { label: "b", bits: str(b) }], null, [{ label: "rounds", value: String(rounds) }]);
+        r.push(0, "The trick from Sum of Two Integers: XOR adds every column at once, AND finds the carries, repeat until no carries are left. Each round touches every column.", view());
+        while (b) {
+          r.ops += w;
+          rounds++;
+          const carry = (a & b) << 1;
+          a ^= b;
+          b = carry;
+          r.push(4, `One round over all ${w} columns: a = ${str(a)}, carries = ${str(b)}.`, view());
+        }
+        r.push(5, `${str(a)}, after ${r.ops} column operations. A long carry chain means one round per carry: O(n²) at worst.`, view());
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Current column", className: "border border-viz-current bg-viz-current/15" },
+    { label: "1 bit", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Carry", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Sum", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
 export const bitProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [singleNumber, hammingWeight, countingBits, missingNumber].map((p) => [p.slug, p]),
+  [singleNumber, hammingWeight, countingBits, missingNumber, sumOfTwo, reverseBits, addBinary].map((p) => [p.slug, p]),
 );

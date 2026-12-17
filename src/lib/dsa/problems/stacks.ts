@@ -3,7 +3,7 @@
  * map panel under it, bottom first. One op = one element pushed, popped or checked.
  * Client-safe.
  */
-import { defineProblem, fmtList, parseInts, Recorder, type AnyProblem, type ArrayView, type Pointer, type Tone, type Var } from "./types";
+import { defineProblem, fmtList, parseInts, Recorder, type AnyProblem, type ArrayView, type GridView, type Pointer, type Tone, type Var } from "./types";
 
 function arr(values: (number | string)[], tones: Record<number, Tone>, pointers: Pointer[], vars: Var[], stack: { label: string; items: string[]; tones?: Record<number, Tone> }, extra: Partial<ArrayView> = {}): ArrayView {
   return {
@@ -512,6 +512,349 @@ const evalRpn = defineProblem<string[]>({
   legend: stackLegend.slice(0, 1).concat({ label: "Result pushed", className: "border border-emerald-500 bg-emerald-500/20" }),
 });
 
+/* ---------- Implement Queue using Stacks ---------- */
+
+type QueueOp = { kind: "push"; v: number } | { kind: "pop" } | { kind: "peek" } | { kind: "empty" };
+
+function parseQueueOps(text: string): QueueOp[] | string {
+  const ops: QueueOp[] = [];
+  let size = 0;
+  for (const raw of text.split(",").map((x) => x.trim()).filter(Boolean)) {
+    const m = /^(push)\s+(-?\d+)$|^(pop|peek|empty)$/i.exec(raw);
+    if (!m) return `Write operations like "push 5", "pop", "peek" or "empty".`;
+    if (m[1]) {
+      const v = Number(m[2]);
+      if (v < -99 || v > 99) return "Values must be -99 to 99.";
+      ops.push({ kind: "push", v });
+      size++;
+    } else {
+      const k = m[3].toLowerCase() as "pop" | "peek" | "empty";
+      if (k !== "empty" && !size) return `"${raw}" on an empty queue: push something first.`;
+      ops.push({ kind: k });
+      if (k === "pop") size--;
+    }
+  }
+  if (!ops.length || ops.length > 16) return "Give 1 to 16 operations.";
+  if (ops.filter((o) => o.kind === "push").length > 8) return "Use at most 8 pushes.";
+  return ops;
+}
+
+const fmtQueueOp = (o: QueueOp) => (o.kind === "push" ? `push ${o.v}` : o.kind);
+
+/** Two stacks as two rows of a grid, bottom on the left. */
+function twoStacks(rows: { label: string; items: number[]; tones?: Record<number, Tone> }[], width: number, vars: Var[], results: string[]): GridView {
+  return {
+    kind: "grid",
+    cells: rows.map((row) => [
+      { text: row.label, tone: "idle" as Tone },
+      ...Array.from({ length: width }, (_, k) => (k < row.items.length ? { text: String(row.items[k]), tone: row.tones?.[k] ?? ("write" as Tone) } : { text: "", tone: "dim" as Tone })),
+    ]),
+    vars,
+    results: { label: "returned", items: results },
+  };
+}
+
+const queueWidth = (ops: QueueOp[]) => Math.max(3, ops.filter((o) => o.kind === "push").length);
+
+const queueWithStacks = defineProblem<QueueOp[]>({
+  slug: "implement-queue-using-stacks",
+  name: "Implement Queue using Stacks",
+  code: [
+    "class MyQueue",
+    "  in ← []; out ← []  // new items go on in; the front of the queue is out's top",
+    "procedure push(x): in.push(x)",
+    "procedure pop(): peek(); return out.pop()",
+    "procedure peek()",
+    "  if out is empty: pop everything from in onto out  // reverses the order",
+    "  return out.top()",
+    "procedure empty(): return in and out are both empty",
+  ],
+  opsLabel: ["stack operation", "stack operations"],
+  raceHint: "Each tick is one push or pop on a stack. Each item moves from in to out at most once, so every queue operation is O(1) amortized.",
+  presets: [
+    { label: "LeetCode example", input: [{ kind: "push", v: 1 }, { kind: "push", v: 2 }, { kind: "peek" }, { kind: "pop" }, { kind: "empty" }] },
+    { label: "Pushes between pops", input: [{ kind: "push", v: 1 }, { kind: "push", v: 2 }, { kind: "push", v: 3 }, { kind: "pop" }, { kind: "push", v: 4 }, { kind: "push", v: 5 }, { kind: "pop" }, { kind: "pop" }, { kind: "pop" }, { kind: "peek" }] },
+    { label: "Push 8, then pop 8", input: [...[1, 2, 3, 4, 5, 6, 7, 8].map((v) => ({ kind: "push" as const, v })), ...Array.from({ length: 8 }, () => ({ kind: "pop" as const }))] },
+  ],
+  inputHint: "operations, e.g. push 1, push 2, peek, pop, empty",
+  parse: parseQueueOps,
+  format: (ops) => ops.map(fmtQueueOp).join(", "),
+  solve(ops) {
+    const r = new Recorder();
+    const inS: number[] = [];
+    const outS: number[] = [];
+    const returned: string[] = [];
+    const w = queueWidth(ops);
+    const view = (op: QueueOp | null, inT: Record<number, Tone> = {}, outT: Record<number, Tone> = {}) =>
+      twoStacks([{ label: "in", items: inS, tones: inT }, { label: "out", items: outS, tones: outT }], w, [{ label: "operation", value: op ? fmtQueueOp(op) : "—" }], [...returned]);
+    const front = () => {
+      if (outS.length) return;
+      while (inS.length) {
+        outS.push(inS.pop()!);
+        r.ops += 2;
+        r.push(5, `out is empty: pop ${outS[outS.length - 1]} off in and push it onto out. The oldest item ends up on top.`, view(null, {}, { [outS.length - 1]: "active" }));
+      }
+    };
+    r.push(1, "A stack hands back the newest item, a queue the oldest. Pouring one stack into another flips the order, so the oldest item comes out on top.", view(null));
+    for (const op of ops) {
+      if (op.kind === "push") {
+        inS.push(op.v);
+        r.ops++;
+        r.push(2, `push ${op.v}: put it on top of in. out isn't touched.`, view(op, { [inS.length - 1]: "active" }));
+      } else if (op.kind === "empty") {
+        r.ops++;
+        const e = !inS.length && !outS.length;
+        returned.push(String(e));
+        r.push(7, `empty: ${e ? "both stacks are empty" : "something is still stored"}, so ${e}.`, view(op));
+      } else {
+        const hadOut = outS.length > 0;
+        front();
+        r.ops++;
+        const v = outS[outS.length - 1];
+        if (op.kind === "peek") {
+          returned.push(String(v));
+          r.push(6, `peek: ${hadOut ? "out already has items, so no moving. " : ""}The front is out's top, ${v}.`, view(op, {}, { [outS.length - 1]: "good" }));
+        } else {
+          outS.pop();
+          returned.push(String(v));
+          r.push(3, `pop: ${hadOut ? "out already has items, so no moving. " : ""}Take ${v} off out: the oldest item leaves first.`, view(op));
+        }
+      }
+    }
+    r.push(0, `Done after ${r.ops} stack operations for ${ops.length} queue operations. Every item was moved at most once.`, view(null));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "push-heavy",
+      label: "Keep one stack in queue order",
+      code: [
+        "class MyQueue  // s1's top is always the front",
+        "procedure push(x)",
+        "  move everything from s1 onto s2",
+        "  s1.push(x)",
+        "  move everything from s2 back onto s1  // O(n) every push",
+        "procedure pop(): return s1.pop()",
+      ],
+      run(ops) {
+        const r = new Recorder();
+        const s1: number[] = [];
+        const s2: number[] = [];
+        const returned: string[] = [];
+        const w = queueWidth(ops);
+        const view = (op: QueueOp | null, t1: Record<number, Tone> = {}, t2: Record<number, Tone> = {}) =>
+          twoStacks([{ label: "s1", items: s1, tones: t1 }, { label: "s2", items: s2, tones: t2 }], w, [{ label: "operation", value: op ? fmtQueueOp(op) : "—" }], [...returned]);
+        r.push(1, "Keep s1 so that the oldest item is on top. Every push has to dig to the bottom to put the new item there.", view(null));
+        for (const op of ops) {
+          if (op.kind === "push") {
+            while (s1.length) {
+              s2.push(s1.pop()!);
+              r.ops += 2;
+              r.push(2, `push ${op.v}: move ${s2[s2.length - 1]} out of the way onto s2.`, view(op, {}, { [s2.length - 1]: "compare" }));
+            }
+            s1.push(op.v);
+            r.ops++;
+            r.push(3, `${op.v} goes to the bottom of s1.`, view(op, { 0: "active" }));
+            while (s2.length) {
+              s1.push(s2.pop()!);
+              r.ops += 2;
+              r.push(4, `Move ${s1[s1.length - 1]} back onto s1.`, view(op, { [s1.length - 1]: "compare" }));
+            }
+          } else {
+            r.ops++;
+            if (op.kind === "empty") returned.push(String(!s1.length));
+            else {
+              returned.push(String(s1[s1.length - 1]));
+              if (op.kind === "pop") s1.pop();
+            }
+            r.push(5, `${fmtQueueOp(op)}: ${returned[returned.length - 1]}.`, view(op));
+          }
+        }
+        r.push(5, `Done after ${r.ops} stack operations: every push moved the whole queue twice.`, view(null));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Moving now", className: "border border-viz-current bg-viz-current/15" },
+    { label: "Stored", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Front of the queue", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Moved out of the way (rival)", className: "border border-amber-500 bg-amber-400/25" },
+  ],
+});
+
+/* ---------- Basic Calculator ---------- */
+
+/** Checks expr := term (('+' | '-') term)*, term := '-'? (number | '(' expr ')'). Returns an error or null. */
+function checkExpr(s: string): string | null {
+  let i = 0;
+  const term = (): boolean => {
+    if (s[i] === "-") i++;
+    if (s[i] === "(") {
+      i++;
+      if (!expr() || s[i] !== ")") return false;
+      i++;
+      return true;
+    }
+    const start = i;
+    while (i < s.length && /\d/.test(s[i])) i++;
+    return i > start;
+  };
+  const expr = (): boolean => {
+    if (!term()) return false;
+    while (s[i] === "+" || s[i] === "-") {
+      i++;
+      if (!term()) return false;
+    }
+    return true;
+  };
+  return expr() && i === s.length ? null : "That isn't a valid expression. Use numbers, + and −, and balanced parentheses, e.g. (1+(4+5+2)-3)+(6+8)";
+}
+
+/** Evaluates a flat run of numbers and signs, where "--3" means +3. */
+function evalFlat(s: string) {
+  let total = 0;
+  let sign = 1;
+  for (let i = 0; i < s.length; ) {
+    if (s[i] === "+") i++;
+    else if (s[i] === "-") {
+      sign = -sign;
+      i++;
+    } else {
+      let v = 0;
+      while (i < s.length && /\d/.test(s[i])) v = v * 10 + Number(s[i++]);
+      total += sign * v;
+      sign = 1;
+    }
+  }
+  return total;
+}
+
+const basicCalculator = defineProblem<{ s: string }>({
+  slug: "basic-calculator",
+  name: "Basic Calculator",
+  code: [
+    "procedure calculate(s)  // + − ( ) and whole numbers",
+    "  result ← 0; sign ← +1; num ← 0; stack ← []",
+    "  for each char c in s",
+    "    if c is a digit: num ← num × 10 + c",
+    "    else if c is + or −: result ← result + sign × num; num ← 0; sign ← ±1",
+    "    else if c = '(': push result and sign; result ← 0; sign ← +1  // start fresh inside",
+    "    else if c = ')': result ← result + sign × num; num ← 0",
+    "      result ← popped result + popped sign × result  // fold back into the outside",
+    "  return result + sign × num",
+  ],
+  opsLabel: ["character", "characters"],
+  raceHint: "Each tick is one character read. The rival rescans the whole expression for every pair of parentheses it removes.",
+  presets: [
+    { label: "1 + 1", input: { s: "1+1" } },
+    { label: "2-1+2", input: { s: "2-1+2" } },
+    { label: "(1+(4+5+2)-3)+(6+8)", input: { s: "(1+(4+5+2)-3)+(6+8)" } },
+    { label: "Nested minus: 10-(2-(3-(4-5)))", input: { s: "10-(2-(3-(4-5)))" } },
+  ],
+  inputHint: "an expression with + − ( ), e.g. (1+(4+5+2)-3)+(6+8)",
+  parse(text) {
+    const s = text.replace(/\s+/g, "").replace(/−/g, "-");
+    if (!s) return "Type an expression.";
+    if (!/^[\d+\-()]+$/.test(s)) return "Use only digits, +, − and parentheses.";
+    if (s.length > 24) return "Use at most 24 characters (spaces don't count).";
+    if (/\d{4}/.test(s)) return "Keep numbers to 3 digits.";
+    const err = checkExpr(s);
+    return err ?? { s };
+  },
+  format: ({ s }) => s,
+  solve({ s }) {
+    const r = new Recorder();
+    let result = 0;
+    let sign = 1;
+    let num = 0;
+    const stack: [number, number][] = [];
+    const sg = (x: number) => (x > 0 ? "+" : "−");
+    const view = (i: number | null, tone: Tone = "active", stackTones: Record<number, Tone> = {}) =>
+      arr([...s], i === null ? {} : { [i]: tone }, i === null ? [] : [{ label: "i", index: i }], [{ label: "result", value: String(result) }, { label: "sign", value: sg(sign) }, { label: "num", value: String(num) }], { label: "stack: saved result, sign", items: stack.map(([v, g]) => `${v}, ${sg(g)}`), tones: stackTones });
+    r.push(1, "Read left to right, keeping a running result and the sign of the number being read. A '(' saves the outside result on a stack and starts a fresh one; its ')' folds the inside back in.", view(null));
+    for (let i = 0; i < s.length; i++) {
+      r.ops++;
+      const c = s[i];
+      if (/\d/.test(c)) {
+        num = num * 10 + Number(c);
+        r.push(3, `Digit ${c}: num = ${num}.`, view(i));
+      } else if (c === "+" || c === "-") {
+        result += sign * num;
+        num = 0;
+        sign = c === "+" ? 1 : -1;
+        r.push(4, `'${c}': add the number before it to result (${result}) and remember the sign ${sg(sign)} for the next one.`, view(i, "compare"));
+      } else if (c === "(") {
+        stack.push([result, sign]);
+        r.push(5, `'(': save result ${result} and sign ${sg(sign)}, then start the inside from 0.`, view(i, "write", { [stack.length - 1]: "write" }));
+        result = 0;
+        sign = 1;
+        r.push(5, "Inside the parentheses, result starts again at 0.", view(i, "write", { [stack.length - 1]: "write" }));
+      } else {
+        result += sign * num;
+        num = 0;
+        const inside = result;
+        const [prev, ps] = stack.pop()!;
+        result = prev + ps * inside;
+        r.push(7, `')': the inside is ${inside}. Pop result ${prev} and sign ${sg(ps)}: ${prev} ${sg(ps)} ${Math.abs(inside) === inside ? inside : `(${inside})`} = ${result}.`, view(i, "good"));
+      }
+    }
+    result += sign * num;
+    num = 0;
+    r.push(8, `Add the last number: ${result}. One pass, and the stack is only as deep as the parentheses.`, view(null));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "innermost",
+      label: "Evaluate the innermost ( ) first, repeatedly",
+      code: [
+        "procedure calculate(s)",
+        "  while s has a '('",
+        "    find an innermost ( … )  // scan the string",
+        "    replace it with its value",
+        "  return value of s",
+      ],
+      run({ s: s0 }) {
+        const r = new Recorder();
+        let s = s0;
+        const history: string[] = [s0];
+        const view = (from?: number, to?: number) => arr([...s], {}, [], [{ label: "length", value: String(s.length) }], { label: "rewrites", items: [...history] }, from === undefined ? {} : { window: { from, to: to!, tone: "ok" } });
+        r.push(1, "Work like by hand: find a pair of parentheses with nothing nested inside, work it out, write the answer in its place, and start again.", view());
+        while (s.includes("(")) {
+          let open = -1;
+          let close = -1;
+          for (let i = 0; i < s.length; i++) {
+            r.ops++;
+            if (s[i] === "(") open = i;
+            if (s[i] === ")") {
+              close = i;
+              break;
+            }
+          }
+          const inner = s.slice(open + 1, close);
+          r.ops += inner.length;
+          const v = evalFlat(inner);
+          r.push(2, `Scan to the first ')': (${inner}) is innermost and equals ${v}.`, view(open, close));
+          s = s.slice(0, open) + String(v) + s.slice(close + 1);
+          history.push(s);
+          r.push(3, `Rewrite the expression: ${s}.`, view());
+        }
+        r.ops += s.length;
+        const v = evalFlat(s);
+        r.push(4, `No parentheses left: ${s} = ${v}, after reading ${r.ops} characters.`, view());
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Current character", className: "bg-viz-current" },
+    { label: "Sign: settle the last number", className: "border border-amber-500 bg-amber-400/25" },
+    { label: "Saved on the stack", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Folded back in", className: "border border-emerald-500 bg-emerald-500/20" },
+  ],
+});
+
 export const stackProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [validParentheses, minStack, dailyTemperatures, largestRectangle, evalRpn].map((p) => [p.slug, p]),
+  [validParentheses, minStack, dailyTemperatures, largestRectangle, evalRpn, queueWithStacks, basicCalculator].map((p) => [p.slug, p]),
 );

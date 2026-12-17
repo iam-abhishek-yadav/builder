@@ -1603,6 +1603,278 @@ const buildTree = defineProblem<PreIn>({
   ],
 });
 
+/* ---------- Two trees side by side (Same Tree, Subtree) ---------- */
+
+type Pair = { a: BTree; b: BTree };
+
+/** Draws tree a on the left and tree b on the right of one graph view. */
+function pairView(
+  { a, b }: Pair,
+  ta: Record<number, Tone>,
+  tb: Record<number, Tone>,
+  names: [string, string],
+  rest: { vars: Var[]; list?: GraphView["list"]; results?: GraphView["results"] },
+): GraphView {
+  const va = treeView(a, { tones: ta, badges: { [a.root]: names[0] }, vars: [] });
+  const vb = treeView(b, { tones: tb, badges: { [b.root]: names[1] }, vars: [] });
+  const off = va.nodes.length;
+  return {
+    kind: "graph",
+    nodes: [...va.nodes, ...vb.nodes],
+    edges: [...va.edges, ...vb.edges.map((e) => ({ ...e, from: e.from + off, to: e.to + off }))],
+    pos: [...va.pos!.map(([x, y]): [number, number] => [x * 0.42, y]), ...vb.pos!.map(([x, y]): [number, number] => [0.58 + x * 0.42, y])],
+    ...rest,
+  };
+}
+
+function parsePair(text: string, maxA: number, maxB: number, names: [string, string]): Pair | string {
+  const parts = splitTwo(text, `${names[0]} ; ${names[1]}`);
+  if (typeof parts === "string") return parts;
+  const a = parseLevelOrder(parts[0]);
+  if (typeof a === "string") return a;
+  const b = parseLevelOrder(parts[1]);
+  if (typeof b === "string") return b;
+  if (nodeCount(a) > maxA) return `Keep ${names[0]} to ${maxA} nodes so both trees fit.`;
+  if (nodeCount(b) > maxB) return `Keep ${names[1]} to ${maxB} nodes so both trees fit.`;
+  return { a, b };
+}
+
+const formatPair = ({ a, b }: Pair) => `${formatTree(a)} ; ${formatTree(b)}`;
+
+/** Preorder with "#" for every missing child: two trees are equal exactly when these match. */
+function serialize(t: BTree, id = t.root, out: { tok: string; id: number }[] = []) {
+  if (id < 0) out.push({ tok: "#", id: -1 });
+  else {
+    out.push({ tok: String(t.val[id]), id });
+    serialize(t, t.left[id], out);
+    serialize(t, t.right[id], out);
+  }
+  return out;
+}
+
+const pairLegend = [
+  { label: "Comparing", className: "bg-viz-current" },
+  { label: "Matched", className: "border border-emerald-500 bg-emerald-500/20" },
+  { label: "Mismatch", className: "border border-red-500 bg-red-500/15" },
+];
+
+/* ---------- Same Tree ---------- */
+
+const sameTree = defineProblem<Pair>({
+  slug: "same-tree",
+  name: "Same Tree",
+  code: [
+    "procedure isSameTree(p, q)",
+    "  if p and q are both null: return true",
+    "  if only one is null, or p.val ≠ q.val: return false",
+    "  return isSameTree(p.left, q.left) and isSameTree(p.right, q.right)",
+  ],
+  opsLabel: ["node visit", "node visits"],
+  raceHint: "Each tick is one pair of nodes compared, or one node written out. Walking both trees together stops at the first difference.",
+  presets: [
+    { label: "Same: [1, 2, 3]", input: { a: lo([1, 2, 3]), b: lo([1, 2, 3]) } },
+    { label: "Mirrored: [1, 2] vs [1, null, 2]", input: { a: lo([1, 2]), b: lo([1, null, 2]) } },
+    { label: "Differ at a leaf", input: { a: lo([4, 2, 6, 1, 3, 5, 7]), b: lo([4, 2, 6, 1, 3, 5, 8]) } },
+    { label: "Differ at the root", input: { a: lo([1, 2, 3, 4, 5, 6, 7]), b: lo([9, 2, 3, 4, 5, 6, 7]) } },
+  ],
+  inputHint: "p ; q in level order, e.g. 1, 2, 3 ; 1, 2, 3",
+  parse: (text) => parsePair(text, 7, 7, ["p", "q"]),
+  format: formatPair,
+  solve(pair) {
+    const { a, b } = pair;
+    const r = new Recorder();
+    const ta: Record<number, Tone> = {};
+    const tb: Record<number, Tone> = {};
+    const view = (vars: Var[] = []) => pairView(pair, { ...ta }, { ...tb }, ["p", "q"], { vars });
+    r.push(0, "Walk both trees at the same time, in the same direction. At every step the two nodes must both be missing, or both exist with the same value.", view());
+    const go = (x: number, y: number): boolean => {
+      if (x < 0 && y < 0) return true;
+      r.ops++;
+      if (x < 0 || y < 0) {
+        if (x >= 0) ta[x] = "bad";
+        if (y >= 0) tb[y] = "bad";
+        r.push(2, `${x >= 0 ? `p has ${a.val[x]}` : "p has nothing"} here, but ${y >= 0 ? `q has ${b.val[y]}` : "q has nothing"}: the shapes differ.`, view());
+        return false;
+      }
+      ta[x] = "active";
+      tb[y] = "active";
+      r.push(2, `Compare ${a.val[x]} with ${b.val[y]}.`, view());
+      if (a.val[x] !== b.val[y]) {
+        ta[x] = "bad";
+        tb[y] = "bad";
+        r.push(2, `${a.val[x]} ≠ ${b.val[y]}: not the same tree. Stop.`, view());
+        return false;
+      }
+      ta[x] = "good";
+      tb[y] = "good";
+      r.push(3, `Both ${a.val[x]}. Now their left subtrees must match, then their right ones.`, view());
+      return go(a.left[x], b.left[y]) && go(a.right[x], b.right[y]);
+    };
+    const same = go(a.root, b.root);
+    r.push(3, same ? `Every node matched in value and position: the same tree, after ${r.ops} comparisons.` : `Not the same tree. Found after ${r.ops} comparison${r.ops === 1 ? "" : "s"}, without looking at the rest.`, view([{ label: "answer", value: String(same), tone: same ? "good" : "bad" }]));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "serialize",
+      label: "Serialize both, then compare",
+      code: ["procedure isSameTree(p, q)", "  sp ← preorder of p, with # for each missing child", "  sq ← preorder of q, the same way", "  return sp = sq"],
+      run(pair) {
+        const { a, b } = pair;
+        const r = new Recorder();
+        const ta: Record<number, Tone> = {};
+        const tb: Record<number, Tone> = {};
+        const sp: string[] = [];
+        const sq: string[] = [];
+        const view = (vars: Var[] = []) => pairView(pair, { ...ta }, { ...tb }, ["p", "q"], { vars, list: { label: "p | q", items: [...sp, "|", ...sq] } });
+        r.push(0, "Write each tree out in full as a preorder list with # for every gap, then compare the two lists.", view());
+        for (const [t, out, tones, line] of [[a, sp, ta, 1], [b, sq, tb, 2]] as const) {
+          for (const { tok, id } of serialize(t)) {
+            r.ops++;
+            out.push(tok);
+            if (id >= 0) tones[id] = "write";
+            r.push(line, `Write ${tok === "#" ? "# (a missing child)" : tok}.`, view());
+          }
+        }
+        let same = sp.length === sq.length;
+        for (let k = 0; same && k < sp.length; k++) {
+          r.ops++;
+          if (sp[k] !== sq[k]) same = false;
+        }
+        r.push(3, `${same ? "The lists match" : "The lists differ"}, after ${r.ops} steps: both trees were written out in full even if they differed at the root.`, view([{ label: "answer", value: String(same), tone: same ? "good" : "bad" }]));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [...pairLegend, { label: "Written out (rival)", className: "border border-sky-500 bg-sky-500/20" }],
+});
+
+/* ---------- Subtree of Another Tree ---------- */
+
+const subtree = defineProblem<Pair>({
+  slug: "subtree-of-another-tree",
+  name: "Subtree of Another Tree",
+  code: [
+    "procedure isSubtree(root, sub)",
+    "  if root is null: return false",
+    "  if sameTree(root, sub): return true  // does the whole tree hanging here match?",
+    "  return isSubtree(root.left, sub) or isSubtree(root.right, sub)",
+    "procedure sameTree(p, q)",
+    "  if both are null: return true",
+    "  if one is null or p.val ≠ q.val: return false",
+    "  return sameTree(p.left, q.left) and sameTree(p.right, q.right)",
+  ],
+  opsLabel: ["node visit", "node visits"],
+  raceHint: "Each tick is one node pair compared (DFS), or one token written or compared (serialize + KMP). The DFS can redo up to m·n comparisons; the string search stays O(m + n).",
+  presets: [
+    { label: "[3, 4, 5, 1, 2] ; [4, 1, 2]", input: { a: lo([3, 4, 5, 1, 2]), b: lo([4, 1, 2]) } },
+    { label: "Extra node below: no match", input: { a: lo([3, 4, 5, 1, 2, null, null, null, null, 0]), b: lo([4, 1, 2]) } },
+    { label: "Many near-misses", input: { a: lo([1, 1, 1, 1, 1, 1, 1, 1, 1, null, null, null, null, null, 2]), b: lo([1, 1, 2]) } },
+  ],
+  inputHint: "root ; subRoot in level order, e.g. 3, 4, 5, 1, 2 ; 4, 1, 2",
+  parse: (text) => parsePair(text, 11, 7, ["root", "sub"]),
+  format: formatPair,
+  solve(pair) {
+    const { a, b } = pair;
+    const r = new Recorder();
+    let ta: Record<number, Tone> = {};
+    let tb: Record<number, Tone> = {};
+    const view = (start: number | null, vars: Var[] = []) => pairView(pair, { ...ta }, { ...tb }, ["root", "sub"], { vars: [{ label: "trying from", value: start === null ? "—" : String(a.val[start]) }, ...vars] });
+    r.push(0, "Try every node of root as the top of a copy of sub. At each one, run Same Tree on the subtree hanging below it.", view(null));
+    const same = (x: number, y: number, start: number): boolean => {
+      if (x < 0 && y < 0) return true;
+      r.ops++;
+      if (x < 0 || y < 0) {
+        if (x >= 0) ta[x] = "bad";
+        if (y >= 0) tb[y] = "bad";
+        r.push(6, `${x >= 0 ? `root has an extra node ${a.val[x]}` : `root is missing sub's ${b.val[y]}`} here: no match from ${a.val[start]}.`, view(start));
+        return false;
+      }
+      ta[x] = "active";
+      tb[y] = "active";
+      if (a.val[x] !== b.val[y]) {
+        ta[x] = "bad";
+        tb[y] = "bad";
+        r.push(6, `${a.val[x]} ≠ ${b.val[y]}: no match from ${a.val[start]}.`, view(start));
+        return false;
+      }
+      ta[x] = "good";
+      tb[y] = "good";
+      r.push(7, `${a.val[x]} = ${b.val[y]}: keep going.`, view(start));
+      return same(a.left[x], b.left[y], start) && same(a.right[x], b.right[y], start);
+    };
+    const go = (x: number): boolean => {
+      if (x < 0) return false;
+      ta = { [x]: "write" };
+      tb = {};
+      r.push(2, `Try ${a.val[x]} as the top of sub.`, view(x));
+      if (same(x, b.root, x)) {
+        r.push(2, `Every node of sub matched the tree below ${a.val[x]}: it's a subtree.`, view(x, [{ label: "answer", value: "true", tone: "good" }]));
+        return true;
+      }
+      return go(a.left[x]) || go(a.right[x]);
+    };
+    if (!go(a.root)) {
+      ta = {};
+      tb = {};
+      r.push(3, `No node of root starts an exact copy of sub: false, after ${r.ops} comparisons.`, view(null, [{ label: "answer", value: "false", tone: "bad" }]));
+    }
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "kmp",
+      label: "Serialize, then search with KMP",
+      code: [
+        "procedure isSubtree(root, sub)",
+        "  t ← preorder of root with # for gaps; p ← the same for sub",
+        "  return p occurs in t  // KMP over tokens: O(m + n)",
+      ],
+      run(pair) {
+        const { a, b } = pair;
+        const r = new Recorder();
+        const t = serialize(a).map((x) => x.tok);
+        const p = serialize(b).map((x) => x.tok);
+        r.ops += t.length + p.length;
+        const lps = Array(p.length).fill(0);
+        for (let i = 1, k = 0; i < p.length; ) {
+          r.ops++;
+          if (p[i] === p[k]) lps[i++] = ++k;
+          else if (k) k = lps[k - 1];
+          else lps[i++] = 0;
+        }
+        const view = (tones: Record<number, Tone>, win: [number, number] | null, vars: Var[]): ArrayView => ({
+          kind: "array",
+          cells: t.map((v, i) => ({ value: v, tone: tones[i] ?? "idle" })),
+          pointers: [],
+          window: win ? { from: win[0], to: win[1], tone: "ok" } : null,
+          map: { label: "pattern (sub)", entries: p.map((key) => ({ key, value: "" })) },
+          vars,
+        });
+        r.push(1, `Write both trees out as preorder token lists, with # marking every missing child, so a match means the same shape and not just the same values. ${t.length + p.length} tokens, plus building KMP's table.`, view({}, null, []));
+        let k = 0;
+        for (let i = 0; i < t.length; i++) {
+          while (k && t[i] !== p[k]) {
+            r.ops++;
+            k = lps[k - 1];
+          }
+          r.ops++;
+          const hit = t[i] === p[k];
+          if (hit) k++;
+          r.push(2, `Token ${i} (${t[i]}): ${k} pattern token${k === 1 ? "" : "s"} matched so far.`, view({ [i]: hit ? "good" : "compare" }, k ? [i - k + 1, i] : null, [{ label: "matched", value: `${k} of ${p.length}` }]));
+          if (k === p.length) {
+            r.push(2, `The whole pattern appears: sub is a subtree. ${r.ops} steps in all.`, view({}, [i - k + 1, i], [{ label: "answer", value: "true", tone: "good" }]));
+            return { steps: r.steps };
+          }
+        }
+        r.push(2, `The pattern never appears: false, after ${r.ops} steps.`, view({}, null, [{ label: "answer", value: "false", tone: "bad" }]));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [{ label: "Candidate top", className: "border border-sky-500 bg-sky-500/20" }, ...pairLegend],
+});
+
 export const treeProblems: Record<string, AnyProblem> = Object.fromEntries(
   [
     preorder,
@@ -1611,6 +1883,8 @@ export const treeProblems: Record<string, AnyProblem> = Object.fromEntries(
     levelOrder,
     maxDepth,
     invertTree,
+    sameTree,
+    subtree,
     diameter,
     validateBst,
     lcaBst,

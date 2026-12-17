@@ -11,6 +11,7 @@ import { gridGraphProblems } from "./grid-graphs";
 import { heapProblems } from "./heaps";
 import { intervalProblems } from "./intervals";
 import { linkedListProblems } from "./linked-lists";
+import { matrixProblems } from "./matrix";
 import { stackProblems } from "./stacks";
 import { stringProblems } from "./strings";
 import { treeProblems } from "./trees";
@@ -25,6 +26,7 @@ export const problemRegistries: Record<string, Record<string, AnyProblem>> = {
   "linked-lists": linkedListProblems,
   backtracking: backtrackingProblems,
   "dynamic-programming": dpProblems,
+  matrix: matrixProblems,
   "grid-graphs": gridGraphProblems,
   graphs: graphProblems,
   trees: treeProblems,

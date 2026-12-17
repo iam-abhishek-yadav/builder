@@ -832,7 +832,190 @@ const longestConsecutive = defineProblem<number[]>({
   ],
 });
 
+/* ---------- Majority Element ---------- */
+
+const majorityElement = defineProblem<number[]>({
+  slug: "majority-element",
+  name: "Majority Element",
+  code: [
+    "procedure majorityElement(nums)  // one value fills more than half",
+    "  candidate ← none; count ← 0",
+    "  for each x in nums",
+    "    if count = 0: candidate ← x  // nothing left to defend: back x",
+    "    count ← count + 1 if x = candidate, else count − 1",
+    "  return candidate  // the majority outlasts every cancellation",
+  ],
+  opsLabel: ["step", "steps"],
+  raceHint: "Each tick is one number read. Both are O(n); the vote keeps two variables, the map one entry per distinct value.",
+  presets: [
+    { label: "[3, 2, 3]", input: [3, 2, 3] },
+    { label: "[2, 2, 1, 1, 1, 2, 2]", input: [2, 2, 1, 1, 1, 2, 2] },
+    { label: "Many distinct values", input: [7, 1, 7, 2, 7, 3, 7, 4, 7, 5, 7, 6, 7] },
+  ],
+  ...numsInput(-99, 99, 1, 15, "numbers where one value fills more than half, e.g. 2, 2, 1, 1, 1, 2, 2"),
+  parse(text) {
+    const nums = parseInts(text, { min: -99, max: 99, minLen: 1, maxLen: 15 });
+    if (typeof nums === "string") return nums;
+    const counts = new Map<number, number>();
+    for (const x of nums) counts.set(x, (counts.get(x) ?? 0) + 1);
+    if (![...counts.values()].some((c) => c * 2 > nums.length)) return "One value has to appear more than half the time.";
+    return nums;
+  },
+  solve(nums) {
+    const r = new Recorder();
+    let candidate: number | null = null;
+    let count = 0;
+    const vars = (): Var[] => [
+      { label: "candidate", value: candidate === null ? "none" : String(candidate), tone: "accent" },
+      { label: "count", value: String(count) },
+    ];
+    const tones = (i: number, t: Tone): Record<number, Tone> => {
+      const out: Record<number, Tone> = {};
+      for (let k = 0; k < i; k++) out[k] = "dim";
+      out[i] = t;
+      return out;
+    };
+    r.push(1, "Boyer–Moore voting: pair each vote for the candidate against a vote for anything else, and cancel them. The majority has more votes than everything else put together, so it is still standing at the end.", arr(nums, {}, [], vars()));
+    nums.forEach((x, i) => {
+      r.ops++;
+      if (count === 0) {
+        candidate = x;
+        r.push(3, `count is 0: every earlier vote has cancelled out. Back ${x} as the new candidate.`, arr(nums, tones(i, "write"), [ptr("i", i)], vars()));
+      }
+      if (x === candidate) {
+        count++;
+        r.push(4, `${x} matches the candidate: count goes up to ${count}.`, arr(nums, tones(i, "good"), [ptr("i", i)], vars()));
+      } else {
+        count--;
+        r.push(4, `${x} isn't ${candidate}: it cancels one vote. count goes down to ${count}.`, arr(nums, tones(i, "bad"), [ptr("i", i)], vars()));
+      }
+    });
+    const final = Object.fromEntries(nums.map((x, i) => [i, x === candidate ? ("good" as Tone) : ("idle" as Tone)]));
+    r.push(5, `The majority element is ${candidate}. One pass, and two variables of memory.`, arr(nums, final, [], vars()));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "count",
+      label: "Count with a hash map",
+      code: ["procedure majorityElement(nums)", "  count ← empty map", "  for each x in nums", "    count[x] ← count[x] + 1", "    if count[x] > n / 2: return x"],
+      run(nums) {
+        const r = new Recorder();
+        const counts = new Map<number, number>();
+        const view = (i?: number, hot?: number, tone: Tone = "write") =>
+          arr(nums, i === undefined ? {} : { [i]: "active" }, i === undefined ? [] : [ptr("i", i)], [{ label: "map size", value: String(counts.size) }], { map: { label: "count", entries: entries(counts, hot === undefined ? {} : { [String(hot)]: tone }) } });
+        r.push(1, "Count every value until one passes half.", view());
+        for (let i = 0; i < nums.length; i++) {
+          r.ops++;
+          const c = (counts.get(nums[i]) ?? 0) + 1;
+          counts.set(nums[i], c);
+          if (c * 2 > nums.length) {
+            r.push(4, `${nums[i]} has been seen ${c} times, more than half of ${nums.length}: it's the majority. The map grew to ${counts.size} entries.`, view(i, nums[i], "good"));
+            return { steps: r.steps };
+          }
+          r.push(3, `count[${nums[i]}] = ${c}.`, view(i, nums[i]));
+        }
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "New candidate", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Vote for the candidate", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Vote against (cancels one)", className: "border border-red-500 bg-red-500/15" },
+    { label: "Already counted", className: "border border-border opacity-35" },
+  ],
+});
+
+/* ---------- Longest Palindrome ---------- */
+
+const longestPalindromeLength = defineProblem<{ s: string }>({
+  slug: "longest-palindrome",
+  name: "Longest Palindrome",
+  code: [
+    "procedure longestPalindrome(s)  // build one from s's letters",
+    "  odd ← empty set  // letters seen an odd number of times so far",
+    "  for each char c in s",
+    "    if c is in odd: remove c  // completes a pair: one for each end",
+    "    else: add c to odd",
+    "  if odd is empty: return len(s)",
+    "  return len(s) − size(odd) + 1  // one leftover letter can sit in the middle",
+  ],
+  opsLabel: ["letter read", "letters read"],
+  raceHint: "Each tick is one letter read. Counting each distinct letter by rescanning the string reads it once per distinct letter.",
+  presets: [
+    { label: "abccccdd", input: { s: "abccccdd" } },
+    { label: "Case matters: AaBbCc", input: { s: "AaBbCc" } },
+    { label: "Many letters", input: { s: "racecarxyzzyabcba" } },
+  ],
+  inputHint: "letters only (case matters), e.g. abccccdd",
+  parse(text) {
+    const s = text.replace(/\s+/g, "");
+    if (!/^[a-z]{1,20}$/i.test(s)) return "Use 1 to 20 letters.";
+    return { s };
+  },
+  format: ({ s }) => s,
+  solve({ s }) {
+    const r = new Recorder();
+    const odd = new Set<string>();
+    let pairs = 0;
+    const view = (i: number | null, tone: Tone = "active", hot?: string) =>
+      arr([...s], i === null ? {} : { [i]: tone }, i === null ? [] : [ptr("i", i)], [{ label: "pairs", value: String(pairs) }, { label: "unpaired", value: String(odd.size) }], { map: { label: "odd (unpaired letters)", entries: [...odd].map((k) => ({ key: k, value: "", tone: k === hot ? ("write" as Tone) : undefined })) } });
+    r.push(1, "A palindrome reads the same both ways, so letters go in matching pairs, one at each end, plus at most one unpaired letter in the middle. Only how many of each letter there is matters, not the order.", view(null));
+    for (let i = 0; i < s.length; i++) {
+      r.ops++;
+      const c = s[i];
+      if (odd.has(c)) {
+        odd.delete(c);
+        pairs++;
+        r.push(3, `'${c}' was waiting for a partner: that's a pair (${pairs} so far). Take it out of the set.`, view(i, "good"));
+      } else {
+        odd.add(c);
+        r.push(4, `'${c}' has no partner yet: add it to the set.`, view(i, "write", c));
+      }
+    }
+    const ans = odd.size ? s.length - odd.size + 1 : s.length;
+    r.push(odd.size ? 6 : 5, odd.size ? `${pairs} pairs give ${2 * pairs} letters, and one of the ${odd.size} unpaired letters (${[...odd].join(", ")}) goes in the middle: ${ans}.` : `Every letter is paired: all ${ans} letters fit.`, view(null));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "rescan",
+      label: "Count each letter by rescanning",
+      code: ["procedure longestPalindrome(s)", "  for each distinct letter c in s", "    k ← number of times c appears in s  // a full scan", "    total ← total + k rounded down to even", "  add 1 if any k was odd"],
+      run({ s }) {
+        const r = new Recorder();
+        const letters = [...new Set(s)];
+        let total = 0;
+        let anyOdd = false;
+        const view = (i: number | null, c?: string) =>
+          arr([...s], Object.fromEntries([...s].map((ch, k) => [k, k === i ? "active" : ch === c ? "compare" : "idle"])) as Record<number, Tone>, i === null ? [] : [ptr("i", i)], [{ label: "letter", value: c ?? "—" }, { label: "total", value: String(total) }]);
+        r.push(1, `${letters.length} distinct letters, and each one gets its own full pass over the string.`, view(null));
+        for (const c of letters) {
+          let k = 0;
+          for (let i = 0; i < s.length; i++) {
+            r.ops++;
+            if (s[i] === c) k++;
+            r.push(2, `Counting '${c}': ${k} so far.`, view(i, c));
+          }
+          total += k - (k % 2);
+          if (k % 2) anyOdd = true;
+          r.push(3, `'${c}' appears ${k} time${k === 1 ? "" : "s"}: use ${k - (k % 2)}.`, view(null, c));
+        }
+        r.push(4, `${total + (anyOdd ? 1 : 0)}, after reading ${r.ops} letters for a ${s.length}-letter string.`, view(null));
+        return { steps: r.steps };
+      },
+    },
+  ],
+  legend: [
+    { label: "Current letter", className: "border border-viz-current bg-viz-current/15" },
+    { label: "Waiting for a partner", className: "border border-sky-500 bg-sky-500/20" },
+    { label: "Completes a pair", className: "border border-emerald-500 bg-emerald-500/20" },
+    { label: "Counted (rival)", className: "border border-amber-500 bg-amber-400/25" },
+  ],
+});
+
 export const arrayHashingProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [twoSum, containsDuplicate, validAnagram, groupAnagrams, productExceptSelf, stock, maxSubarray, longestConsecutive].map((p) => [p.slug, p]),
+  [twoSum, containsDuplicate, validAnagram, groupAnagrams, productExceptSelf, stock, maxSubarray, longestConsecutive, majorityElement, longestPalindromeLength].map((p) => [p.slug, p]),
 );
 

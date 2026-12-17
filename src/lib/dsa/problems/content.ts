@@ -10,6 +10,7 @@ import { gridGraphProblems } from "./grid-graphs";
 import { heapProblems } from "./heaps";
 import { intervalProblems } from "./intervals";
 import { linkedListProblems } from "./linked-lists";
+import { matrixProblems } from "./matrix";
 import { stackProblems } from "./stacks";
 import { stringProblems } from "./strings";
 import { treeProblems } from "./trees";
@@ -31,6 +32,7 @@ export type ProblemCategory = {
     | "binary-search"
     | "linked-lists"
     | "backtracking"
+    | "matrix"
     | "dynamic-programming"
     | "grid-graphs"
     | "graphs"
@@ -208,6 +210,43 @@ export const problemCategories: ProblemCategory[] = [
         whenToUse: [
           "When you need sorted-order information (what comes next?) but O(n log n) is too slow: a hash set answers 'is x + 1 here?' in O(1).",
           "Only start work at the beginning of a structure: the same idea counts islands, runs and chains once each.",
+        ],
+      },
+      {
+        slug: "majority-element",
+        technique: "Boyer–Moore Voting",
+        name: name(arrayHashingProblems, "majority-element"),
+        summary: "Find the value that fills more than half the array with two variables, by letting every other value cancel one vote for it.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        brute: "O(n) space",
+        practice: lc(169, "majority-element"),
+        howItWorks: [
+          "Keep a candidate and a count. A number equal to the candidate adds a vote; any other number cancels one. When the count hits 0, the next number becomes the candidate.",
+          "Each cancellation removes one majority vote at most, paired with one vote for something else. The majority has more votes than all the others put together, so it can't be cancelled out completely.",
+          "The rival counts every value in a hash map. It reads the same number of values, so the race is a tie; the difference is memory. Watch the map grow to one entry per distinct value on 'Many distinct values'.",
+        ],
+        whenToUse: [
+          "Majority Element II (more than n/3) keeps two candidates and two counts.",
+          "If the majority isn't guaranteed, run a second pass to count the candidate before trusting it.",
+          "Sorting works too: the majority always sits at index n/2. That costs O(n log n).",
+        ],
+      },
+      {
+        slug: "longest-palindrome",
+        technique: "Letter Counting",
+        name: name(arrayHashingProblems, "longest-palindrome"),
+        summary: "Find the longest palindrome you can build from a string's letters: count the pairs, then add one leftover letter for the middle.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(k)" },
+        brute: "O(n·k)",
+        practice: lc(409, "longest-palindrome"),
+        howItWorks: [
+          "A palindrome is pairs of letters mirrored around the middle, plus at most one single letter in the centre. You get to rearrange the letters, so order doesn't matter: only the counts do.",
+          "Keep a set of letters seen an odd number of times. Seeing a letter that's already in the set completes a pair, so remove it. At the end, every letter in the set is unpaired: use all the pairs, plus one of the leftovers if there are any.",
+          "The rival counts each distinct letter by rescanning the string: O(n·k) for k distinct letters. Race them on 'Many letters'.",
+        ],
+        whenToUse: [
+          "Palindrome Permutation (can the letters form a palindrome at all?) is the same set: at most one letter may be left over.",
+          "This is not Longest Palindromic Substring. That one keeps the order, and expands around centres.",
         ],
       },
     ],
@@ -436,6 +475,44 @@ export const problemCategories: ProblemCategory[] = [
         whenToUse: [
           "Maximal Rectangle: run this on each row of a 0/1 matrix, with heights of consecutive 1s.",
           "Sum of Subarray Minimums uses the same left/right boundaries.",
+        ],
+      },
+      {
+        slug: "implement-queue-using-stacks",
+        technique: "Two Stacks",
+        name: name(stackProblems, "implement-queue-using-stacks"),
+        summary: "Build a first-in, first-out queue from two last-in, first-out stacks, where every item is moved at most once.",
+        complexity: { best: "O(1)", average: "O(1) amortized", worst: "O(n)", space: "O(n)" },
+        brute: "O(n) per push",
+        practice: lc(232, "implement-queue-using-stacks"),
+        howItWorks: [
+          "Push new items onto an 'in' stack. To pop or peek, read from an 'out' stack. When out is empty, pour everything from in onto out: that reverses the order, so the oldest item lands on top.",
+          "A single pop can move n items, but each item is moved only once in its life: pushed onto in, moved to out, popped. So n operations cost O(n) in total, O(1) each on average.",
+          "The rival keeps one stack in queue order by digging to the bottom on every push: O(n) per push. Race them on 'Push 8, then pop 8'.",
+        ],
+        whenToUse: [
+          "Amortized analysis: the textbook example of an operation that's occasionally slow but cheap on average.",
+          "Implement Stack using Queues is the mirror problem; there, one operation has to be O(n).",
+          "Two stacks back to back also give a queue that supports a running max or min (two Min Stacks).",
+        ],
+      },
+      {
+        slug: "basic-calculator",
+        technique: "Stack",
+        name: name(stackProblems, "basic-calculator"),
+        summary: "Evaluate an expression with +, − and nested parentheses in one pass, saving the outside result on a stack at every '('.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(224, "basic-calculator"),
+        howItWorks: [
+          "Read left to right with a running result, the number being read, and the sign in front of it. A + or − settles the previous number into the result.",
+          "A '(' starts a fresh sub-expression: push the current result and the sign in front of the bracket, then reset. At ')', finish the inside and fold it back in: saved result + saved sign × inside. A minus before a bracket flips the whole inside, which is exactly what the saved sign does.",
+          "The rival works like on paper: find an innermost pair of brackets, work it out, rewrite the string, and start again. Every rewrite rescans the expression, so deep nesting costs O(n²). Race them on 'Nested minus'.",
+        ],
+        whenToUse: [
+          "Basic Calculator II adds × and ÷ without brackets: keep a stack of terms and apply × and ÷ straight away.",
+          "Basic Calculator III has both; recursion on '(' or the shunting-yard algorithm handles precedence.",
+          "Decode String uses the same save-on-'[' and fold-back-on-']' pattern.",
         ],
       },
     ],
@@ -964,6 +1041,89 @@ export const problemCategories: ProblemCategory[] = [
           "The running time depends on the size of the sum, not just n, so it's fast only when the numbers are small.",
         ],
       },
+      {
+        slug: "maximum-profit-in-job-scheduling",
+        technique: "DP + Binary Search",
+        name: name(dpProblems, "maximum-profit-in-job-scheduling"),
+        summary: "Pick non-overlapping jobs for the most profit: sort by end time, then for each job take the better of skipping it or adding it to the best schedule that ends before it starts.",
+        complexity: { best: "O(n log n)", average: "O(n log n)", worst: "O(n log n)", space: "O(n)" },
+        brute: "O(2ⁿ)",
+        practice: lc(1235, "maximum-profit-in-job-scheduling"),
+        howItWorks: [
+          "Sort the jobs by end time. dp[i] is the most profit you can make using only the first i jobs. For job i there are two choices: skip it (dp[i − 1]), or take it and add its profit to the best schedule of jobs that end by its start.",
+          "Because the jobs are sorted by end, the jobs that finish by a given time form a prefix. A binary search on the end times finds its length k in O(log n), so taking job i is worth dp[k] + profit.",
+          "The rival is the same take-or-skip recursion without remembering answers: O(2ⁿ) calls in the worst case. Race them on 'Ten jobs'.",
+        ],
+        whenToUse: [
+          "Weighted interval scheduling in general: rooms, ads, talks, anything with a time span and a value.",
+          "If every job is worth the same, a greedy pick by earliest end is enough (Non-overlapping Intervals).",
+          "Maximum Earnings From Taxi and Two Best Non-Overlapping Events use the same sort + binary search + DP.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "matrix",
+    name: "Matrix",
+    short: "Matrix",
+    technique: "Matrix Traversal",
+    intro: "Problems on a 2-D grid of numbers where the trick is how you walk it: shrinking walls for a spiral, two flips for a rotation, and the first row and column reused as scratch space.",
+    problems: [
+      {
+        slug: "set-matrix-zeroes",
+        technique: "In-place Markers",
+        name: name(matrixProblems, "set-matrix-zeroes"),
+        summary: "Zero out every row and column that contains a 0, in place, using the first row and column as markers instead of extra memory.",
+        complexity: { best: "O(m·n)", average: "O(m·n)", worst: "O(m·n)", space: "O(1)" },
+        brute: "O(m·n·(m + n))",
+        practice: lc(73, "set-matrix-zeroes"),
+        howItWorks: [
+          "You can't zero rows as you find zeros: the new zeros would wipe out more rows and columns on the way. So first record which rows and columns need clearing, then clear them.",
+          "Instead of two extra arrays, write the record into the matrix itself: a 0 at (i, j) sets matrix[i][0] and matrix[0][j] to 0. Row 0 and column 0 hold markers for everything else, so remember in two booleans whether they had a 0 of their own, and clear them last.",
+          "The rival copies the matrix and clears a full row and column of the copy for every 0: O(m + n) work per zero and O(m·n) memory. Race them on 'Many zeros, 6 × 6'.",
+        ],
+        whenToUse: [
+          "Any in-place matrix problem where you need a note per row or column: the first row and column are free scratch space.",
+          "Game of Life uses the same 'record first, apply after' idea, with extra states encoded in each cell.",
+        ],
+      },
+      {
+        slug: "spiral-matrix",
+        technique: "Shrinking Boundaries",
+        name: name(matrixProblems, "spiral-matrix"),
+        summary: "Read a matrix in clockwise spiral order by walking along four walls and pulling each one in after its side is done.",
+        complexity: { best: "O(m·n)", average: "O(m·n)", worst: "O(m·n)", space: "O(1)" },
+        brute: "O(m·n) space",
+        practice: lc(54, "spiral-matrix"),
+        howItWorks: [
+          "Keep four walls: top, bottom, left and right. Read the top row from left to right and move top down. Read the right column from top to bottom and move right in. Then the bottom row right to left, and the left column bottom to top.",
+          "After the top and right sides, check that the walls haven't crossed before reading the bottom row and left column. Skipping that check reads the middle row or column twice on non-square matrices: try 'Tall: 5 × 2'.",
+          "The rival walks cell by cell and turns whenever it would leave the grid or reach a cell it has read. It works, but needs an m × n grid of seen flags.",
+        ],
+        whenToUse: [
+          "Spiral Matrix II (fill 1 to n² in spiral order) and Spiral Matrix III use the same walls.",
+          "Any 'walk the border, then the next layer in' problem, including Rotate Image's layer-by-layer version.",
+        ],
+      },
+      {
+        slug: "rotate-image",
+        technique: "Transpose + Reverse",
+        name: name(matrixProblems, "rotate-image"),
+        summary: "Rotate an n × n matrix 90° clockwise in place: transpose it, then mirror every row.",
+        complexity: { best: "O(n²)", average: "O(n²)", worst: "O(n²)", space: "O(1)" },
+        brute: "O(n²) space",
+        practice: lc(48, "rotate-image"),
+        howItWorks: [
+          "A clockwise quarter turn sends (i, j) to (j, n − 1 − i). That's two flips: transposing sends (i, j) to (j, i), and mirroring the row sends (j, i) to (j, n − 1 − i).",
+          "Both flips are swaps of two cells, so no second matrix is needed. The transpose swaps each cell above the diagonal with its partner below; the diagonal stays put.",
+          "The rival writes every cell into a new matrix and copies it back: twice the writes, and O(n²) extra memory.",
+        ],
+        whenToUse: [
+          "Counter-clockwise: transpose, then reverse each column (or reverse rows first, then transpose).",
+          "Rotating layer by layer, four cells at a time, is the other classic in-place answer.",
+          "Any symmetry question about a grid: flips compose into rotations.",
+        ],
+      },
     ],
   },
   {
@@ -1390,6 +1550,41 @@ export const problemCategories: ProblemCategory[] = [
         whenToUse: [
           "Symmetric Tree compares a tree with its mirror.",
           "The simplest 'do the same thing at every node' recursion, and a good warm-up for harder tree problems.",
+        ],
+      },
+      {
+        slug: "same-tree",
+        technique: "Tree DFS",
+        name: name(treeProblems, "same-tree"),
+        summary: "Check whether two binary trees are identical by walking both at once and stopping at the first difference.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(h)" },
+        practice: lc(100, "same-tree"),
+        howItWorks: [
+          "Two trees are the same when their roots match and their left subtrees are the same and their right subtrees are the same. That definition is the code.",
+          "At each step the two nodes must both be missing, or both exist with equal values. Anything else is a difference, and the 'and' stops the walk there without looking at the rest.",
+          "The rival writes both trees out in full (preorder, with # for missing children) and compares the lists. Correct, but it always does all the work. Race them on 'Differ at the root'.",
+        ],
+        whenToUse: [
+          "Symmetric Tree is the same walk on one tree's left and right subtrees, mirrored.",
+          "Subtree of Another Tree runs Same Tree from every node.",
+          "Writing trees out with # markers is how you hash or compare whole subtrees (Find Duplicate Subtrees).",
+        ],
+      },
+      {
+        slug: "subtree-of-another-tree",
+        technique: "Tree DFS",
+        name: name(treeProblems, "subtree-of-another-tree"),
+        summary: "Check whether one tree appears inside another by running Same Tree from every node.",
+        complexity: { best: "O(n)", average: "O(m·n)", worst: "O(m·n)", space: "O(h)" },
+        practice: lc(572, "subtree-of-another-tree"),
+        howItWorks: [
+          "sub is a subtree of root if some node of root is the top of an exact copy of sub, down to the leaves. So visit every node of root, and run Same Tree from it.",
+          "Most attempts fail on the first comparison, so this is usually fast. When the tree is full of near-misses, each attempt can run deep before failing: O(m·n).",
+          "The rival writes both trees as preorder lists with # for missing children, which makes matching subtrees exactly matching runs of tokens, then searches with KMP in O(m + n). On trees small enough to draw, the DFS still wins the race: writing the trees out costs about 2(m + n) tokens before the search starts. KMP pays off on big trees full of near-misses.",
+        ],
+        whenToUse: [
+          "The DFS answer is what interviewers expect; the serialize + string search answer is the follow-up for large trees.",
+          "The # markers matter: without them, a tree with an extra child below can still look like a match. Try 'Extra node below'.",
         ],
       },
       {
@@ -1903,6 +2098,40 @@ export const problemCategories: ProblemCategory[] = [
           "Longest Palindromic Subsequence is a different problem: that one needs DP.",
         ],
       },
+      {
+        slug: "encode-and-decode-strings",
+        technique: "Length Prefix",
+        name: name(stringProblems, "encode-and-decode-strings"),
+        summary: "Pack a list of strings into one string and back, safely, by writing each string's length before it.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        practice: lc(271, "encode-and-decode-strings"),
+        howItWorks: [
+          "Any separator character can also appear inside a string, so a separator alone can't say where a string ends. Write each string as its length, a '#', and the string itself.",
+          "The decoder reads digits up to the first '#' to get the length n, then takes exactly n characters without looking at what they are. A '#' or digits inside a string are just data.",
+          "The rival joins with commas and splits on commas. Race them on 'A comma inside': it's just as fast, but gets the wrong answer.",
+        ],
+        whenToUse: [
+          "How network protocols and file formats frame messages: a length header, then the payload (HTTP Content-Length, protobuf, Redis's protocol).",
+          "Escaping the separator works too, but every character has to be checked and rewritten.",
+        ],
+      },
+      {
+        slug: "string-to-integer-atoi",
+        technique: "Parsing",
+        name: name(stringProblems, "string-to-integer-atoi"),
+        summary: "Turn a string into a 32-bit integer the way C's atoi does: skip spaces, read a sign, read digits, and clamp on overflow.",
+        complexity: { best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+        practice: lc(8, "string-to-integer-atoi"),
+        howItWorks: [
+          "Three stages, in order: skip leading spaces, read at most one + or −, then read digits until something that isn't a digit. Anything after that is ignored, and a string that doesn't start with a number gives 0.",
+          "Each digit makes result = result × 10 + d. Check before multiplying: if result > (2³¹ − 1 − d) / 10, the next step would overflow, so return the clamped value instead.",
+          "The problem is all edge cases: try '   -042', '1337c0d3', 'words 987' and the overflow preset.",
+        ],
+        whenToUse: [
+          "Reverse Integer uses the same check-before-you-multiply overflow test.",
+          "Valid Number is the harder parsing problem: write it as a small state machine.",
+        ],
+      },
     ],
   },
   {
@@ -1984,6 +2213,58 @@ export const problemCategories: ProblemCategory[] = [
         whenToUse: [
           "Find the Duplicate Number and Set Mismatch are close relatives.",
           "First Missing Positive uses the array itself as a hash table instead.",
+        ],
+      },
+      {
+        slug: "sum-of-two-integers",
+        technique: "XOR & Carry",
+        name: name(bitProblems, "sum-of-two-integers"),
+        summary: "Add two numbers without + or −: XOR adds every column, AND finds the carries, and you repeat until nothing carries.",
+        complexity: { best: "O(1)", average: "O(bits)", worst: "O(bits)", space: "O(1)" },
+        practice: lc(371, "sum-of-two-integers"),
+        howItWorks: [
+          "In binary, one column adds like this: 0 + 0 = 0, 0 + 1 = 1, 1 + 1 = 0 carry 1. The sum bit is XOR, and a carry happens exactly where both bits are 1, which is AND.",
+          "So a XOR b is the sum ignoring carries, and (a AND b) << 1 is the carries, shifted into the next column. Add those two the same way, and repeat until there are no carries left.",
+          "The rival adds column by column like a ripple-carry adder: every column, every time. The loop needs one round per link in the longest carry chain: race them on 'No carries: 170 + 85'.",
+        ],
+        whenToUse: [
+          "Add Binary is the same addition on strings.",
+          "In languages with fixed-width integers this handles negative numbers too, thanks to two's complement. In Python, mask to 32 bits.",
+        ],
+      },
+      {
+        slug: "reverse-bits",
+        technique: "Bit Shifting",
+        name: name(bitProblems, "reverse-bits"),
+        summary: "Reverse the bits of a number by popping them off one end and pushing them onto the other.",
+        complexity: { best: "O(bits)", average: "O(bits)", worst: "O(bits)", space: "O(1)" },
+        practice: lc(190, "reverse-bits"),
+        howItWorks: [
+          "n AND 1 is n's last bit, and n >> 1 drops it. result << 1 makes room at the end of result, and OR drops the bit in. Repeat once per bit position: the first bit out of n ends up first in result.",
+          "This page uses 16 bits so they fit on screen; LeetCode uses 32, which is the same loop run 32 times.",
+          "The rival swaps the two halves, then the halves of each half, and so on down to neighbouring bits, using masks: log₂(bits) rounds. That's the answer to 'what if this is called many times?'.",
+        ],
+        whenToUse: [
+          "Popping digits off one number and pushing them onto another is also how you reverse a decimal integer (Reverse Integer).",
+          "Swapping blocks with masks also counts bits in O(log bits) (popcount).",
+        ],
+      },
+      {
+        slug: "add-binary",
+        technique: "Carry Addition",
+        name: name(bitProblems, "add-binary"),
+        summary: "Add two binary strings like on paper: two pointers walk from the right, carrying 1 into the next column.",
+        complexity: { best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(n)" },
+        brute: "O(n²)",
+        practice: lc(67, "add-binary"),
+        howItWorks: [
+          "Start a pointer at the end of each string and a carry at 0. Each column's sum is carry + the two digits (a missing digit counts as 0): write sum mod 2 and carry sum div 2.",
+          "Keep going while either string has digits left or there's still a carry, so '11' + '1' ends with the extra leading 1.",
+          "The rival uses Sum of Two Integers' trick: XOR and carry over every column, repeated until no carries are left. A long carry chain makes that one round per carry: race them on 'Carry all the way'.",
+        ],
+        whenToUse: [
+          "Add Two Numbers (linked lists), Plus One and Add Strings are the same loop in base 10.",
+          "Don't convert to an integer and back: the strings can be longer than any built-in integer type.",
         ],
       },
     ],

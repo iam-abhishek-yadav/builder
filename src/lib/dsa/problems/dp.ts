@@ -1140,7 +1140,141 @@ const decodeWays = defineProblem<{ s: string }>({
   legend: tableLegend,
 });
 
+/* ---------- Maximum Profit in Job Scheduling ---------- */
+
+type Job = { s: number; e: number; p: number };
+
+function parseJobs(text: string): Job[] | string {
+  const parts = text.split(/,|;/).map((x) => x.trim()).filter(Boolean);
+  if (!parts.length || parts.length > 10) return "Give 1 to 10 jobs.";
+  const jobs: Job[] = [];
+  for (const part of parts) {
+    const m = /^(\d+)\s*[-–]\s*(\d+)\s*:\s*(\d+)$/.exec(part);
+    if (!m) return `Write each job as start-end:profit, e.g. 1-3:50 ("${part}" doesn't fit).`;
+    const [s, e, p] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (s >= e || e > 99) return "Each job needs start < end, with times up to 99.";
+    if (p < 1 || p > 999) return "Profits must be 1 to 999.";
+    jobs.push({ s, e, p });
+  }
+  return jobs;
+}
+
+const jobsOf = (start: number[], end: number[], profit: number[]): Job[] => start.map((s, i) => ({ s, e: end[i], p: profit[i] }));
+
+/** Jobs sorted by end, and for each job i (1-based) how many jobs end by its start. */
+function prepJobs(input: Job[]) {
+  const jobs = [...input].sort((x, y) => x.e - y.e || x.s - y.s);
+  const ends = jobs.map((j) => j.e);
+  const prev = jobs.map((j) => {
+    let lo = 0;
+    let hi = ends.length;
+    let steps = 0;
+    while (lo < hi) {
+      steps++;
+      const mid = (lo + hi) >> 1;
+      if (ends[mid] <= j.s) lo = mid + 1;
+      else hi = mid;
+    }
+    return { k: lo, steps };
+  });
+  return { jobs, prev };
+}
+
+const jobScheduling = defineProblem<Job[]>({
+  slug: "maximum-profit-in-job-scheduling",
+  name: "Maximum Profit in Job Scheduling",
+  code: [
+    "procedure jobScheduling(jobs)",
+    "  sort jobs by end time",
+    "  dp[0] ← 0  // dp[i] = most profit using only the first i jobs",
+    "  for i = 1 to n",
+    "    k ← number of jobs that end by job i's start  // binary search on end times",
+    "    dp[i] ← max(dp[i − 1], dp[k] + profit[i])  // skip job i, or take it",
+    "  return dp[n]",
+  ],
+  opsLabel: ["operation", "operations"],
+  raceHint: "Each tick is one table cell or binary-search step (DP), or one call (recursion).",
+  presets: [
+    { label: "LeetCode example 1", input: jobsOf([1, 2, 3, 3], [3, 4, 5, 6], [50, 10, 40, 70]) },
+    { label: "LeetCode example 2", input: jobsOf([1, 2, 3, 4, 6], [3, 5, 10, 6, 9], [20, 20, 100, 70, 60]) },
+    { label: "Ten jobs", input: jobsOf([1, 2, 4, 6, 5, 7, 9, 11, 10, 13], [3, 5, 6, 8, 9, 10, 12, 14, 15, 16], [20, 30, 25, 40, 60, 35, 50, 45, 70, 30]) },
+  ],
+  inputHint: "jobs as start-end:profit, e.g. 1-3:50, 2-4:10, 3-5:40, 3-6:70",
+  parse: parseJobs,
+  format: (jobs) => jobs.map((j) => `${j.s}-${j.e}:${j.p}`).join(", "),
+  solve(input) {
+    const r = new Recorder();
+    const { jobs, prev } = prepJobs(input);
+    const n = jobs.length;
+    const dp: (number | null)[] = Array(n + 1).fill(null);
+    const view = (extra: Partial<TableView>, vars: Var[] = []): TableView => ({
+      kind: "table",
+      rowLabels: ["job (start–end)", "profit", "best"],
+      colLabels: dp.map((_, i) => String(i)),
+      values: [["none", ...jobs.map((j) => `${j.s}–${j.e}`)], ["", ...jobs.map((j) => String(j.p))], dp.map(show)],
+      vars,
+      ...extra,
+    });
+    r.ops += Math.max(1, Math.round(n * Math.log2(Math.max(2, n))));
+    r.push(1, `Sort by end time. Then any job that finishes before job i starts sits somewhere to its left, and those that do form a prefix, so a binary search finds them.`, view({}));
+    dp[0] = 0;
+    r.ops++;
+    r.push(2, "No jobs: no profit.", view({ current: [2, 0] }));
+    for (let i = 1; i <= n; i++) {
+      const j = jobs[i - 1];
+      const { k, steps } = prev[i - 1];
+      r.ops += steps;
+      r.push(4, `Job ${i} runs ${j.s}–${j.e}. Binary search over the end times: the first ${k} job${k === 1 ? "" : "s"} end by time ${j.s}, so taking job ${i} can build on dp[${k}].`, view({ deps: [[2, k], [0, i]] }, [{ label: "k", value: String(k) }]));
+      const skip = dp[i - 1] as number;
+      const take = (dp[k] as number) + j.p;
+      dp[i] = Math.max(skip, take);
+      r.ops++;
+      r.push(5, `Skip it and keep ${skip}, or take it: dp[${k}] + ${j.p} = ${take}. ${take > skip ? "Take it." : "Skip it."}`, view({ current: [2, i], deps: [[2, i - 1], [2, k], [1, i]] }, [{ label: "k", value: String(k) }]));
+    }
+    const path: [number, number][] = [];
+    const taken: string[] = [];
+    for (let i = n; i > 0; ) {
+      if (dp[i] === dp[i - 1]) i--;
+      else {
+        path.push([0, i], [1, i]);
+        taken.unshift(`${jobs[i - 1].s}–${jobs[i - 1].e}`);
+        i = prev[i - 1].k;
+      }
+    }
+    r.push(6, `The most profit is ${dp[n]}, from jobs ${taken.join(", ")}. O(n log n): the sort plus one binary search per job.`, view({ path }, [{ label: "jobs", value: taken.join(", "), tone: "good" }]));
+    return { steps: r.steps };
+  },
+  rivals: [
+    {
+      id: "recursion",
+      label: "Plain recursion",
+      code: ["procedure best(i)  // the first i jobs, sorted by end", "  if i = 0: return 0", "  return max(best(i − 1), best(k(i)) + profit[i])"],
+      unavailable: (input) => {
+        const { prev } = prepJobs(input);
+        return tooMany(countCalls(MAX_CALLS, (tick) => {
+          const f = (i: number): void => {
+            tick();
+            if (i > 0) {
+              f(i - 1);
+              f(prev[i - 1].k);
+            }
+          };
+          f(input.length);
+        }));
+      },
+      run: (input) => {
+        const { jobs, prev } = prepJobs(input);
+        return recordCalls("Take or skip the last job, recursively, without remembering answers.", (call) => {
+          const f = (i: number): number => call(`best(${i})`, i === 0 ? 1 : 2, () => (i === 0 ? 0 : Math.max(f(i - 1), f(prev[i - 1].k) + jobs[i - 1].p)));
+          return f(jobs.length);
+        });
+      },
+    },
+  ],
+  legend: tableLegend,
+});
+
 export const dpProblems: Record<string, AnyProblem> = Object.fromEntries(
-  [climbingStairs, houseRobber, coinChange, lis, wordBreak, decodeWays, uniquePaths, lcs, editDistance, knapsack, partitionSubset].map((p) => [p.slug, p]),
+  [climbingStairs, houseRobber, coinChange, lis, wordBreak, decodeWays, uniquePaths, lcs, editDistance, knapsack, partitionSubset, jobScheduling].map((p) => [p.slug, p]),
 );
 

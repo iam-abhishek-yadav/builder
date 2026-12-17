@@ -20,6 +20,7 @@ const categorySkill: Record<string, string> = {
   "linked-lists": "Linked list pointers",
   backtracking: "Backtracking",
   "dynamic-programming": "Dynamic programming",
+  matrix: "Matrix traversal",
   "grid-graphs": "Graph BFS/DFS",
   graphs: "Graph BFS/DFS",
   trees: "Tree DFS",
